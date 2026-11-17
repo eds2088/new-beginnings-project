@@ -7,12 +7,21 @@ import { UserError } from "./errors";
 
 export type ServerTarget = "pdf" | "docx" | "xlsx" | "pptx";
 
-export async function serverConvert(file: File, to: ServerTarget, signal?: AbortSignal): Promise<Blob> {
+export async function serverConvert(
+  file: File,
+  to: ServerTarget,
+  signal?: AbortSignal,
+): Promise<Blob> {
   const form = new FormData();
   form.append("file", file, file.name);
   form.append("to", to);
   const { authHeaders } = await import("./auth-client");
-  const res = await fetch("/api/convert", { method: "POST", body: form, signal, headers: await authHeaders() });
+  const res = await fetch("/api/convert", {
+    method: "POST",
+    body: form,
+    signal,
+    headers: await authHeaders(),
+  });
   if (!res.ok) {
     let message = "A conversão em servidor falhou. Tente novamente em instantes.";
     try {

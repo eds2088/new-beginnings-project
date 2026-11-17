@@ -16,7 +16,10 @@ export async function decodeImage(blob: Blob, name?: string): Promise<DecodedIma
     return { width: bitmap.width, height: bitmap.height, bitmap };
   } catch {
     if (blob.size === 0) throw Errors.empty(name);
-    throw new UserError(`Não foi possível ler a imagem ${name ? `"${name}"` : ""}. O arquivo pode estar corrompido.`, "BAD_IMAGE");
+    throw new UserError(
+      `Não foi possível ler a imagem ${name ? `"${name}"` : ""}. O arquivo pode estar corrompido.`,
+      "BAD_IMAGE",
+    );
   }
 }
 
@@ -50,7 +53,11 @@ export function drawToCanvas(
   return c;
 }
 
-export function canvasBytes(canvas: HTMLCanvasElement, type: "image/jpeg" | "image/png" | "image/webp", quality = 0.85): Promise<Uint8Array> {
+export function canvasBytes(
+  canvas: HTMLCanvasElement,
+  type: "image/jpeg" | "image/png" | "image/webp",
+  quality = 0.85,
+): Promise<Uint8Array> {
   return new Promise((resolve, reject) =>
     canvas.toBlob(
       async (b) => {

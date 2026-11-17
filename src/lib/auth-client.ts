@@ -11,7 +11,9 @@ export async function authHeaders(): Promise<Record<string, string>> {
     const sb = getSupabase();
     if (!sb) return {};
     const { data } = await sb.auth.getSession();
-    return data.session?.access_token ? { Authorization: `Bearer ${data.session.access_token}` } : {};
+    return data.session?.access_token
+      ? { Authorization: `Bearer ${data.session.access_token}` }
+      : {};
   } catch {
     return {};
   }
