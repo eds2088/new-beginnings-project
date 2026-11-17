@@ -31,6 +31,11 @@ const COPIES: Array<[string, string]> = [
   ["@tesseract.js-data/por/4.0.0_best_int/por.traineddata.gz", "tesseract/lang/por.traineddata.gz"],
   ["@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz", "tesseract/lang/eng.traineddata.gz"],
   ["@tesseract.js-data/spa/4.0.0_best_int/spa.traineddata.gz", "tesseract/lang/spa.traineddata.gz"],
+  // fonte Unicode (Roboto, Apache-2.0) para textos com acentos/símbolos em PDFs gerados
+  ["pdfmake/build/fonts/Roboto/Roboto-Regular.ttf", "fonts/Roboto-Regular.ttf"],
+  ["pdfmake/build/fonts/Roboto/Roboto-Medium.ttf", "fonts/Roboto-Medium.ttf"],
+  ["pdfmake/build/fonts/Roboto/Roboto-Italic.ttf", "fonts/Roboto-Italic.ttf"],
+  ["pdfmake/build/fonts/Roboto/Roboto-MediumItalic.ttf", "fonts/Roboto-MediumItalic.ttf"],
   // qpdf (criptografia, reparo, compressão estrutural)
   ["@neslinesli93/qpdf-wasm/dist/qpdf.wasm", "qpdf/qpdf.wasm"],
 ];
