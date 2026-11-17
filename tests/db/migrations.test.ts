@@ -94,7 +94,7 @@ describe("migrações Supabase", () => {
     ).rejects.toThrow(/permission denied/);
   });
 
-  it("reserva créditos de forma atômica, idempotente e respeita o limite diário (free = 5)", async () => {
+  it("reserva créditos de forma atômica, idempotente e respeita o limite diário (free = 3)", async () => {
     const reserve = (id: string, cost = 1) =>
       asService(() =>
         db.query<{ ok: boolean; remaining: number; daily_limit: number; already: boolean }>(
@@ -103,11 +103,11 @@ describe("migrações Supabase", () => {
         ),
       );
     const r1 = await reserve(uuid(1), 2);
-    expect(r1.rows[0]).toMatchObject({ ok: true, remaining: 3, daily_limit: 5, already: false });
+    expect(r1.rows[0]).toMatchObject({ ok: true, remaining: 1, daily_limit: 3, already: false });
     // mesma requisição repetida não cobra de novo
     const r1b = await reserve(uuid(1), 2);
-    expect(r1b.rows[0]).toMatchObject({ ok: true, remaining: 3, already: true });
-    const r2 = await reserve(uuid(2), 3);
+    expect(r1b.rows[0]).toMatchObject({ ok: true, remaining: 1, already: true });
+    const r2 = await reserve(uuid(2), 1);
     expect(r2.rows[0]).toMatchObject({ ok: true, remaining: 0 });
     const r3 = await reserve(uuid(3), 1);
     expect(r3.rows[0]).toMatchObject({ ok: false, remaining: 0 });
@@ -140,7 +140,7 @@ describe("migrações Supabase", () => {
         `SELECT * FROM public.my_usage()`,
       ),
     );
-    expect(usage.rows[0]).toMatchObject({ plan: "free", used: 2, daily_limit: 5 });
+    expect(usage.rows[0]).toMatchObject({ plan: "free", used: 2, daily_limit: 3 });
   });
 
   it("request id de outro usuário é rejeitado", async () => {
@@ -162,7 +162,7 @@ describe("migrações Supabase", () => {
         [B, uuid(50)],
       ),
     );
-    expect(r.rows[0]).toMatchObject({ ok: true, daily_limit: 200 });
+    expect(r.rows[0]).toMatchObject({ ok: true, daily_limit: 60 });
     await db.query(
       `UPDATE public.subscriptions SET status = 'canceled', current_period_end = now() - interval '1 day' WHERE user_id = $1`,
       [B],
@@ -171,6 +171,19 @@ describe("migrações Supabase", () => {
       B,
     ]);
     expect(plan.rows[0].effective_plan).toBe("free");
+  });
+
+  it("passe avulso vale só até current_period_end", async () => {
+    const C = "33333333-3333-4333-8333-333333333333";
+    await db.exec(`INSERT INTO auth.users (id, email) VALUES ('${C}', 'c@exemplo.com')`);
+    await db.query(
+      `INSERT INTO public.subscriptions (user_id, plan, period, status, provider_subscription_id, current_period_end) VALUES ($1, 'pro', 'passe-semana', 'active', 'pay_1', now() + interval '7 days')`,
+      [C],
+    );
+    expect((await db.query<{ effective_plan: string }>(`SELECT public.effective_plan($1)`, [C])).rows[0].effective_plan).toBe("pro");
+    await db.query(`UPDATE public.subscriptions SET current_period_end = now() - interval '1 minute' WHERE provider_subscription_id = 'pay_1'`);
+    expect((await db.query<{ effective_plan: string }>(`SELECT public.effective_plan($1)`, [C])).rows[0].effective_plan).toBe("free");
+    await expect(db.query(`INSERT INTO public.subscriptions (user_id, plan, period, status) VALUES ($1, 'pro', 'passe-mes', 'active')`, [C])).rejects.toThrow(/check/);
   });
 
   it("RLS: cada usuário vê só o próprio uso e as próprias assinaturas", async () => {

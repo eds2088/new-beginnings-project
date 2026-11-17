@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Check, Loader2 } from "lucide-react";
+import { Check, Loader2, Zap } from "lucide-react";
 import { toast } from "sonner";
-import { PLANS, formatBRL, type Period } from "@/config/plans";
+import { PASSES, PLANS, formatBRL, type Period } from "@/config/plans";
 import { Button } from "@/components/ui/button";
 import { seo } from "@/lib/seo";
 import { useAuth } from "@/lib/auth";
@@ -59,13 +59,13 @@ function PricingPage() {
   const { user } = useAuth();
   const { caps } = useCapabilities();
 
-  const subscribe = async (plan: string) => {
-    setBusy(plan);
+  const subscribe = async (plan: string, pass?: string) => {
+    setBusy(pass ?? plan);
     try {
       const res = await fetch("/api/billing/checkout", {
         method: "POST",
         headers: { "content-type": "application/json", ...(await authHeaders()) },
-        body: JSON.stringify({ plan, period }),
+        body: JSON.stringify(pass ? { pass } : { plan, period }),
       });
       const body = (await res.json()) as { initPoint?: string; error?: string };
       if (!res.ok || !body.initPoint)
@@ -103,7 +103,7 @@ function PricingPage() {
                 period === p ? "bg-primary text-primary-foreground" : "text-muted-foreground",
               )}
             >
-              {p === "mensal" ? "Mensal" : "Anual (economize ~25%)"}
+              {p === "mensal" ? "Mensal" : "Anual (economize ~33%)"}
             </button>
           ))}
         </div>
@@ -187,6 +187,57 @@ function PricingPage() {
           );
         })}
       </div>
+      <section
+        className="mx-auto mt-10 max-w-5xl rounded-3xl border bg-gradient-to-br from-accent/20 to-secondary p-6 sm:p-8"
+        aria-labelledby="passes"
+      >
+        <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+          <div className="max-w-md">
+            <h2 id="passes" className="flex items-center gap-2 font-display text-2xl font-bold">
+              <Zap className="h-6 w-6 text-primary" aria-hidden="true" /> Só precisa por uns dias?
+            </h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Passe Pro com pagamento único por Pix ou cartão.{" "}
+              <strong>Sem renovação automática</strong> — acabou o prazo, volta ao grátis sem
+              cobrança.
+            </p>
+          </div>
+          <div className="grid flex-1 gap-3 sm:grid-cols-2 md:max-w-lg">
+            {PASSES.map((p) => (
+              <div key={p.id} className="rounded-2xl border bg-card p-4">
+                <p className="font-semibold">{p.name}</p>
+                <p className="mt-1 font-display text-2xl font-extrabold">
+                  {formatBRL(p.priceCents)}
+                </p>
+                {!caps.payments ? (
+                  <Button disabled size="sm" className="mt-3 w-full rounded-full">
+                    Em breve
+                  </Button>
+                ) : !user ? (
+                  <Button asChild size="sm" className="mt-3 w-full rounded-full">
+                    <Link to="/conta" search={{ voltar: "/precos" }}>
+                      Entrar para comprar
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    className="mt-3 w-full rounded-full"
+                    onClick={() => void subscribe("pro", p.id)}
+                    disabled={busy !== null}
+                  >
+                    {busy === p.id ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : null}{" "}
+                    Pagar com Pix ou cartão
+                  </Button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {!caps.payments && (
         <p className="mx-auto mt-6 max-w-2xl text-center text-sm text-muted-foreground">
           As assinaturas pagas estão em fase de ativação. Enquanto isso, todas as ferramentas que

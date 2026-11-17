@@ -1,10 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, Menu, User } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CommandSearch } from "./CommandSearch";
 import { ThemeToggle } from "./ThemeToggle";
 import { TOOLS } from "@/tools/registry";
@@ -49,6 +48,20 @@ function ToolsMegaMenu({ onNavigate }: { onNavigate?: () => void }) {
 export function SiteHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!toolsOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setToolsOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setToolsOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [toolsOpen]);
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
       <a
@@ -63,25 +76,21 @@ export function SiteHeader() {
         </Link>
 
         <nav aria-label="Principal" className="hidden items-center gap-1 lg:flex">
-          <Popover open={toolsOpen} onOpenChange={setToolsOpen}>
-            <PopoverTrigger asChild>
-              <Button variant="ghost" className="gap-1 font-medium">
-                Ferramentas <ChevronDown className="h-4 w-4" aria-hidden="true" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="start" className="w-[min(92vw,62rem)] p-6">
-              <ToolsMegaMenu onNavigate={() => setToolsOpen(false)} />
-              <div className="mt-6 border-t pt-4 text-sm">
-                <Link
-                  to="/ferramentas"
-                  onClick={() => setToolsOpen(false)}
-                  className="font-medium text-primary hover:underline"
-                >
-                  Ver todas as {TOOLS.length} ferramentas →
-                </Link>
+          <div ref={menuRef} className="relative">
+            <Button variant="ghost" className="gap-1 font-medium" aria-expanded={toolsOpen} aria-controls="menu-ferramentas" onClick={() => setToolsOpen((o) => !o)}>
+              Ferramentas <ChevronDown className={`h-4 w-4 transition-transform ${toolsOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+            </Button>
+            {toolsOpen && (
+              <div id="menu-ferramentas" className="absolute left-0 top-12 z-50 w-[min(92vw,62rem)] rounded-2xl border bg-popover p-6 text-popover-foreground shadow-[var(--shadow-pop)]">
+                <ToolsMegaMenu onNavigate={() => setToolsOpen(false)} />
+                <div className="mt-6 border-t pt-4 text-sm">
+                  <Link to="/ferramentas" onClick={() => setToolsOpen(false)} className="font-medium text-primary hover:underline">
+                    Ver todas as {TOOLS.length} ferramentas →
+                  </Link>
+                </div>
               </div>
-            </PopoverContent>
-          </Popover>
+            )}
+          </div>
           <Button variant="ghost" asChild className="font-medium">
             <Link to="/ferramentas" search={{ categoria: "ia" }}>
               IA

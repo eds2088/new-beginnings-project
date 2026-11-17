@@ -1,6 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { AlertTriangle, Check, Copy, Download, FileArchive, Pencil, RotateCcw } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  Copy,
+  Download,
+  FileArchive,
+  Pencil,
+  RotateCcw,
+  Share2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -81,6 +90,35 @@ export function ResultPanel({
   }, [firstImg]);
 
   const finalNames = uniqueNames(names.map((n, i) => sanitizeFilename(n || files[i].name)));
+
+  // Compartilhamento nativo (celular): envia o arquivo direto para WhatsApp, e-mail etc.
+  const [canShare, setCanShare] = useState(false);
+  useEffect(() => {
+    try {
+      const probe = files.map((f, i) => new File([f.blob], finalNames[i], { type: f.blob.type }));
+      setCanShare(
+        typeof navigator !== "undefined" &&
+          !!navigator.canShare &&
+          files.length > 0 &&
+          files.length <= 10 &&
+          navigator.canShare({ files: probe }),
+      );
+    } catch {
+      setCanShare(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [files]);
+  const share = async () => {
+    try {
+      await navigator.share({
+        files: files.map((f, i) => new File([f.blob], finalNames[i], { type: f.blob.type })),
+      });
+      trackEvent("share", { tool: def.id });
+    } catch (e) {
+      if ((e as Error)?.name !== "AbortError")
+        toast.error("Não foi possível compartilhar. Baixe o arquivo e envie pelo app.");
+    }
+  };
 
   const downloadOne = (i: number) => {
     downloadBlob(files[i].blob, finalNames[i]);

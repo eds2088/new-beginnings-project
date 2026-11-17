@@ -1,4 +1,6 @@
+import { PASS_BY_ID, type PassId } from "@/config/plans";
 import {
+  getPayment,
   getAuthorizedPayment,
   getPreapproval,
   cancelPreapproval,
@@ -151,6 +153,52 @@ export async function handleMercadoPagoWebhook(
       }
       await deps.store.markEventProcessed(eventKey);
       return { status: 200, body: { status: "ok" } };
+    }
+
+    if (topic === "payment") {
+      const pay = await getPayment(deps.mp, dataId);
+      const ref = pay.external_reference ?? "";
+      const checkout = ref ? await deps.store.findCheckout(ref) : null;
+      const pass =
+        checkout && checkout.period.startsWith("passe-")
+          ? PASS_BY_ID[checkout.period as PassId]
+          : undefined;
+      if (!checkout || !pass) {
+        // pagamentos de assinatura recorrente também geram "payment"; são tratados pelos tópicos de assinatura
+        await deps.store.markEventProcessed(eventKey, "pagamento sem passe associado");
+        return { status: 200, body: { status: "ignorado" } };
+      }
+      if (
+        typeof pay.transaction_amount === "number" &&
+        Math.round(pay.transaction_amount * 100) !== checkout.amountCents
+      ) {
+        await deps.store.markEventProcessed(eventKey, "valor divergente");
+        return { status: 200, body: { status: "ignorado", motivo: "valor divergente" } };
+      }
+      const providerId = `pay_${pay.id}`;
+      if (pay.status === "approved") {
+        const start = pay.date_approved
+          ? new Date(pay.date_approved).getTime()
+          : (deps.nowMs ?? Date.now());
+        const end = new Date(start + pass.days * 86_400_000).toISOString();
+        await deps.store.upsertSubscription({
+          userId: checkout.userId,
+          plan: pass.plan,
+          period: pass.id,
+          status: "active",
+          providerSubscriptionId: providerId,
+          currentPeriodEnd: end,
+        });
+        await deps.store.completeCheckout(checkout.id, providerId);
+      } else if (["refunded", "charged_back", "cancelled"].includes(pay.status)) {
+        await deps.store.setSubscriptionStatus(
+          providerId,
+          "canceled",
+          new Date(deps.nowMs ?? Date.now()).toISOString(),
+        );
+      }
+      await deps.store.markEventProcessed(eventKey);
+      return { status: 200, body: { status: "ok", pagamento: pay.status } };
     }
 
     await deps.store.markEventProcessed(eventKey, "tópico ignorado");

@@ -43,9 +43,9 @@ CREATE TABLE IF NOT EXISTS public.plan_limits (
 );
 
 INSERT INTO public.plan_limits (plan, daily_credits, max_chars) VALUES
-  ('free', 5, 80000),
-  ('pro', 200, 600000),
-  ('empresas', 1000, 1500000)
+  ('free', 3, 80000),
+  ('pro', 60, 600000),
+  ('empresas', 250, 1500000)
 ON CONFLICT (plan) DO NOTHING;
 
 ALTER TABLE public.plan_limits ENABLE ROW LEVEL SECURITY;

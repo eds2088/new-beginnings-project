@@ -112,6 +112,68 @@ export function getAuthorizedPayment(deps: MpDeps, id: string): Promise<Authoriz
   return mpFetch<AuthorizedPayment>(deps, `/authorized_payments/${encodeURIComponent(id)}`);
 }
 
+// ───────────────────────── Passes (Checkout Pro: Pix ou cartão, pagamento único) ─────────────────────────
+
+export interface PreferenceInput {
+  title: string;
+  amountCents: number;
+  externalReference: string;
+  payerEmail: string;
+  successUrl: string;
+  notificationUrl: string;
+}
+
+export interface Preference {
+  id: string;
+  init_point?: string;
+}
+
+export interface Payment {
+  id: number | string;
+  status: string;
+  external_reference?: string | null;
+  transaction_amount?: number;
+  date_approved?: string | null;
+}
+
+/** Cria uma preferência do Checkout Pro (o comprador escolhe Pix ou cartão no Mercado Pago). */
+export function createPreference(
+  deps: MpDeps,
+  input: PreferenceInput,
+  idempotencyKey: string,
+): Promise<Preference> {
+  return mpFetch<Preference>(deps, "/checkout/preferences", {
+    method: "POST",
+    headers: { "X-Idempotency-Key": idempotencyKey },
+    body: JSON.stringify({
+      items: [
+        {
+          id: input.externalReference,
+          title: input.title,
+          quantity: 1,
+          unit_price: Math.round(input.amountCents) / 100,
+          currency_id: "BRL",
+        },
+      ],
+      external_reference: input.externalReference,
+      payer: { email: input.payerEmail },
+      back_urls: {
+        success: input.successUrl,
+        pending: input.successUrl,
+        failure: input.successUrl,
+      },
+      auto_return: "approved",
+      notification_url: input.notificationUrl,
+      payment_methods: { installments: 1 },
+      statement_descriptor: "PDF",
+    }),
+  });
+}
+
+export function getPayment(deps: MpDeps, id: string): Promise<Payment> {
+  return mpFetch<Payment>(deps, `/v1/payments/${encodeURIComponent(id)}`);
+}
+
 // ───────────────────────── Webhook ─────────────────────────
 
 function hex(buf: ArrayBuffer): string {

@@ -9,6 +9,8 @@ import { SITE_URL } from "@/config/site";
 import { THEME_BOOT_SCRIPT } from "@/lib/prefs";
 import { initAnalytics } from "@/lib/analytics";
 import appCss from "../styles.css?url";
+import interFont from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import displayFont from "@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2?url";
 
 function NotFoundComponent() {
   return (
@@ -48,6 +50,9 @@ export const Route = createRootRoute({
       { name: "format-detection", content: "telephone=no" },
     ],
     links: [
+      // fontes do texto principal pré-carregadas (o maior elemento visível é texto)
+      { rel: "preload", href: interFont, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
+      { rel: "preload", href: displayFont, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/brand/favicon.svg", type: "image/svg+xml" },
       { rel: "icon", href: "/favicon.ico", sizes: "32x32" },

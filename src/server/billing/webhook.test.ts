@@ -45,6 +45,17 @@ function memoryStore() {
         preapprovalId: null as string | null,
       },
     ],
+    [
+      "chk-pass",
+      {
+        id: "chk-pass",
+        userId: "user-2",
+        plan: "pro",
+        period: "passe-semana",
+        amountCents: 1290,
+        preapprovalId: null as string | null,
+      },
+    ],
   ]);
   const store: BillingStore = {
     async recordEvent(e) {
@@ -311,5 +322,58 @@ describe("processamento do webhook", () => {
       nowMs: NOW,
     });
     expect(r.status).toBe(500);
+  });
+
+  it("passe via Pix: pagamento aprovado libera o Pro por 7 dias; estorno cancela", async () => {
+    const { store, subs } = memoryStore();
+    const fetchImpl = mpFetch({
+      "GET /v1/payments/555": {
+        id: 555,
+        status: "approved",
+        external_reference: "chk-pass",
+        transaction_amount: 12.9,
+        date_approved: "2026-11-17T12:00:00.000Z",
+      },
+      "GET /v1/payments/556": {
+        id: 555,
+        status: "refunded",
+        external_reference: "chk-pass",
+        transaction_amount: 12.9,
+      },
+      "GET /v1/payments/557": {
+        id: 557,
+        status: "approved",
+        external_reference: "chk-pass",
+        transaction_amount: 0.5,
+      },
+    });
+    const r = await handleMercadoPagoWebhook(await req("555", "payment"), {
+      mp: { accessToken: "t", fetch: fetchImpl },
+      secret: SECRET,
+      store,
+      nowMs: NOW,
+    });
+    expect(r.body, JSON.stringify(r)).toMatchObject({ pagamento: "approved" });
+    expect(subs.get("pay_555")).toMatchObject({
+      userId: "user-2",
+      plan: "pro",
+      period: "passe-semana",
+      status: "active",
+      currentPeriodEnd: "2026-11-24T12:00:00.000Z",
+    });
+    await handleMercadoPagoWebhook(await req("556", "payment", "req-9"), {
+      mp: { accessToken: "t", fetch: fetchImpl },
+      secret: SECRET,
+      store,
+      nowMs: NOW,
+    });
+    expect(subs.get("pay_555")!.status).toBe("canceled");
+    const cheap = await handleMercadoPagoWebhook(await req("557", "payment", "req-10"), {
+      mp: { accessToken: "t", fetch: fetchImpl },
+      secret: SECRET,
+      store,
+      nowMs: NOW,
+    });
+    expect(cheap.body.motivo).toBe("valor divergente");
   });
 });

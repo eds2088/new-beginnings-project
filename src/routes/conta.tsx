@@ -1,6 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { z } from "zod";
 import { Coins, Download, Loader2, LogOut, Mail, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -13,14 +12,12 @@ import { PLAN_BY_ID, type PlanId } from "@/config/plans";
 import { blobFrom, downloadBlob } from "@/lib/files";
 import { cn } from "@/lib/utils";
 
-const search = z.object({
-  voltar: z
-    .string()
-    .regex(/^\/[a-z0-9\-/?=&]*$/i)
-    .optional()
-    .catch(undefined),
-  pagamento: z.string().optional().catch(undefined),
-});
+/** Validação leve dos parâmetros (voltar só aceita caminhos internos — evita redirecionamento aberto). */
+function search(raw: Record<string, unknown>): { voltar?: string; pagamento?: string } {
+  const voltar = typeof raw.voltar === "string" && /^\/(?!\/)[a-z0-9\-/?=&]*$/i.test(raw.voltar) ? raw.voltar : undefined;
+  const pagamento = typeof raw.pagamento === "string" ? raw.pagamento.slice(0, 40) : undefined;
+  return { ...(voltar ? { voltar } : {}), ...(pagamento ? { pagamento } : {}) };
+}
 
 export const Route = createFileRoute("/conta")({
   validateSearch: search,
