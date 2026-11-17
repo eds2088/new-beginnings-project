@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { RotateCcw, Undo2 } from "lucide-react";
 import type { InputFile, OptionsProps, ToolModule } from "@/tools/types";
 import {
@@ -16,8 +16,9 @@ import { UserError, toUserMessage } from "@/lib/errors";
 import { runEach } from "@/lib/batch";
 import { Button } from "@/components/ui/button";
 import { OptionChoices, OptionGroup, OptionText } from "@/components/tool/opts";
-import { PageGrid } from "@/components/tool/PageGrid";
-import { pageItems } from "@/components/tool/PagePicker";
+import { PageThumb } from "@/components/tool/PageThumb";
+import { EncryptedNotice, isLocked, useLockedFiles } from "@/components/tool/PagePicker";
+import { cn } from "@/lib/utils";
 
 type AngleChoice = "90" | "180" | "270";
 type Scope = "all" | "portrait" | "landscape" | "pages";
@@ -73,7 +74,8 @@ function usePageInfos(file: InputFile | undefined, enabled: boolean) {
 }
 
 function RotateOptions({ files, value, onChange, disabled }: OptionsProps<Options>) {
-  const single = files.length === 1 && !files[0].encrypted ? files[0] : undefined;
+  const lockedFiles = useLockedFiles(files);
+  const single = files.length === 1 && lockedFiles.length === 0 ? files[0] : undefined;
   const infos = usePageInfos(single, Boolean(single));
   const manual = single ? (manualFor(value, files) ?? {}) : {};
 
@@ -99,23 +101,9 @@ function RotateOptions({ files, value, onChange, disabled }: OptionsProps<Option
     }
   }
 
-  const items = useMemo(
-    () =>
-      single && infos
-        ? pageItems(
-            single,
-            infos.length,
-            (p) => preview[p - 1] ?? 0,
-            (p) => `Página ${p} · ${angleText(preview[p - 1] ?? 0)}`,
-          )
-        : [],
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- preview é derivado de value/infos
-    [single, infos, preview.join(",")],
-  );
-
   const bump = (page: number, delta: number) => {
     if (!single || disabled) return;
-    const rot = { ...manual, [page]: (((manual[page] ?? 0) + delta) % 360 + 360) % 360 };
+    const rot = { ...manual, [page]: ((((manual[page] ?? 0) + delta) % 360) + 360) % 360 };
     onChange({ ...value, manual: { fileId: single.id, rot } });
   };
   const rotatedCount = preview.filter((d) => d !== 0).length;
@@ -123,6 +111,9 @@ function RotateOptions({ files, value, onChange, disabled }: OptionsProps<Option
 
   return (
     <div className="space-y-6">
+      {lockedFiles.map((f) => (
+        <EncryptedNotice key={f.id} name={f.name} />
+      ))}
       <OptionGroup title="Ângulo">
         <OptionChoices<AngleChoice>
           label="Ângulo do giro"
@@ -201,24 +192,62 @@ function RotateOptions({ files, value, onChange, disabled }: OptionsProps<Option
               </Button>
             )}
           </div>
-          <PageGrid
-            items={items}
-            onToggle={(key) => bump(Number(key.slice(1)), 90)}
-            thumbWidth={150}
-            actions={(item) => (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-11 w-11 shrink-0"
-                aria-label={`Girar página ${item.page} 90° no sentido anti-horário`}
-                onClick={() => bump(item.page!, 270)}
-                disabled={disabled}
-              >
-                <RotateCcw className="h-4 w-4" />
-              </Button>
-            )}
-          />
+          <ul
+            className="grid grid-cols-2 gap-3 min-[420px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5"
+            aria-label="Prévia das páginas"
+          >
+            {infos.map((_, i) => {
+              const p = i + 1;
+              const delta = preview[i] ?? 0;
+              return (
+                <li
+                  key={p}
+                  className={cn(
+                    "list-none rounded-xl border bg-card p-2 shadow-sm",
+                    delta !== 0 && "border-primary/60",
+                  )}
+                  data-testid="page-tile"
+                >
+                  <button
+                    type="button"
+                    className="block w-full rounded-md"
+                    aria-label={`Página ${p}: ${angleText(delta)}. Girar mais 90° no sentido horário`}
+                    onClick={() => bump(p, 90)}
+                    disabled={disabled}
+                  >
+                    <PageThumb
+                      fileKey={single.id}
+                      blob={single.file}
+                      page={p}
+                      rotation={delta}
+                      width={150}
+                      // girada 90°/270° a miniatura em pé fica deitada: a margem evita cortes
+                      className={cn("border", (delta === 90 || delta === 270) && "p-[15%]")}
+                    />
+                  </button>
+                  <div className="mt-1.5 flex items-center justify-between gap-1">
+                    <span className="min-w-0 text-xs leading-tight">
+                      <span className="block font-medium">Página {p}</span>
+                      <span className="block truncate text-muted-foreground">
+                        {angleText(delta)}
+                      </span>
+                    </span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-11 w-11 shrink-0"
+                      aria-label={`Girar página ${p} 90° no sentido anti-horário`}
+                      onClick={() => bump(p, 270)}
+                      disabled={disabled}
+                    >
+                      <RotateCcw className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </OptionGroup>
       )}
     </div>
@@ -229,7 +258,7 @@ const mod: ToolModule<Options> = {
   defaultOptions: { angle: "90", scope: "all", pages: "", manual: null },
   actionLabel: "Girar PDF",
   validate: (files, o) => {
-    const locked = files.find((f) => f.encrypted);
+    const locked = files.find(isLocked);
     if (locked) return `"${locked.name}" está protegido por senha. Desbloqueie antes de girar.`;
     if (o.scope === "pages" && !o.pages.trim() && !manualFor(o, files))
       return "Informe as páginas que deseja girar (ex.: 1, 3-5).";

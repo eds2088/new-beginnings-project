@@ -5,33 +5,88 @@ import { OptionText } from "./opts";
 import { PageGrid, toggleWithRange, type PageItem } from "./PageGrid";
 import { getPreviewDoc } from "./pdf-preview";
 import { formatPageList, parsePageList } from "@/engine/ranges";
-import { toUserMessage } from "@/lib/errors";
+import { UserError, toUserMessage } from "@/lib/errors";
 import type { InputFile } from "@/tools/types";
 
 /**
+ * PDFs protegidos que a inspeção inicial (pdf-lib) não reconheceu — por exemplo,
+ * AES-256 com object streams, que o pdf-lib nem consegue abrir. O pdf.js identifica a
+ * senha com segurança; guardamos o resultado por id de arquivo para o `validate`.
+ */
+const lockedIds = new Set<string>();
+
+/** Verdadeiro se o PDF é protegido por senha (inspeção inicial ou detecção pelo pdf.js). */
+export function isLocked(file: InputFile): boolean {
+  return Boolean(file.encrypted) || lockedIds.has(file.id);
+}
+
+interface Probe {
+  id: string;
+  count: number | null;
+  locked: boolean;
+}
+
+function probe(file: InputFile): Promise<Probe> {
+  return getPreviewDoc(file.id, file.file)
+    .then((d) => ({ id: file.id, count: d.numPages, locked: false }))
+    .catch((e) => {
+      const locked = e instanceof UserError && e.code === "ENCRYPTED_PDF";
+      if (locked) lockedIds.add(file.id);
+      return { id: file.id, count: null, locked };
+    });
+}
+
+/**
  * Número de páginas de um PDF de entrada: usa o valor já inspecionado (pdf-lib) e,
- * se não houver (arquivo muito grande ou estrutura incomum), pergunta ao pdf.js.
+ * se não houver (arquivo muito grande, estrutura incomum ou senha), pergunta ao pdf.js.
  */
 export function usePageCount(file: InputFile | undefined): {
   count: number | null;
   failed: boolean;
+  locked: boolean;
 } {
-  const [fallback, setFallback] = useState<{ id: string; count: number | null } | null>(null);
+  const [fallback, setFallback] = useState<Probe | null>(null);
   const known = file?.pageCount ?? null;
   useEffect(() => {
     if (!file || known || file.encrypted) return;
     let alive = true;
-    getPreviewDoc(file.id, file.file)
-      .then((d) => alive && setFallback({ id: file.id, count: d.numPages }))
-      .catch(() => alive && setFallback({ id: file.id, count: null }));
+    void probe(file).then((r) => alive && setFallback(r));
     return () => {
       alive = false;
     };
   }, [file, known]);
-  if (!file) return { count: null, failed: false };
-  if (known) return { count: known, failed: false };
-  if (fallback?.id === file.id) return { count: fallback.count, failed: fallback.count === null };
-  return { count: null, failed: false };
+  if (!file) return { count: null, failed: false, locked: false };
+  if (file.encrypted) return { count: null, failed: false, locked: true };
+  if (known) return { count: known, failed: false, locked: false };
+  if (fallback?.id === file.id)
+    return {
+      count: fallback.count,
+      failed: fallback.count === null && !fallback.locked,
+      locked: fallback.locked,
+    };
+  return { count: null, failed: false, locked: false };
+}
+
+/** Arquivos protegidos por senha numa lista (detecta os que a inspeção inicial não viu). */
+export function useLockedFiles(files: InputFile[]): InputFile[] {
+  const [probes, setProbes] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    let alive = true;
+    const unknown = files.filter((f) => !f.pageCount && !f.encrypted && !(f.id in probes));
+    if (unknown.length === 0) return;
+    void Promise.all(unknown.map(probe)).then((rs) => {
+      if (!alive) return;
+      setProbes((p) => {
+        const next = { ...p };
+        for (const r of rs) next[r.id] = r.locked;
+        return next;
+      });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [files, probes]);
+  return files.filter((f) => f.encrypted || probes[f.id]);
 }
 
 export type QuickSelect = "all" | "odd" | "even" | "invert" | "clear";
@@ -116,7 +171,7 @@ export function PagePicker({
   summary?: (selected: number, total: number) => ReactNode;
   disabled?: boolean;
 }) {
-  const { count: total, failed } = usePageCount(file);
+  const { count: total, failed, locked } = usePageCount(file);
   const [text, setText] = useState(() => formatPageList(value));
   const [textError, setTextError] = useState<string | null>(null);
   const fromText = useRef(false);
@@ -136,7 +191,7 @@ export function PagePicker({
   const selected = useMemo(() => new Set(value.map((p) => `p${p}`)), [value]);
   const order = useMemo(() => items.map((i) => i.key), [items]);
 
-  if (file.encrypted) return <EncryptedNotice name={file.name} />;
+  if (locked) return <EncryptedNotice name={file.name} />;
 
   const emit = (pages: number[]) => onChange(Array.from(new Set(pages)).sort((a, b) => a - b));
 

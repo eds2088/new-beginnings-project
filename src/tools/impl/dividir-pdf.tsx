@@ -5,7 +5,7 @@ import { blobFrom, outputName, readBytes } from "@/lib/files";
 import { toUserMessage } from "@/lib/errors";
 import { groupSuffix } from "@/lib/page-names";
 import { OptionChoices, OptionGroup, OptionText } from "@/components/tool/opts";
-import { EncryptedNotice, usePageCount } from "@/components/tool/PagePicker";
+import { EncryptedNotice, isLocked, usePageCount } from "@/components/tool/PagePicker";
 
 type Mode = "ranges" | "every" | "single" | "half";
 
@@ -58,14 +58,18 @@ function previewOf(o: Options, total: number): { ok: boolean; text: string } {
 
 function SplitOptions({ files, value, onChange }: OptionsProps<Options>) {
   const file = files[0];
-  const { count: total } = usePageCount(file);
+  const { count: total, failed, locked } = usePageCount(file);
   if (!file) return null;
-  if (file.encrypted) return <EncryptedNotice name={file.name} />;
+  if (locked) return <EncryptedNotice name={file.name} />;
   const preview = total ? previewOf(value, total) : null;
   return (
     <div className="space-y-5">
       <p className="text-sm font-semibold" data-testid="page-count">
-        {total ? `O PDF tem ${total} ${total === 1 ? "página" : "páginas"}` : "Lendo páginas…"}
+        {total
+          ? `O PDF tem ${total} ${total === 1 ? "página" : "páginas"}`
+          : failed
+            ? "Não foi possível ler as páginas deste PDF — ele pode estar corrompido."
+            : "Lendo páginas…"}
       </p>
       <OptionGroup title="Como dividir">
         <OptionChoices<Mode>
@@ -136,7 +140,7 @@ const mod: ToolModule<Options> = {
   actionLabel: "Dividir PDF",
   validate: (files, o) => {
     const f = files[0];
-    if (f.encrypted) return `"${f.name}" está protegido por senha. Desbloqueie antes de dividir.`;
+    if (isLocked(f)) return `"${f.name}" está protegido por senha. Desbloqueie antes de dividir.`;
     if (o.mode === "ranges" && !o.ranges.trim())
       return "Informe os intervalos (ex.: 1-3, 4-8, 9-).";
     if (o.mode === "every" && !/^\d+$/.test(o.every.trim()))
@@ -171,7 +175,9 @@ const mod: ToolModule<Options> = {
     for (let p = 1; p <= total; p++) if (!used.has(p)) missing.push(p);
     const warnings: string[] = [];
     if (pagesOut > used.size)
-      warnings.push("Alguns intervalos se sobrepõem: as mesmas páginas aparecem em mais de um arquivo.");
+      warnings.push(
+        "Alguns intervalos se sobrepõem: as mesmas páginas aparecem em mais de um arquivo.",
+      );
     if (missing.length)
       warnings.push(
         `${missing.length === 1 ? "A página" : "As páginas"} ${formatPageList(missing)} não ${missing.length === 1 ? "entrou" : "entraram"} em nenhum arquivo, porque não ${missing.length === 1 ? "estava" : "estavam"} nos intervalos.`,

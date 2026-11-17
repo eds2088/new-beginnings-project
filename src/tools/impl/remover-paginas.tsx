@@ -5,7 +5,7 @@ import { formatPageList } from "@/engine/ranges";
 import { blobFrom, formatBytes, outputName, readBytes } from "@/lib/files";
 import { pagesSuffix } from "@/lib/page-names";
 import { OptionGroup } from "@/components/tool/opts";
-import { PagePicker } from "@/components/tool/PagePicker";
+import { PagePicker, isLocked } from "@/components/tool/PagePicker";
 
 interface Options {
   /** arquivo ao qual a seleção pertence (a seleção é descartada se o arquivo mudar) */
@@ -44,8 +44,8 @@ function RemoveOptions({ files, value, onChange, disabled }: OptionsProps<Option
           role="alert"
           className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm"
         >
-          Todas as páginas estão marcadas. O PDF precisa ficar com pelo menos uma página —
-          desmarque alguma.
+          Todas as páginas estão marcadas. O PDF precisa ficar com pelo menos uma página — desmarque
+          alguma.
         </p>
       )}
     </OptionGroup>
@@ -57,7 +57,8 @@ const mod: ToolModule<Options> = {
   actionLabel: "Remover páginas",
   validate: (files, o) => {
     const f = files[0];
-    if (f.encrypted) return `"${f.name}" está protegido por senha. Desbloqueie antes de remover páginas.`;
+    if (isLocked(f))
+      return `"${f.name}" está protegido por senha. Desbloqueie antes de remover páginas.`;
     if (o.fileId !== f.id || o.pages.length === 0)
       return "Marque pelo menos uma página para remover.";
     if (f.pageCount !== undefined && new Set(o.pages).size >= f.pageCount)
@@ -78,9 +79,7 @@ const mod: ToolModule<Options> = {
     const removedText = formatPageList(r.removed);
     return {
       message:
-        r.removed.length === 1
-          ? "1 página removida"
-          : `${r.removed.length} páginas removidas`,
+        r.removed.length === 1 ? "1 página removida" : `${r.removed.length} páginas removidas`,
       files: [
         {
           name: outputName(f.name, `sem-${pagesSuffix(r.removed, "paginas-removidas")}`, "pdf"),

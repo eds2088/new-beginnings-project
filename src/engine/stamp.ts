@@ -19,6 +19,7 @@ import { parsePageList } from "./ranges";
 import { pickFont, replaceMissing, stripControlChars } from "./fontpick";
 import {
   isJpeg,
+  isPdfCompatibleJpeg,
   isPng,
   jpegInfo,
   multiply,
@@ -495,7 +496,7 @@ async function embedWatermarkImage(
   try {
     if (isJpeg(bytes)) {
       const info = jpegInfo(bytes);
-      if (!info) throw new Error("jpeg");
+      if (!info || !isPdfCompatibleJpeg(info)) throw new Error("jpeg");
       const image = await doc.embedJpg(stripJpegExif(bytes));
       const s = orientedSize(info.orientation, info.width, info.height);
       return { image, orientation: info.orientation, ...s };

@@ -16,6 +16,10 @@ export interface JpegInfo {
   orientation: number;
   /** Número de componentes de cor (1 = cinza, 3 = RGB/YCbCr, 4 = CMYK). */
   components: number;
+  /** Marcador SOF (0xC0 = baseline, 0xC2 = progressivo, …). */
+  sof: number;
+  /** Bits por amostra (8 na quase totalidade das fotos). */
+  precision: number;
 }
 
 const SOF_MARKERS = new Set([
@@ -117,14 +121,28 @@ export function jpegInfo(b: Uint8Array): JpegInfo | null {
     if (SOF_MARKERS.has(seg.marker)) {
       if (seg.dataStart + 6 > seg.end) return null;
       const p = seg.dataStart;
+      const precision = b[p];
       const height = (b[p + 1] << 8) | b[p + 2];
       const width = (b[p + 3] << 8) | b[p + 4];
       const components = b[p + 5];
       if (!width || !height) return null;
-      return { width, height, orientation, components };
+      return { width, height, orientation, components, sof: seg.marker, precision };
     }
   }
   return null;
+}
+
+/**
+ * O JPEG pode ir direto para o PDF (filtro DCTDecode) sem recomprimir? Leitores de PDF
+ * suportam JPEG baseline/progressivo de 8 bits com 1, 3 ou 4 componentes; variantes
+ * raras (aritmético, sem perdas, 12 bits) precisam ser decodificadas e recodificadas.
+ */
+export function isPdfCompatibleJpeg(info: JpegInfo): boolean {
+  return (
+    [0xc0, 0xc1, 0xc2].includes(info.sof) &&
+    info.precision === 8 &&
+    [1, 3, 4].includes(info.components)
+  );
 }
 
 /** Só a orientação EXIF (1 a 8). */

@@ -5,7 +5,7 @@ import { formatPageList } from "@/engine/ranges";
 import { blobFrom, formatBytes, outputName, readBytes } from "@/lib/files";
 import { pagesSuffix } from "@/lib/page-names";
 import { OptionGroup, OptionSwitch } from "@/components/tool/opts";
-import { PagePicker } from "@/components/tool/PagePicker";
+import { PagePicker, isLocked, usePageCount } from "@/components/tool/PagePicker";
 
 interface Options {
   /** arquivo ao qual a seleção pertence (a seleção é descartada se o arquivo mudar) */
@@ -16,6 +16,7 @@ interface Options {
 
 function ExtractOptions({ files, value, onChange, disabled }: OptionsProps<Options>) {
   const file = files[0];
+  const { locked } = usePageCount(file);
   useEffect(() => {
     if (file && value.fileId !== file.id) onChange({ ...value, fileId: file.id, pages: [] });
   }, [file, value, onChange]);
@@ -33,7 +34,7 @@ function ExtractOptions({ files, value, onChange, disabled }: OptionsProps<Optio
           disabled={disabled}
         />
       </OptionGroup>
-      {!file.encrypted && (
+      {!locked && (
         <OptionGroup title="Como salvar">
           <OptionSwitch
             label="Salvar cada página selecionada em um arquivo separado"
@@ -53,7 +54,7 @@ const mod: ToolModule<Options> = {
   actionLabel: "Extrair páginas",
   validate: (files, o) => {
     const f = files[0];
-    if (f.encrypted) return `"${f.name}" está protegido por senha. Desbloqueie antes de extrair.`;
+    if (isLocked(f)) return `"${f.name}" está protegido por senha. Desbloqueie antes de extrair.`;
     if (o.fileId !== f.id || o.pages.length === 0)
       return "Selecione pelo menos uma página para extrair.";
     return null;

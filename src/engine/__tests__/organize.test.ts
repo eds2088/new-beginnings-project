@@ -139,7 +139,10 @@ describe("dividir", () => {
   });
 
   it("copia metadados com acentos para cada parte", async () => {
-    const src = await makePdf(2, { title: "Relatório de ação — 2º semestre", author: "João Conceição" });
+    const src = await makePdf(2, {
+      title: "Relatório de ação — 2º semestre",
+      author: "João Conceição",
+    });
     const [a] = await splitByGroups(src, [[1]]);
     const doc = await PDFDocument.load(a);
     expect(doc.getTitle()).toBe("Relatório de ação — 2º semestre");
@@ -251,13 +254,11 @@ describe("girar", () => {
   it("filtra por orientação exibida (retrato/paisagem) e por páginas", async () => {
     const src = await mixedPdf();
     // exibidas: 1 retrato, 2 paisagem, 3 paisagem (retrato girado 90)
-    expect((await pageInfos(src)).map((i) => [Math.round(i.width), Math.round(i.height)])).toEqual(
-      [
-        [595, 842],
-        [842, 595],
-        [842, 595],
-      ],
-    );
+    expect((await pageInfos(src)).map((i) => [Math.round(i.width), Math.round(i.height)])).toEqual([
+      [595, 842],
+      [842, 595],
+      [842, 595],
+    ]);
     const land = await rotatePages(src, { angle: 90, only: "landscape" });
     expect(land.rotated).toEqual([2, 3]);
     expect(await rotations(land.bytes)).toEqual([0, 90, 180]);
