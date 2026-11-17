@@ -1,5 +1,14 @@
 import { ClientOnly, Link } from "@tanstack/react-router";
-import { ChevronRight, Info, Lock, MonitorSmartphone, Server, Sparkles, Star } from "lucide-react";
+import {
+  ChevronRight,
+  Info,
+  Link2,
+  Lock,
+  MonitorSmartphone,
+  Server,
+  Sparkles,
+  Star,
+} from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import type { ToolContent, ToolDef } from "@/tools/types";
 import { CATEGORY_LABELS } from "@/tools/types";
@@ -51,6 +60,34 @@ function FavoriteButton({ id }: { id: string }) {
     >
       <Star className={cn("h-3.5 w-3.5", fav && "fill-accent text-accent")} aria-hidden="true" />
       {fav ? "Nos favoritos" : "Favoritar"}
+    </button>
+  );
+}
+
+/** Compartilhar a ferramenta (não o arquivo): link direto, pelo menu nativo no celular. */
+function ShareToolButton({ name, id }: { name: string; id: string }) {
+  const [copied, setCopied] = useState(false);
+  const onClick = async () => {
+    const url = `${window.location.origin}/${id}`;
+    try {
+      if (navigator.share) await navigator.share({ title: name, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      }
+    } catch {
+      // usuário cancelou o compartilhamento
+    }
+  };
+  return (
+    <button
+      type="button"
+      onClick={() => void onClick()}
+      className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium hover:bg-muted"
+    >
+      <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+      {copied ? "Link copiado" : "Compartilhar"}
     </button>
   );
 }
@@ -124,6 +161,7 @@ export function ToolPage({
                 </span>
               )}
               <FavoriteButton id={def.id} />
+              <ShareToolButton name={def.name} id={def.id} />
             </div>
           </div>
         </div>
