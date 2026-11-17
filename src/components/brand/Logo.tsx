@@ -1,0 +1,46 @@
+import { BRAND } from "@/config/brand";
+import { cn } from "@/lib/utils";
+
+/**
+ * Símbolo: uma folha de documento com canto dobrado (amarelo-ipê) e um rosto
+ * tranquilo de olhos fechados — "de boa", porque PDF aqui é moleza.
+ * Desenhado para funcionar em 16 px (favicon) e em tamanhos grandes.
+ */
+export function LogoMark({ className, title }: { className?: string; title?: string }) {
+  return (
+    <svg
+      viewBox="0 0 64 64"
+      className={cn("h-8 w-8 shrink-0", className)}
+      role={title ? "img" : undefined}
+      aria-hidden={title ? undefined : true}
+      aria-label={title}
+    >
+      <rect x="2" y="2" width="60" height="60" rx="17" fill={BRAND.colors.primary} />
+      <path
+        d="M21 12h16.5L48 22.5V48a4 4 0 0 1-4 4H21a4 4 0 0 1-4-4V16a4 4 0 0 1 4-4z"
+        fill="#FFFFFF"
+      />
+      <path d="M37.5 12v6.5a4 4 0 0 0 4 4H48z" fill={BRAND.colors.accent} />
+      <g fill="none" stroke={BRAND.colors.ink} strokeWidth="3.2" strokeLinecap="round">
+        <path d="M24 31.5q2.5-3 5 0" />
+        <path d="M36 31.5q2.5-3 5 0" />
+        <path d="M26 39q6.5 6 13 0" />
+      </g>
+    </svg>
+  );
+}
+
+export function Logo({ className, compact = false }: { className?: string; compact?: boolean }) {
+  return (
+    <span className={cn("inline-flex items-center gap-2", className)}>
+      <LogoMark />
+      {!compact && (
+        <span className="font-display text-[1.35rem] font-extrabold leading-none tracking-tight">
+          <span className="text-foreground">{BRAND.wordmark.lead}</span>
+          <span className="text-primary">{BRAND.wordmark.tail}</span>
+        </span>
+      )}
+      <span className="sr-only">{BRAND.name}</span>
+    </span>
+  );
+}

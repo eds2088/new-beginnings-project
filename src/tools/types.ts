@@ -65,7 +65,7 @@ export interface ToolDef {
   /** Se verdadeiro, cada arquivo é processado de forma independente (lote) e o resultado vira ZIP. */
   batch?: boolean;
   /** Tipos de saída típicos (para sugerir encadeamento). */
-  outputs: FileKind[] | ("zip" | "txt" | "json" | "csv")[];
+  outputs: (FileKind | "zip" | "json" | "csv")[];
   /** Palavras e sinônimos para a busca por intenção (sem acento, minúsculas). */
   keywords: string[];
   /** Frases de intenção típicas ("meu pdf está muito grande"). */
@@ -172,6 +172,7 @@ export interface WorkspaceProps {
  * Ferramentas simples definem `run` (+ `Options`). Ferramentas interativas
  * (editor, organizar, assinar, redigir, chat) definem `Workspace`.
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- módulos têm opções heterogêneas
 export interface ToolModule<O = any> {
   defaultOptions: O;
   Options?: ComponentType<OptionsProps<O>>;

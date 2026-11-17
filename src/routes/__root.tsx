@@ -1,24 +1,36 @@
-import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
-
+import { HeadContent, Link, Outlet, Scripts, createRootRoute } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { Toaster } from "@/components/ui/sonner";
+import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SiteFooter } from "@/components/layout/SiteFooter";
+import { CookieBanner } from "@/components/layout/CookieBanner";
+import { BRAND } from "@/config/brand";
+import { SITE_URL } from "@/config/site";
+import { THEME_BOOT_SCRIPT } from "@/lib/prefs";
+import { initAnalytics } from "@/lib/analytics";
 import appCss from "../styles.css?url";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
-          </Link>
-        </div>
+    <div className="container-page flex min-h-[60vh] max-w-xl flex-col items-center justify-center py-16 text-center">
+      <p className="font-display text-7xl font-extrabold text-primary">404</p>
+      <h1 className="mt-4 font-display text-2xl font-bold">Página não encontrada</h1>
+      <p className="mt-2 text-muted-foreground">
+        O endereço pode ter mudado. Que tal procurar a ferramenta?
+      </p>
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <Link
+          to="/"
+          className="inline-flex h-11 items-center rounded-full bg-primary px-6 font-semibold text-primary-foreground"
+        >
+          Ir para o início
+        </Link>
+        <Link
+          to="/ferramentas"
+          className="inline-flex h-11 items-center rounded-full border px-6 font-semibold"
+        >
+          Ver ferramentas
+        </Link>
       </div>
     </div>
   );
@@ -28,20 +40,48 @@ export const Route = createRootRoute({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "twitter:site", content: "@Lovable" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "theme-color", content: BRAND.colors.primary },
+      { name: "color-scheme", content: "light dark" },
+      { name: "application-name", content: BRAND.name },
+      { name: "apple-mobile-web-app-title", content: BRAND.shortName },
+      { name: "format-detection", content: "telephone=no" },
     ],
     links: [
+      { rel: "stylesheet", href: appCss },
+      { rel: "icon", href: "/brand/favicon.svg", type: "image/svg+xml" },
+      { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
+      { rel: "apple-touch-icon", href: "/brand/apple-touch-icon.png" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+    ],
+    scripts: [
+      { children: THEME_BOOT_SCRIPT },
       {
-        rel: "stylesheet",
-        href: appCss,
+        type: "application/ld+json",
+        children: JSON.stringify([
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            name: BRAND.name,
+            url: SITE_URL,
+            logo: `${SITE_URL}/brand/logo-512.png`,
+            ...(Object.values(BRAND.social).some(Boolean)
+              ? { sameAs: Object.values(BRAND.social).filter(Boolean) }
+              : {}),
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: BRAND.name,
+            url: SITE_URL,
+            inLanguage: "pt-BR",
+            potentialAction: {
+              "@type": "SearchAction",
+              target: `${SITE_URL}/ferramentas?q={search_term_string}`,
+              "query-input": "required name=search_term_string",
+            },
+          },
+        ]).replace(/</g, "\\u003c"),
       },
     ],
   }),
@@ -52,7 +92,7 @@ export const Route = createRootRoute({
 
 function RootShell({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="pt-BR" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
@@ -65,5 +105,16 @@ function RootShell({ children }: { children: React.ReactNode }) {
 }
 
 function RootComponent() {
-  return <Outlet />;
+  useEffect(() => initAnalytics(), []);
+  return (
+    <>
+      <SiteHeader />
+      <main id="conteudo" className="min-h-[70vh]">
+        <Outlet />
+      </main>
+      <SiteFooter />
+      <CookieBanner />
+      <Toaster position="top-center" richColors closeButton />
+    </>
+  );
 }
