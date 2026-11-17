@@ -13,9 +13,21 @@ import {
  */
 export interface BillingStore {
   /** Registra o evento; retorna false se já foi recebido (idempotência). */
-  recordEvent(e: { eventKey: string; topic: string; resourceId: string; payload: unknown }): Promise<boolean>;
+  recordEvent(e: {
+    eventKey: string;
+    topic: string;
+    resourceId: string;
+    payload: unknown;
+  }): Promise<boolean>;
   markEventProcessed(eventKey: string, error?: string): Promise<void>;
-  findCheckout(externalReference: string): Promise<{ id: string; userId: string; plan: string; period: string; amountCents: number; preapprovalId: string | null } | null>;
+  findCheckout(externalReference: string): Promise<{
+    id: string;
+    userId: string;
+    plan: string;
+    period: string;
+    amountCents: number;
+    preapprovalId: string | null;
+  } | null>;
   completeCheckout(id: string, preapprovalId: string): Promise<void>;
   upsertSubscription(s: {
     userId: string;
@@ -25,7 +37,11 @@ export interface BillingStore {
     providerSubscriptionId: string;
     currentPeriodEnd: string | null;
   }): Promise<void>;
-  setSubscriptionStatus(providerSubscriptionId: string, status: string, currentPeriodEnd?: string | null): Promise<void>;
+  setSubscriptionStatus(
+    providerSubscriptionId: string,
+    status: string,
+    currentPeriodEnd?: string | null,
+  ): Promise<void>;
   /** Outras assinaturas ativas do usuário (para cancelar após troca de plano). */
   otherActiveSubscriptions(userId: string, exceptProviderId: string): Promise<string[]>;
 }
@@ -38,9 +54,23 @@ export interface WebhookInput {
 
 export type WebhookOutcome = { status: number; body: Record<string, unknown> };
 
-export async function handleMercadoPagoWebhook(input: WebhookInput, deps: { mp: MpDeps; secret: string; store: BillingStore; nowMs?: number }): Promise<WebhookOutcome> {
-  const body = (input.body ?? {}) as { type?: string; topic?: string; action?: string; data?: { id?: string | number }; id?: string | number };
-  const topic = body.type ?? body.topic ?? input.url.searchParams.get("type") ?? input.url.searchParams.get("topic") ?? "";
+export async function handleMercadoPagoWebhook(
+  input: WebhookInput,
+  deps: { mp: MpDeps; secret: string; store: BillingStore; nowMs?: number },
+): Promise<WebhookOutcome> {
+  const body = (input.body ?? {}) as {
+    type?: string;
+    topic?: string;
+    action?: string;
+    data?: { id?: string | number };
+    id?: string | number;
+  };
+  const topic =
+    body.type ??
+    body.topic ??
+    input.url.searchParams.get("type") ??
+    input.url.searchParams.get("topic") ??
+    "";
   const dataId = String(input.url.searchParams.get("data.id") ?? body.data?.id ?? "");
   if (!dataId) return { status: 400, body: { error: "sem data.id" } };
 
@@ -54,7 +84,12 @@ export async function handleMercadoPagoWebhook(input: WebhookInput, deps: { mp: 
   if (!valid) return { status: 401, body: { error: "assinatura inválida" } };
 
   const eventKey = `${topic}:${dataId}:${body.action ?? ""}:${input.headers.get("x-request-id") ?? ""}`;
-  const fresh = await deps.store.recordEvent({ eventKey, topic, resourceId: dataId, payload: body });
+  const fresh = await deps.store.recordEvent({
+    eventKey,
+    topic,
+    resourceId: dataId,
+    payload: body,
+  });
   if (!fresh) return { status: 200, body: { status: "duplicado" } };
 
   try {
@@ -106,7 +141,11 @@ export async function handleMercadoPagoWebhook(input: WebhookInput, deps: { mp: 
       const paymentStatus = pay.payment?.status ?? pay.status;
       if (paymentStatus === "approved" || pay.status === "processed") {
         const pre = await getPreapproval(deps.mp, pay.preapproval_id);
-        await deps.store.setSubscriptionStatus(pay.preapproval_id, "active", pre.next_payment_date ?? null);
+        await deps.store.setSubscriptionStatus(
+          pay.preapproval_id,
+          "active",
+          pre.next_payment_date ?? null,
+        );
       } else if (paymentStatus === "rejected" || pay.status === "recycling") {
         await deps.store.setSubscriptionStatus(pay.preapproval_id, "past_due");
       }

@@ -11,16 +11,20 @@ Regras obrigatórias:
 const LANG: Record<string, string> = { pt: "português do Brasil", en: "inglês", es: "espanhol" };
 
 export function documentBlock(pages: PageText[]): string {
-  const body = pages.map((p) => `<pagina numero="${p.page}">\n${p.text.replace(/<\/?documento>/gi, "")}\n</pagina>`).join("\n");
+  const body = pages
+    .map((p) => `<pagina numero="${p.page}">\n${p.text.replace(/<\/?documento>/gi, "")}\n</pagina>`)
+    .join("\n");
   return `<documento>\n${body}\n</documento>`;
 }
 
 const SUMMARY_MODES: Record<string, string> = {
   curto: "um resumo curto de 3 a 5 frases",
-  executivo: "um resumo executivo (um parágrafo de 5 a 8 linhas com o essencial: objetivo, decisões, números e prazos)",
+  executivo:
+    "um resumo executivo (um parágrafo de 5 a 8 linhas com o essencial: objetivo, decisões, números e prazos)",
   detalhado: "um resumo detalhado, organizado por assunto, cobrindo todas as partes relevantes",
   topicos: "um resumo em tópicos (cada tópico uma frase objetiva)",
-  secoes: "um resumo por seção/capítulo, na ordem do documento, com o título de cada seção seguido do resumo",
+  secoes:
+    "um resumo por seção/capítulo, na ordem do documento, com o título de cada seção seguido do resumo",
 };
 
 export function summarizePrompt(mode: string, language: string) {
@@ -52,15 +56,22 @@ Formato: {"encontrado": boolean, "resposta": string, "paginas": number[]}.
 
 const EXTRACT_TYPES: Record<string, string> = {
   nfe: "Nota fiscal / DANFE: emitente (razão social, CNPJ), destinatário (nome, CPF/CNPJ), número e série, data de emissão, chave de acesso, itens (descrição, quantidade, valor unitário, valor total) em uma tabela, impostos destacados e valor total da nota",
-  contrato: "Contrato: partes (nomes e CPF/CNPJ), objeto, valor e forma de pagamento, prazo/vigência, multa e rescisão, foro, data de assinatura e testemunhas",
-  extrato: "Extrato bancário: banco, agência/conta, período, saldo inicial e final, e uma tabela de lançamentos (data, descrição, valor, tipo crédito/débito, saldo quando houver)",
-  curriculo: "Currículo: nome, contato (e-mail, telefone, cidade), resumo profissional, experiências (empresa, cargo, período) em tabela, formação, idiomas e habilidades",
-  boleto: "Boleto: beneficiário (nome, CNPJ/CPF), pagador, linha digitável, valor, vencimento, nosso número e instruções",
+  contrato:
+    "Contrato: partes (nomes e CPF/CNPJ), objeto, valor e forma de pagamento, prazo/vigência, multa e rescisão, foro, data de assinatura e testemunhas",
+  extrato:
+    "Extrato bancário: banco, agência/conta, período, saldo inicial e final, e uma tabela de lançamentos (data, descrição, valor, tipo crédito/débito, saldo quando houver)",
+  curriculo:
+    "Currículo: nome, contato (e-mail, telefone, cidade), resumo profissional, experiências (empresa, cargo, período) em tabela, formação, idiomas e habilidades",
+  boleto:
+    "Boleto: beneficiário (nome, CNPJ/CPF), pagador, linha digitável, valor, vencimento, nosso número e instruções",
   personalizado: "Documento personalizado",
 };
 
 export function extractPrompt(docType: string, fields: string) {
-  const what = docType === "personalizado" && fields.trim() ? `os campos: ${fields.trim()}` : (EXTRACT_TYPES[docType] ?? EXTRACT_TYPES.nfe);
+  const what =
+    docType === "personalizado" && fields.trim()
+      ? `os campos: ${fields.trim()}`
+      : (EXTRACT_TYPES[docType] ?? EXTRACT_TYPES.nfe);
   return {
     system: `${BASE}
 Formato: {"tipo_documento": string, "campos": [{"nome": string, "valor": string, "pagina": number|null}], "tabelas": [{"nome": string, "colunas": string[], "linhas": string[][]}], "observacoes": string}.
@@ -82,11 +93,13 @@ Traduza fielmente para ${LANG[target] ?? LANG.pt}, página por página, preserva
 const REWRITE_MODES: Record<string, string> = {
   melhorar: "Melhore a clareza, a fluidez e a correção do texto, mantendo o sentido e o tom",
   corrigir: "Corrija apenas ortografia, acentuação, pontuação e gramática, sem mudar o estilo",
-  simplificar: "Reescreva em linguagem simples, clara e acessível (linguagem simples), mantendo todas as informações",
+  simplificar:
+    "Reescreva em linguagem simples, clara e acessível (linguagem simples), mantendo todas as informações",
   formalizar: "Reescreva em tom formal e profissional",
   informal: "Reescreva em tom informal e amigável",
   resumir: "Reduza o texto a cerca de metade, mantendo o essencial",
-  email: "Transforme o texto em um e-mail profissional bem estruturado (saudação, corpo e despedida)",
+  email:
+    "Transforme o texto em um e-mail profissional bem estruturado (saudação, corpo e despedida)",
 };
 
 export function rewritePrompt(mode: string) {
@@ -103,7 +116,8 @@ const ANALYZE_MODES: Record<string, string> = {
   faltantes:
     "Aponte informações que normalmente deveriam constar neste tipo de documento e que estão ausentes, incompletas ou ambíguas (ex.: datas, valores, partes, assinaturas, prazos)",
   topicos: "Liste os principais tópicos/assuntos do documento, na ordem em que aparecem",
-  perguntas: "Crie de 8 a 15 perguntas e respostas para estudo/revisão, com respostas tiradas do documento",
+  perguntas:
+    "Crie de 8 a 15 perguntas e respostas para estudo/revisão, com respostas tiradas do documento",
 };
 
 export function analyzePrompt(mode: string) {

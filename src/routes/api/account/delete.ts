@@ -15,10 +15,20 @@ export const Route = createFileRoute("/api/account/delete")({
         const user = await getUserFromRequest(request);
         if (!user) return errorJson(401, "UNAUTHENTICATED", "Entre na sua conta.");
         const admin = getSupabaseAdmin()!;
-        const { data: active } = await admin.from("subscriptions").select("id").eq("user_id", user.id).in("status", ["active", "past_due", "pending"]);
-        if (active?.length) return errorJson(409, "ACTIVE_SUBSCRIPTION", "Cancele sua assinatura antes de excluir a conta.");
+        const { data: active } = await admin
+          .from("subscriptions")
+          .select("id")
+          .eq("user_id", user.id)
+          .in("status", ["active", "past_due", "pending"]);
+        if (active?.length)
+          return errorJson(
+            409,
+            "ACTIVE_SUBSCRIPTION",
+            "Cancele sua assinatura antes de excluir a conta.",
+          );
         const { error } = await admin.auth.admin.deleteUser(user.id);
-        if (error) return errorJson(500, "DELETE_FAILED", "Não foi possível excluir a conta agora.");
+        if (error)
+          return errorJson(500, "DELETE_FAILED", "Não foi possível excluir a conta agora.");
         return json({ ok: true });
       },
     },

@@ -14,7 +14,12 @@ export function getSupabaseAdmin(): SupabaseClient<Database> | null {
   if (admin !== undefined) return admin;
   const url = serverEnv("SUPABASE_URL");
   const key = serverEnv("SUPABASE_SERVICE_ROLE_KEY");
-  admin = url && key ? createClient<Database>(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+  admin =
+    url && key
+      ? createClient<Database>(url, key, {
+          auth: { persistSession: false, autoRefreshToken: false },
+        })
+      : null;
   return admin;
 }
 

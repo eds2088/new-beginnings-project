@@ -30,7 +30,12 @@ export interface Preapproval {
   payer_email?: string;
   next_payment_date?: string;
   reason?: string;
-  auto_recurring?: { transaction_amount?: number; frequency?: number; frequency_type?: string; currency_id?: string };
+  auto_recurring?: {
+    transaction_amount?: number;
+    frequency?: number;
+    frequency_type?: string;
+    currency_id?: string;
+  };
 }
 
 export interface AuthorizedPayment {
@@ -68,7 +73,11 @@ async function mpFetch<T>(deps: MpDeps, path: string, init: RequestInit = {}): P
 }
 
 /** Cria a assinatura (preapproval) pendente; o usuário conclui o pagamento no init_point. */
-export function createPreapproval(deps: MpDeps, input: PreapprovalInput, idempotencyKey: string): Promise<Preapproval> {
+export function createPreapproval(
+  deps: MpDeps,
+  input: PreapprovalInput,
+  idempotencyKey: string,
+): Promise<Preapproval> {
   return mpFetch<Preapproval>(deps, "/preapproval", {
     method: "POST",
     headers: { "X-Idempotency-Key": idempotencyKey },
@@ -147,12 +156,19 @@ export async function verifyWebhookSignature(opts: {
   const tsMs = tsNum > 1e12 ? tsNum : tsNum * 1000;
   const tolerance = (opts.toleranceSec ?? 600) * 1000;
   if (Math.abs((opts.nowMs ?? Date.now()) - tsMs) > tolerance) return false;
-  const dataId = opts.dataId && /^[a-z0-9]+$/i.test(opts.dataId) ? opts.dataId.toLowerCase() : opts.dataId;
+  const dataId =
+    opts.dataId && /^[a-z0-9]+$/i.test(opts.dataId) ? opts.dataId.toLowerCase() : opts.dataId;
   let manifest = "";
   if (dataId) manifest += `id:${dataId};`;
   if (opts.requestId) manifest += `request-id:${opts.requestId};`;
   manifest += `ts:${ts};`;
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(opts.secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(opts.secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
   const sig = hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(manifest)));
   return timingSafeEqualHex(sig, v1.toLowerCase());
 }

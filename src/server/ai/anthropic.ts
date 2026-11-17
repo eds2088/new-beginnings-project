@@ -54,13 +54,21 @@ export class AnthropicProvider implements AiProvider {
         outputTokens: response.usage.output_tokens,
       };
     } catch (e) {
-      if (e instanceof Anthropic.RateLimitError) throw new AiProviderError("Limite de uso do provedor de IA atingido.", true, 429);
-      if (e instanceof Anthropic.AuthenticationError) throw new AiProviderError("Chave do provedor de IA inválida.", false, 401);
-      if (e instanceof Anthropic.BadRequestError) throw new AiProviderError(`Requisição inválida para a IA: ${e.message}`, false, 400);
-      if (e instanceof Anthropic.APIConnectionError) throw new AiProviderError("Falha de conexão com o provedor de IA.", true);
+      if (e instanceof Anthropic.RateLimitError)
+        throw new AiProviderError("Limite de uso do provedor de IA atingido.", true, 429);
+      if (e instanceof Anthropic.AuthenticationError)
+        throw new AiProviderError("Chave do provedor de IA inválida.", false, 401);
+      if (e instanceof Anthropic.BadRequestError)
+        throw new AiProviderError(`Requisição inválida para a IA: ${e.message}`, false, 400);
+      if (e instanceof Anthropic.APIConnectionError)
+        throw new AiProviderError("Falha de conexão com o provedor de IA.", true);
       if (e instanceof Anthropic.APIError) {
         const status = typeof e.status === "number" ? e.status : undefined;
-        throw new AiProviderError(`Erro do provedor de IA (${status ?? "?"}).`, status === undefined || status >= 500, status);
+        throw new AiProviderError(
+          `Erro do provedor de IA (${status ?? "?"}).`,
+          status === undefined || status >= 500,
+          status,
+        );
       }
       throw e;
     }

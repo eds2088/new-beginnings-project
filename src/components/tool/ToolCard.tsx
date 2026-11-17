@@ -9,7 +9,7 @@ export function ToolCard({ tool, className }: { tool: ToolDef; className?: strin
       to="/$toolId"
       params={{ toolId: tool.id }}
       className={cn(
-        "group flex h-full flex-col gap-3 rounded-2xl border bg-card p-4 transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[var(--shadow-card)] sm:p-5",
+        "group flex h-full flex-col gap-2.5 rounded-2xl border bg-card p-3.5 transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[var(--shadow-card)] sm:gap-3 sm:p-5",
         className,
       )}
       data-testid={`tool-card-${tool.id}`}

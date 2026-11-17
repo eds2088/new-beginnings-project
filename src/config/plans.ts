@@ -66,7 +66,9 @@ export const PLANS: Plan[] = [
   },
 ];
 
-export const PLAN_BY_ID: Record<PlanId, Plan> = Object.fromEntries(PLANS.map((p) => [p.id, p])) as Record<PlanId, Plan>;
+export const PLAN_BY_ID: Record<PlanId, Plan> = Object.fromEntries(
+  PLANS.map((p) => [p.id, p]),
+) as Record<PlanId, Plan>;
 
 export function formatBRL(cents: number): string {
   return (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });

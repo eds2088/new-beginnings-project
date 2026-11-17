@@ -12,7 +12,8 @@ export const Route = createFileRoute("/api/billing/cancel")({
     handlers: {
       POST: async ({ request }) => {
         if (!sameOrigin(request)) return errorJson(403, "FORBIDDEN", "Origem não permitida.");
-        if (!getCapabilities().payments) return errorJson(503, "PAYMENTS_NOT_CONFIGURED", "Pagamentos ainda não foram ativados.");
+        if (!getCapabilities().payments)
+          return errorJson(503, "PAYMENTS_NOT_CONFIGURED", "Pagamentos ainda não foram ativados.");
         const user = await getUserFromRequest(request);
         if (!user) return errorJson(401, "UNAUTHENTICATED", "Entre na sua conta.");
         const admin = getSupabaseAdmin()!;
@@ -21,7 +22,8 @@ export const Route = createFileRoute("/api/billing/cancel")({
           .select("provider_subscription_id, status, current_period_end")
           .eq("user_id", user.id)
           .in("status", ["active", "past_due", "pending", "paused"]);
-        if (!subs?.length) return errorJson(404, "NO_SUBSCRIPTION", "Você não tem assinatura ativa.");
+        if (!subs?.length)
+          return errorJson(404, "NO_SUBSCRIPTION", "Você não tem assinatura ativa.");
         const token = serverEnv("MERCADOPAGO_ACCESS_TOKEN")!;
         for (const s of subs as { provider_subscription_id: string | null }[]) {
           if (!s.provider_subscription_id) continue;
@@ -34,7 +36,11 @@ export const Route = createFileRoute("/api/billing/cancel")({
               .eq("provider_subscription_id", s.provider_subscription_id);
           } catch (e) {
             console.error("[billing/cancel]", e);
-            return errorJson(502, "MP_ERROR", "Não foi possível cancelar no Mercado Pago agora. Tente de novo em instantes.");
+            return errorJson(
+              502,
+              "MP_ERROR",
+              "Não foi possível cancelar no Mercado Pago agora. Tente de novo em instantes.",
+            );
           }
         }
         return json({ ok: true });

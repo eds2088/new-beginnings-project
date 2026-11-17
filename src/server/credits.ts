@@ -8,12 +8,27 @@ export interface Reservation {
 }
 
 /** Reserva créditos (atômico e idempotente — ver migração SQL reserve_credits). */
-export async function reserveCredits(userId: string, requestId: string, operation: string, cost: number): Promise<Reservation> {
+export async function reserveCredits(
+  userId: string,
+  requestId: string,
+  operation: string,
+  cost: number,
+): Promise<Reservation> {
   const admin = getSupabaseAdmin();
   if (!admin) throw new Error("Supabase não configurado");
-  const { data, error } = await admin.rpc("reserve_credits", { p_user: userId, p_request_id: requestId, p_operation: operation, p_cost: cost });
+  const { data, error } = await admin.rpc("reserve_credits", {
+    p_user: userId,
+    p_request_id: requestId,
+    p_operation: operation,
+    p_cost: cost,
+  });
   if (error) throw new Error(`reserve_credits: ${error.message}`);
-  const row = (Array.isArray(data) ? data[0] : data) as { ok: boolean; remaining: number; daily_limit: number; already: boolean };
+  const row = (Array.isArray(data) ? data[0] : data) as {
+    ok: boolean;
+    remaining: number;
+    daily_limit: number;
+    already: boolean;
+  };
   return { ok: row.ok, remaining: row.remaining, limit: row.daily_limit, already: row.already };
 }
 
@@ -37,7 +52,10 @@ export async function planOf(userId: string): Promise<string> {
 }
 
 /** Histórico mínimo (sem conteúdo do documento). */
-export async function recordHistory(userId: string, entry: { name: string; operation: string; bytes: number }): Promise<void> {
+export async function recordHistory(
+  userId: string,
+  entry: { name: string; operation: string; bytes: number },
+): Promise<void> {
   const admin = getSupabaseAdmin();
   if (!admin) return;
   await admin.from("documentos").insert({

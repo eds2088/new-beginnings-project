@@ -5,9 +5,13 @@ import type { BillingStore } from "./webhook";
 export function supabaseBillingStore(admin: SupabaseClient): BillingStore {
   return {
     async recordEvent(e) {
-      const { error } = await admin
-        .from("payment_events")
-        .insert({ provider: "mercadopago", event_key: e.eventKey, topic: e.topic, resource_id: e.resourceId, payload: e.payload });
+      const { error } = await admin.from("payment_events").insert({
+        provider: "mercadopago",
+        event_key: e.eventKey,
+        topic: e.topic,
+        resource_id: e.resourceId,
+        payload: e.payload,
+      });
       if (!error) return true;
       if (error.code === "23505") return false; // violação de unicidade → duplicado
       throw new Error(error.message);
@@ -21,7 +25,11 @@ export function supabaseBillingStore(admin: SupabaseClient): BillingStore {
     },
     async findCheckout(ref) {
       if (!/^[0-9a-f-]{36}$/i.test(ref)) return null;
-      const { data } = await admin.from("checkout_sessions").select("*").eq("id", ref).maybeSingle();
+      const { data } = await admin
+        .from("checkout_sessions")
+        .select("*")
+        .eq("id", ref)
+        .maybeSingle();
       if (!data) return null;
       return {
         id: data.id,
@@ -33,7 +41,10 @@ export function supabaseBillingStore(admin: SupabaseClient): BillingStore {
       };
     },
     async completeCheckout(id, preapprovalId) {
-      await admin.from("checkout_sessions").update({ status: "completed", provider_preapproval_id: preapprovalId }).eq("id", id);
+      await admin
+        .from("checkout_sessions")
+        .update({ status: "completed", provider_preapproval_id: preapprovalId })
+        .eq("id", id);
     },
     async upsertSubscription(s) {
       const { error } = await admin.from("subscriptions").upsert(
@@ -63,7 +74,9 @@ export function supabaseBillingStore(admin: SupabaseClient): BillingStore {
         .eq("user_id", userId)
         .in("status", ["active", "past_due", "pending"])
         .neq("provider_subscription_id", except);
-      return (data ?? []).map((r: { provider_subscription_id: string | null }) => r.provider_subscription_id).filter((x): x is string => !!x);
+      return (data ?? [])
+        .map((r: { provider_subscription_id: string | null }) => r.provider_subscription_id)
+        .filter((x): x is string => !!x);
     },
   };
 }

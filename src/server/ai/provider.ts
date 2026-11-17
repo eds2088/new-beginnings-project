@@ -11,7 +11,13 @@ export function getAiProvider(): AiProvider | null {
   const explicit = serverEnv("AI_PROVIDER");
   const pick =
     explicit ??
-    (serverEnv("LOVABLE_API_KEY") ? "lovable" : serverEnv("ANTHROPIC_API_KEY") ? "anthropic" : serverEnv("OPENAI_API_KEY") ? "openai" : undefined);
+    (serverEnv("LOVABLE_API_KEY")
+      ? "lovable"
+      : serverEnv("ANTHROPIC_API_KEY")
+        ? "anthropic"
+        : serverEnv("OPENAI_API_KEY")
+          ? "openai"
+          : undefined);
   if (pick === "lovable") {
     const key = serverEnv("LOVABLE_API_KEY");
     if (!key) return null;
@@ -25,14 +31,29 @@ export function getAiProvider(): AiProvider | null {
   if (pick === "anthropic") {
     const key = serverEnv("ANTHROPIC_API_KEY");
     if (!key) return null;
-    const effort = serverEnv("ANTHROPIC_EFFORT") as "low" | "medium" | "high" | "xhigh" | "max" | undefined;
-    return new AnthropicProvider(key, serverEnv("ANTHROPIC_MODEL") ?? "claude-opus-5-5", effort ?? "medium");
+    const effort = serverEnv("ANTHROPIC_EFFORT") as
+      | "low"
+      | "medium"
+      | "high"
+      | "xhigh"
+      | "max"
+      | undefined;
+    return new AnthropicProvider(
+      key,
+      serverEnv("ANTHROPIC_MODEL") ?? "claude-opus-5-5",
+      effort ?? "medium",
+    );
   }
   if (pick === "openai") {
     const key = serverEnv("OPENAI_API_KEY");
     const model = serverEnv("OPENAI_MODEL");
     if (!key || !model) return null;
-    return new OpenAiCompatibleProvider("openai", serverEnv("OPENAI_BASE_URL") ?? "https://api.openai.com/v1", key, model);
+    return new OpenAiCompatibleProvider(
+      "openai",
+      serverEnv("OPENAI_BASE_URL") ?? "https://api.openai.com/v1",
+      key,
+      model,
+    );
   }
   return null;
 }

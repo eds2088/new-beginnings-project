@@ -70,7 +70,7 @@ export function CommandSearch({
           )}
         >
           <Search className="h-4 w-4" aria-hidden="true" />
-          <span>O que você precisa fazer?</span>
+          <span className="truncate whitespace-nowrap">Buscar ferramenta…</span>
           <kbd className="ml-auto hidden rounded border bg-muted px-1.5 text-[11px] font-medium lg:inline">
             Ctrl K
           </kbd>

@@ -34,11 +34,18 @@ export class OpenAiCompatibleProvider implements AiProvider {
     if (!res.ok) {
       const retryable = res.status === 429 || res.status >= 500;
       const detail = await res.text().catch(() => "");
-      throw new AiProviderError(`Provedor de IA respondeu ${res.status}: ${detail.slice(0, 300)}`, retryable, res.status);
+      throw new AiProviderError(
+        `Provedor de IA respondeu ${res.status}: ${detail.slice(0, 300)}`,
+        retryable,
+        res.status,
+      );
     }
     const data = (await res.json()) as {
       model?: string;
-      choices?: { message?: { content?: string; refusal?: string | null }; finish_reason?: string }[];
+      choices?: {
+        message?: { content?: string; refusal?: string | null };
+        finish_reason?: string;
+      }[];
       usage?: { prompt_tokens?: number; completion_tokens?: number };
     };
     const choice = data.choices?.[0];

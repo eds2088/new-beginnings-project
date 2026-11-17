@@ -4,7 +4,14 @@
  */
 import { z } from "zod/v4";
 
-export const AI_TASKS = ["summarize", "chat", "extract", "translate", "rewrite", "analyze"] as const;
+export const AI_TASKS = [
+  "summarize",
+  "chat",
+  "extract",
+  "translate",
+  "rewrite",
+  "analyze",
+] as const;
 export type AiTask = (typeof AI_TASKS)[number];
 
 export const PageTextSchema = z.object({
@@ -19,14 +26,18 @@ export const SummarizeOptions = z.object({
 });
 export const ChatOptions = z.object({});
 export const ExtractOptions = z.object({
-  docType: z.enum(["nfe", "contrato", "extrato", "curriculo", "boleto", "personalizado"]).default("nfe"),
+  docType: z
+    .enum(["nfe", "contrato", "extrato", "curriculo", "boleto", "personalizado"])
+    .default("nfe"),
   fields: z.string().max(1000).default(""),
 });
 export const TranslateOptions = z.object({
   target: z.enum(["pt", "en", "es"]).default("pt"),
 });
 export const RewriteOptions = z.object({
-  mode: z.enum(["melhorar", "corrigir", "simplificar", "formalizar", "informal", "resumir", "email"]).default("melhorar"),
+  mode: z
+    .enum(["melhorar", "corrigir", "simplificar", "formalizar", "informal", "resumir", "email"])
+    .default("melhorar"),
 });
 export const AnalyzeOptions = z.object({
   mode: z.enum(["clausulas", "faltantes", "topicos", "perguntas"]).default("clausulas"),
@@ -61,8 +72,16 @@ export const ChatResult = z.object({
 });
 export const ExtractResult = z.object({
   tipo_documento: z.string(),
-  campos: z.array(z.object({ nome: z.string(), valor: z.string(), pagina: z.number().int().nullable() })),
-  tabelas: z.array(z.object({ nome: z.string(), colunas: z.array(z.string()), linhas: z.array(z.array(z.string())) })),
+  campos: z.array(
+    z.object({ nome: z.string(), valor: z.string(), pagina: z.number().int().nullable() }),
+  ),
+  tabelas: z.array(
+    z.object({
+      nome: z.string(),
+      colunas: z.array(z.string()),
+      linhas: z.array(z.array(z.string())),
+    }),
+  ),
   observacoes: z.string(),
 });
 export const TranslateResult = z.object({
@@ -73,7 +92,9 @@ export const RewriteResult = z.object({
   alteracoes: z.array(z.string()),
 });
 export const AnalyzeResult = z.object({
-  itens: z.array(z.object({ titulo: z.string(), detalhe: z.string(), paginas: z.array(z.number().int()) })),
+  itens: z.array(
+    z.object({ titulo: z.string(), detalhe: z.string(), paginas: z.array(z.number().int()) }),
+  ),
   observacoes: z.string(),
 });
 

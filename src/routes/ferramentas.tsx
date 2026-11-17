@@ -113,7 +113,7 @@ function ToolsPage() {
               Nada encontrado para “{q}”. Tente descrever de outro jeito.
             </p>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4">
               {hits.map((t) => (
                 <ToolCard key={t.id} tool={t} />
               ))}
@@ -126,7 +126,7 @@ function ToolsPage() {
             <h2 id={`cat-${c}`} className="font-display text-2xl font-bold">
               {CATEGORY_LABELS[c]}
             </h2>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4">
               {TOOLS.filter((t) => t.category === c).map((t) => (
                 <ToolCard key={t.id} tool={t} />
               ))}

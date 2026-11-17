@@ -2,11 +2,20 @@
 export function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers },
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      ...headers,
+    },
   });
 }
 
-export function errorJson(status: number, code: string, error: string, extra: Record<string, unknown> = {}): Response {
+export function errorJson(
+  status: number,
+  code: string,
+  error: string,
+  extra: Record<string, unknown> = {},
+): Response {
   return json({ code, error, ...extra }, status);
 }
 

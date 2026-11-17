@@ -17,9 +17,11 @@ export const Route = createFileRoute("/api/billing/checkout")({
     handlers: {
       POST: async ({ request }) => {
         if (!sameOrigin(request)) return errorJson(403, "FORBIDDEN", "Origem não permitida.");
-        if (!getCapabilities().payments) return errorJson(503, "PAYMENTS_NOT_CONFIGURED", "Pagamentos ainda não foram ativados.");
+        if (!getCapabilities().payments)
+          return errorJson(503, "PAYMENTS_NOT_CONFIGURED", "Pagamentos ainda não foram ativados.");
         const user = await getUserFromRequest(request);
-        if (!user || !user.email) return errorJson(401, "UNAUTHENTICATED", "Entre na sua conta para assinar.");
+        if (!user || !user.email)
+          return errorJson(401, "UNAUTHENTICATED", "Entre na sua conta para assinar.");
         const parsed = Body.safeParse(await readJsonLimited(request, 4096).catch(() => null));
         if (!parsed.success) return errorJson(400, "BAD_REQUEST", "Plano inválido.");
         const plan = PLAN_BY_ID[parsed.data.plan];
@@ -28,10 +30,16 @@ export const Route = createFileRoute("/api/billing/checkout")({
         // a referência externa é o id desta sessão (gerado no servidor)
         const { data: session, error } = await admin
           .from("checkout_sessions")
-          .insert({ user_id: user.id, plan: plan.id, period: parsed.data.period, amount_cents: amountCents })
+          .insert({
+            user_id: user.id,
+            plan: plan.id,
+            period: parsed.data.period,
+            amount_cents: amountCents,
+          })
           .select("id")
           .single();
-        if (error || !session) return errorJson(500, "DB_ERROR", "Não foi possível iniciar o pagamento.");
+        if (error || !session)
+          return errorJson(500, "DB_ERROR", "Não foi possível iniciar o pagamento.");
         try {
           const pre = await createPreapproval(
             { accessToken: serverEnv("MERCADOPAGO_ACCESS_TOKEN")! },
@@ -45,11 +53,20 @@ export const Route = createFileRoute("/api/billing/checkout")({
             },
             session.id,
           );
-          await admin.from("checkout_sessions").update({ provider_preapproval_id: pre.id }).eq("id", session.id);
+          await admin
+            .from("checkout_sessions")
+            .update({ provider_preapproval_id: pre.id })
+            .eq("id", session.id);
           return json({ initPoint: pre.init_point, checkoutId: session.id });
         } catch (e) {
           console.error("[billing/checkout]", e);
-          return errorJson(502, "MP_ERROR", e instanceof MercadoPagoError ? "O Mercado Pago recusou a criação da assinatura." : "Falha ao contatar o Mercado Pago.");
+          return errorJson(
+            502,
+            "MP_ERROR",
+            e instanceof MercadoPagoError
+              ? "O Mercado Pago recusou a criação da assinatura."
+              : "Falha ao contatar o Mercado Pago.",
+          );
         }
       },
     },

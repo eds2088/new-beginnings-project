@@ -51,7 +51,11 @@ function jsonSchemaOf(schema: z.ZodType): Record<string, unknown> {
 
 /** Extrai o primeiro objeto JSON de um texto (tolera cercas ```json). */
 export function parseJsonLoose(text: string): unknown {
-  const cleaned = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
+  const cleaned = text
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/```\s*$/i, "")
+    .trim();
   try {
     return JSON.parse(cleaned);
   } catch {
@@ -78,7 +82,14 @@ async function callJson<S extends z.ZodType>(
   for (let attempt = 0; attempt < 3; attempt++) {
     let res;
     try {
-      res = await provider.complete({ system, messages: convo, maxTokens, jsonSchema, schemaName: "resultado", signal });
+      res = await provider.complete({
+        system,
+        messages: convo,
+        maxTokens,
+        jsonSchema,
+        schemaName: "resultado",
+        signal,
+      });
     } catch (e) {
       if (e instanceof AiProviderError && e.retryable && attempt < 2) {
         await sleep(600 * (attempt + 1) ** 2);
@@ -86,7 +97,8 @@ async function callJson<S extends z.ZodType>(
       }
       throw new AiTaskError(e instanceof Error ? e.message : "Falha no provedor de IA", "PROVIDER");
     }
-    if (res.refused) throw new AiTaskError("O provedor de IA recusou processar este conteúdo.", "REFUSED");
+    if (res.refused)
+      throw new AiTaskError("O provedor de IA recusou processar este conteúdo.", "REFUSED");
     try {
       const parsed = schema.parse(parseJsonLoose(res.text));
       return { value: parsed, model: res.model };
@@ -103,7 +115,10 @@ async function callJson<S extends z.ZodType>(
       ];
     }
   }
-  throw new AiTaskError("A IA devolveu uma resposta em formato inválido. Nenhum crédito foi cobrado; tente novamente.", "INVALID_OUTPUT");
+  throw new AiTaskError(
+    "A IA devolveu uma resposta em formato inválido. Nenhum crédito foi cobrado; tente novamente.",
+    "INVALID_OUTPUT",
+  );
 }
 
 function chunkPages(pages: PageText[], maxChars: number): PageText[][] {
@@ -118,7 +133,8 @@ function chunkPages(pages: PageText[], maxChars: number): PageText[][] {
     }
     // página gigante: divide em pedaços mantendo o número da página
     if (p.text.length > maxChars) {
-      for (let i = 0; i < p.text.length; i += maxChars) chunks.push([{ page: p.page, text: p.text.slice(i, i + maxChars) }]);
+      for (let i = 0; i < p.text.length; i += maxChars)
+        chunks.push([{ page: p.page, text: p.text.slice(i, i + maxChars) }]);
       continue;
     }
     cur.push(p);
@@ -141,7 +157,10 @@ export async function runAiTask<T extends AiTask>(
   const pages = input.pages.filter((p) => p.text.trim().length > 0);
   const allowed = new Set(pages.map((p) => p.page));
   if (pages.length === 0 && input.task !== "chat") {
-    throw new AiTaskError("O documento não tem texto. Se for escaneado, use primeiro o OCR.", "EMPTY_INPUT");
+    throw new AiTaskError(
+      "O documento não tem texto. Se for escaneado, use primeiro o OCR.",
+      "EMPTY_INPUT",
+    );
   }
   const total = pages.reduce((s, p) => s + p.text.length, 0);
 
@@ -156,13 +175,30 @@ export async function runAiTask<T extends AiTask>(
         const notes: PageText[] = [];
         const cp = summarizeChunkPrompt();
         for (const chunk of chunkPages(pages, CHUNK_CHARS)) {
-          const r = await callJson(provider, RESULT_SCHEMAS.summarize, cp.system, [{ role: "user", content: `${documentBlock(chunk)}\n\n${cp.instruction}` }], 4000, signal);
-          notes.push({ page: chunk[0].page, text: `${r.value.resumo}\n${r.value.pontos_chave.join("\n")}` });
+          const r = await callJson(
+            provider,
+            RESULT_SCHEMAS.summarize,
+            cp.system,
+            [{ role: "user", content: `${documentBlock(chunk)}\n\n${cp.instruction}` }],
+            4000,
+            signal,
+          );
+          notes.push({
+            page: chunk[0].page,
+            text: `${r.value.resumo}\n${r.value.pontos_chave.join("\n")}`,
+          });
           model = r.model;
         }
         docPages = notes;
       }
-      const r = await callJson(provider, RESULT_SCHEMAS.summarize, p.system, [{ role: "user", content: `${documentBlock(docPages)}\n\n${p.instruction}` }], 8000, signal);
+      const r = await callJson(
+        provider,
+        RESULT_SCHEMAS.summarize,
+        p.system,
+        [{ role: "user", content: `${documentBlock(docPages)}\n\n${p.instruction}` }],
+        8000,
+        signal,
+      );
       return { result: r.value as AiResultFor<T>, model: r.model || model };
     }
     case "chat": {
@@ -171,7 +207,10 @@ export async function runAiTask<T extends AiTask>(
       const p = chatPrompt();
       const messages: AiMessage[] = [
         ...(input.history ?? []).slice(-8),
-        { role: "user", content: `Trechos do documento:\n${documentBlock(pages)}\n\nPergunta: ${question}` },
+        {
+          role: "user",
+          content: `Trechos do documento:\n${documentBlock(pages)}\n\nPergunta: ${question}`,
+        },
       ];
       const r = await callJson(provider, RESULT_SCHEMAS.chat, p.system, messages, 4000, signal);
       const value = { ...r.value, paginas: filterPages(r.value.paginas, allowed) };
@@ -181,10 +220,20 @@ export async function runAiTask<T extends AiTask>(
     case "extract": {
       const o = ExtractOptions.parse(input.options);
       const p = extractPrompt(o.docType, o.fields);
-      const r = await callJson(provider, RESULT_SCHEMAS.extract, p.system, [{ role: "user", content: `${documentBlock(pages)}\n\n${p.instruction}` }], 12000, signal);
+      const r = await callJson(
+        provider,
+        RESULT_SCHEMAS.extract,
+        p.system,
+        [{ role: "user", content: `${documentBlock(pages)}\n\n${p.instruction}` }],
+        12000,
+        signal,
+      );
       const value = {
         ...r.value,
-        campos: r.value.campos.map((c) => ({ ...c, pagina: c.pagina !== null && allowed.has(c.pagina) ? c.pagina : null })),
+        campos: r.value.campos.map((c) => ({
+          ...c,
+          pagina: c.pagina !== null && allowed.has(c.pagina) ? c.pagina : null,
+        })),
       };
       return { result: value as AiResultFor<T>, model: r.model };
     }
@@ -194,28 +243,55 @@ export async function runAiTask<T extends AiTask>(
       const out: { page: number; texto: string }[] = [];
       let model = "";
       for (const chunk of chunkPages(pages, 20_000)) {
-        const r = await callJson(provider, RESULT_SCHEMAS.translate, p.system, [{ role: "user", content: `${documentBlock(chunk)}\n\n${p.instruction}` }], 16000, signal);
+        const r = await callJson(
+          provider,
+          RESULT_SCHEMAS.translate,
+          p.system,
+          [{ role: "user", content: `${documentBlock(chunk)}\n\n${p.instruction}` }],
+          16000,
+          signal,
+        );
         model = r.model;
         const chunkPagesSet = new Set(chunk.map((c) => c.page));
         for (const tp of r.value.paginas) if (chunkPagesSet.has(tp.page)) out.push(tp);
       }
       // garante ordem e mescla partes de páginas divididas
       const merged = new Map<number, string>();
-      for (const tp of out) merged.set(tp.page, merged.has(tp.page) ? `${merged.get(tp.page)}\n${tp.texto}` : tp.texto);
-      const paginas = Array.from(merged.entries()).sort((a, b) => a[0] - b[0]).map(([page, texto]) => ({ page, texto }));
+      for (const tp of out)
+        merged.set(tp.page, merged.has(tp.page) ? `${merged.get(tp.page)}\n${tp.texto}` : tp.texto);
+      const paginas = Array.from(merged.entries())
+        .sort((a, b) => a[0] - b[0])
+        .map(([page, texto]) => ({ page, texto }));
       return { result: { paginas } as AiResultFor<T>, model };
     }
     case "rewrite": {
       const o = RewriteOptions.parse(input.options);
       const p = rewritePrompt(o.mode);
-      const r = await callJson(provider, RESULT_SCHEMAS.rewrite, p.system, [{ role: "user", content: `${documentBlock(pages)}\n\n${p.instruction}` }], 16000, signal);
+      const r = await callJson(
+        provider,
+        RESULT_SCHEMAS.rewrite,
+        p.system,
+        [{ role: "user", content: `${documentBlock(pages)}\n\n${p.instruction}` }],
+        16000,
+        signal,
+      );
       return { result: r.value as AiResultFor<T>, model: r.model };
     }
     case "analyze": {
       const o = AnalyzeOptions.parse(input.options);
       const p = analyzePrompt(o.mode);
-      const r = await callJson(provider, RESULT_SCHEMAS.analyze, p.system, [{ role: "user", content: `${documentBlock(pages)}\n\n${p.instruction}` }], 12000, signal);
-      const value = { ...r.value, itens: r.value.itens.map((it) => ({ ...it, paginas: filterPages(it.paginas, allowed) })) };
+      const r = await callJson(
+        provider,
+        RESULT_SCHEMAS.analyze,
+        p.system,
+        [{ role: "user", content: `${documentBlock(pages)}\n\n${p.instruction}` }],
+        12000,
+        signal,
+      );
+      const value = {
+        ...r.value,
+        itens: r.value.itens.map((it) => ({ ...it, paginas: filterPages(it.paginas, allowed) })),
+      };
       return { result: value as AiResultFor<T>, model: r.model };
     }
   }
