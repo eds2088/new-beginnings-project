@@ -30,17 +30,18 @@ export function LogoMark({ className, title }: { className?: string; title?: str
   );
 }
 
-export function Logo({ className, compact = false }: { className?: string; compact?: boolean }) {
+export function Logo({ className, compact = false, srLabel }: { className?: string; compact?: boolean; srLabel?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
       <LogoMark />
       {!compact && (
-        <span className="font-display text-[1.35rem] font-extrabold leading-none tracking-tight">
+        <span aria-hidden="true" className="font-display text-[1.35rem] font-extrabold leading-none tracking-tight">
           <span className="text-foreground">{BRAND.wordmark.lead}</span>
           <span className="text-primary">{BRAND.wordmark.tail}</span>
         </span>
       )}
-      <span className="sr-only">{BRAND.name}</span>
+      {/* nome acessível começa pelo texto visível do logotipo (WCAG 2.5.3) */}
+      <span className="sr-only">{srLabel ?? BRAND.name}</span>
     </span>
   );
 }

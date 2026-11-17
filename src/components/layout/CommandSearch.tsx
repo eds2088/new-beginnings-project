@@ -7,6 +7,20 @@ import { cn } from "@/lib/utils";
 const SearchDialog = lazy(() => import("./SearchDialog"));
 
 /** Busca rápida (Ctrl/⌘ + K) com entendimento de intenção em português. */
+/** Abre a busca de qualquer lugar (ex.: ícone no celular) sem duplicar o diálogo. */
+export function openSearch(): void {
+  window.dispatchEvent(new CustomEvent("mz:open-search"));
+}
+
+/** Botão de busca do celular: só dispara o evento (o diálogo vive no CommandSearch principal). */
+export function SearchIconButton({ className }: { className?: string }) {
+  return (
+    <Button variant="ghost" size="icon" aria-label="Buscar ferramenta" onClick={openSearch} className={className}>
+      <Search className="h-5 w-5" />
+    </Button>
+  );
+}
+
 export function CommandSearch({ className, variant = "button" }: { className?: string; variant?: "button" | "icon" }) {
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);

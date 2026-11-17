@@ -205,16 +205,17 @@ export function ToolWorkspace({ def }: { def: ToolDef }) {
     [def.mode],
   );
 
+  // recurso externo não ativado: aviso honesto (vale mesmo antes de o módulo carregar)
+  if (needsServer && !capsLoading && !capOk) {
+    return <ActivationNotice def={def} />;
+  }
+
   if (modError) {
     return (
       <p className="rounded-2xl border p-6 text-center text-muted-foreground">
         Não foi possível carregar esta ferramenta. Recarregue a página.
       </p>
     );
-  }
-
-  if (needsServer && !capsLoading && !capOk) {
-    return <ActivationNotice def={def} />;
   }
 
   if (phase === "done" && result)

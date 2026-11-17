@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, Menu, User } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
+import { BRAND } from "@/config/brand";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { CommandSearch } from "./CommandSearch";
+import { CommandSearch, SearchIconButton } from "./CommandSearch";
 import { ThemeToggle } from "./ThemeToggle";
 import { TOOLS } from "@/tools/registry";
 import { CATEGORY_LABELS, CATEGORY_ORDER } from "@/tools/types";
@@ -71,8 +72,8 @@ export function SiteHeader() {
         Pular para o conteúdo
       </a>
       <div className="container-page flex h-16 items-center gap-3">
-        <Link to="/" aria-label="Página inicial" className="mr-2 rounded-md">
-          <Logo />
+        <Link to="/" className="mr-2 rounded-md">
+          <Logo srLabel={`${BRAND.name} — página inicial`} />
         </Link>
 
         <nav aria-label="Principal" className="hidden items-center gap-1 lg:flex">
@@ -109,7 +110,7 @@ export function SiteHeader() {
 
         <div className="ml-auto flex items-center gap-1">
           <CommandSearch className="hidden w-72 md:flex" />
-          <CommandSearch variant="icon" className="md:hidden" />
+          <SearchIconButton className="md:hidden" />
           <ThemeToggle />
           {ACCOUNTS_ENABLED && (
             <Button asChild variant="outline" className="hidden gap-2 sm:inline-flex">
