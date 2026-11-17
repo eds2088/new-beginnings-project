@@ -7,6 +7,9 @@ import { BRAND } from "@/config/brand";
 import { getTool } from "@/tools/registry";
 import { ToolCard } from "@/components/tool/ToolCard";
 import type { ToolDef } from "@/tools/types";
+import { ClientOnly } from "@tanstack/react-router";
+import { AdSlot } from "@/components/layout/AdSlot";
+import { PUBLIC_ENV } from "@/lib/env";
 
 export const Route = createFileRoute("/blog/$slug")({
   loader: ({ params }) => {
@@ -105,6 +108,9 @@ function PostPage() {
           );
         })}
       </div>
+      <ClientOnly>
+        <AdSlot slot={PUBLIC_ENV.adsenseSlotArticle} />
+      </ClientOnly>
       {tools.length > 0 && (
         <section className="mt-12" aria-labelledby="ferramentas-artigo">
           <h2 id="ferramentas-artigo" className="font-display text-xl font-bold">

@@ -8,6 +8,8 @@ import { ToolIcon } from "./ToolIcon";
 import { ToolWorkspace } from "./ToolWorkspace";
 import { getFavorites, toggleFavorite } from "@/lib/prefs";
 import { cn } from "@/lib/utils";
+import { AdSlot } from "@/components/layout/AdSlot";
+import { PUBLIC_ENV } from "@/lib/env";
 
 function ModeBadge({ def }: { def: ToolDef }) {
   const base = "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium";
@@ -231,6 +233,10 @@ export function ToolPage({
             </div>
           </section>
         )}
+
+        <ClientOnly>
+          <AdSlot slot={PUBLIC_ENV.adsenseSlotTool} />
+        </ClientOnly>
 
         {related.length > 0 && (
           <section aria-labelledby="relacionadas">

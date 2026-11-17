@@ -1,13 +1,13 @@
 import { serverEnv } from "../env";
-import { AnthropicProvider } from "./anthropic";
 import { OpenAiCompatibleProvider } from "./openai-compatible";
 import type { AiProvider } from "./types";
 
 /**
  * Escolhe o provedor de IA pelas variáveis de ambiente do servidor (nunca no navegador).
  * AI_PROVIDER = lovable | anthropic | openai (padrão: o primeiro com chave configurada).
+ * O adaptador Anthropic é carregado sob demanda (ver comentário abaixo).
  */
-export function getAiProvider(): AiProvider | null {
+export async function getAiProvider(): Promise<AiProvider | null> {
   const explicit = serverEnv("AI_PROVIDER");
   const pick =
     explicit ??

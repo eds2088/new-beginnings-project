@@ -5,6 +5,8 @@ export const PUBLIC_ENV = {
   ga4Id: (import.meta.env.VITE_GA4_ID as string | undefined) || "",
   plausibleDomain: (import.meta.env.VITE_PLAUSIBLE_DOMAIN as string | undefined) || "",
   adsenseClient: (import.meta.env.VITE_ADSENSE_CLIENT as string | undefined) || "",
+  adsenseSlotTool: (import.meta.env.VITE_ADSENSE_SLOT_TOOL as string | undefined) || "",
+  adsenseSlotArticle: (import.meta.env.VITE_ADSENSE_SLOT_ARTICLE as string | undefined) || "",
   sentryDsn: (import.meta.env.VITE_SENTRY_DSN as string | undefined) || "",
 };
 

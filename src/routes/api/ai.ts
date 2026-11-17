@@ -21,7 +21,7 @@ export const Route = createFileRoute("/api/ai")({
       POST: async ({ request }) => {
         if (!sameOrigin(request)) return errorJson(403, "FORBIDDEN", "Origem não permitida.");
         const caps = getCapabilities();
-        const provider = getAiProvider();
+        const provider = await getAiProvider();
         if (!caps.ai || !provider)
           return errorJson(
             503,
