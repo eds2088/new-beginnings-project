@@ -74,7 +74,8 @@ describe("EXIF Orientation", () => {
   it("tamanho exibido troca largura e altura de 5 a 8", () => {
     expect(orientedSize(1, 300, 200)).toEqual({ width: 300, height: 200 });
     expect(orientedSize(3, 300, 200)).toEqual({ width: 300, height: 200 });
-    for (const o of [5, 6, 7, 8]) expect(orientedSize(o, 300, 200)).toEqual({ width: 200, height: 300 });
+    for (const o of [5, 6, 7, 8])
+      expect(orientedSize(o, 300, 200)).toEqual({ width: 200, height: 300 });
   });
 
   /**

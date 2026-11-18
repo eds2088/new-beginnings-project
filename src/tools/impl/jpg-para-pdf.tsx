@@ -46,7 +46,11 @@ const mod: ToolModule<Options> = {
           choices={[
             { value: "A4", label: "A4", description: "21 × 29,7 cm" },
             { value: "Carta", label: "Carta", description: "21,6 × 27,9 cm" },
-            { value: "ajustar", label: "Ajustar à imagem", description: "A página fica do tamanho da imagem" },
+            {
+              value: "ajustar",
+              label: "Ajustar à imagem",
+              description: "A página fica do tamanho da imagem",
+            },
           ]}
         />
         {value.pageSize !== "ajustar" && (
@@ -56,7 +60,11 @@ const mod: ToolModule<Options> = {
             onChange={(v) => set("orientation", v)}
             columns={3}
             choices={[
-              { value: "auto", label: "Automática", description: "Cada página segue a imagem: em pé ou deitada" },
+              {
+                value: "auto",
+                label: "Automática",
+                description: "Cada página segue a imagem: em pé ou deitada",
+              },
               { value: "retrato", label: "Retrato", description: "Todas em pé" },
               { value: "paisagem", label: "Paisagem", description: "Todas deitadas" },
             ]}
@@ -137,7 +145,11 @@ const mod: ToolModule<Options> = {
         throwIfAborted(ctx.signal);
         ctx.onProgress(0.5 + (i / n) * 0.45, `Criando PDF ${i + 1} de ${n}…`);
         const r = await imagesToPdf([prepared[i]], { ...layout, signal: ctx.signal });
-        out.push({ name: outputName(files[i].name, "", "pdf"), blob: blobFrom(r.bytes, "pdf"), note: "1 página" });
+        out.push({
+          name: outputName(files[i].name, "", "pdf"),
+          blob: blobFrom(r.bytes, "pdf"),
+          note: "1 página",
+        });
       }
     }
     ctx.onProgress(1);

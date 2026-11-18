@@ -216,7 +216,9 @@ export async function inspectVisual(
               [0, 1],
               [1, 1],
             ] as [number, number][]
-          ).map(([u, v]) => toVisual(ctm[0] * u + ctm[2] * v + ctm[4], ctm[1] * u + ctm[3] * v + ctm[5]));
+          ).map(([u, v]) =>
+            toVisual(ctm[0] * u + ctm[2] * v + ctm[4], ctm[1] * u + ctm[3] * v + ctm[5]),
+          );
           const xs = corners.map((c) => c[0]);
           const ys = corners.map((c) => c[1]);
           images.push({

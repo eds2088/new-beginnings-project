@@ -17,6 +17,8 @@ import {
   OptionText,
 } from "@/components/tool/opts";
 import { PositionPad } from "@/components/tool/StampPreview";
+import { isLocked, useLockedFiles } from "@/components/tool/PagePicker";
+import { LockedNotice } from "@/components/tool/LockedNotice";
 
 interface Options {
   position: NumberPosition;
@@ -90,9 +92,11 @@ function NumberOptions({ files, value, onChange, disabled }: OptionsProps<Option
     planError = toUserMessage(e);
   }
   const rErr = rangeError(files, value.pages);
+  const locked = useLockedFiles(files);
 
   return (
     <div className="space-y-6">
+      <LockedNotice names={locked.map((f) => f.name)} />
       <div className="grid gap-6 sm:grid-cols-[auto_1fr] sm:items-start">
         <PositionPad
           value={value.position}
@@ -127,7 +131,8 @@ function NumberOptions({ files, value, onChange, disabled }: OptionsProps<Option
             </>
           )}
           <p className="text-sm text-muted-foreground" data-testid="number-sample">
-            Prévia da primeira página numerada: <strong className="text-foreground">{sample || "—"}</strong>
+            Prévia da primeira página numerada:{" "}
+            <strong className="text-foreground">{sample || "—"}</strong>
           </p>
         </div>
       </div>
@@ -185,9 +190,16 @@ function NumberOptions({ files, value, onChange, disabled }: OptionsProps<Option
           min={0.3}
           max={4}
           step={0.1}
-          format={(v) => `${v.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} cm`}
+          format={(v) =>
+            `${v.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} cm`
+          }
         />
-        <OptionText label="Cor" type="color" value={value.color} onChange={(v) => set("color", v)} />
+        <OptionText
+          label="Cor"
+          type="color"
+          value={value.color}
+          onChange={(v) => set("color", v)}
+        />
       </OptionGroup>
     </div>
   );
@@ -207,7 +219,7 @@ const mod: ToolModule<Options> = {
   },
   actionLabel: "Numerar páginas",
   validate: (files, o) => {
-    const locked = files.find((f) => f.encrypted);
+    const locked = files.find(isLocked);
     if (locked) return `"${locked.name}" está protegido por senha. Desbloqueie antes de numerar.`;
     if (o.format === "personalizado" && !hasN(o.template))
       return "O modelo personalizado precisa ter {n} (o número da página).";

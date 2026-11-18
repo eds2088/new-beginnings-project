@@ -87,6 +87,18 @@ test.describe("Remover páginas", () => {
     expect(await pdfTexts(bytes)).toEqual(["U 2"]);
   });
 
+  test("PDF protegido por senha mostra aviso e não processa", async ({ page }) => {
+    await openTool(page, "remover-paginas");
+    await upload(page, [pdfPayload("contracheque.pdf", await encryptedPdf())]);
+    await expect(page.getByText(/“contracheque\.pdf” está protegido por senha/)).toBeVisible();
+    await expect(page.getByTestId("page-tile")).toHaveCount(0);
+    await page.getByTestId("run").click();
+    await expect(page.locator("[data-sonner-toast]")).toContainText(
+      "Desbloqueie antes de remover páginas",
+    );
+    await expect(page.getByTestId("result")).toHaveCount(0);
+  });
+
   test("pede ao menos uma página marcada", async ({ page }) => {
     await openTool(page, "remover-paginas");
     await upload(page, [pdfPayload("a.pdf", await makePdf(2, "A"))]);
@@ -97,3 +109,15 @@ test.describe("Remover páginas", () => {
     );
   });
 });
+
+/** PDF criptografado de verdade (qpdf/AES-256) com senha de abertura. */
+async function encryptedPdf(): Promise<Buffer> {
+  const { readFile } = await import("node:fs/promises");
+  const { encryptPdf, setQpdfWasmLoader } = await import("../../src/engine/qpdf");
+  setQpdfWasmLoader(() =>
+    readFile(new URL("../../node_modules/@neslinesli93/qpdf-wasm/dist/qpdf.wasm", import.meta.url)),
+  );
+  return Buffer.from(
+    await encryptPdf(new Uint8Array(await makePdf(2, "S")), { userPassword: "1234" }),
+  );
+}

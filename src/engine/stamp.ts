@@ -306,7 +306,8 @@ function textBox(font: PDFFont, text: string, size: number): LocalBox {
 
 function selectPages(total: number, range: string | undefined): number[] {
   const text = (range ?? "").trim();
-  if (!text || /^(todas|tudo|all)$/i.test(text)) return Array.from({ length: total }, (_, i) => i + 1);
+  if (!text || /^(todas|tudo|all)$/i.test(text))
+    return Array.from({ length: total }, (_, i) => i + 1);
   return parsePageList(text, total);
 }
 

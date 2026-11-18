@@ -53,7 +53,11 @@ describe("layoutImage", () => {
   });
 
   it("orientação forçada, margens e centralização sem distorcer", () => {
-    const r = layoutImage(4000, 1000, { pageSize: "Carta", orientation: "retrato", margin: "grande" });
+    const r = layoutImage(4000, 1000, {
+      pageSize: "Carta",
+      orientation: "retrato",
+      margin: "grande",
+    });
     expect([r.pageWidth, r.pageHeight]).toEqual([612, 792]);
     const m = IMAGE_MARGINS.grande;
     expect(near(m, 70.87, 0.01)).toBe(true);
@@ -142,7 +146,9 @@ describe("imagesToPdf", () => {
   });
 
   it("100 imagens com progresso", async () => {
-    const imgs = Array.from({ length: 100 }, (_, i) => jpg(`foto ${i + 1} ção.jpg`, 64, 48, i % 8 + 1));
+    const imgs = Array.from({ length: 100 }, (_, i) =>
+      jpg(`foto ${i + 1} ção.jpg`, 64, 48, (i % 8) + 1),
+    );
     const progress: number[] = [];
     const r = await imagesToPdf(imgs, { onProgress: (f) => progress.push(f) });
     expect(r.pageCount).toBe(100);
@@ -172,7 +178,11 @@ function imageStreams(doc: PDFDocument): { dict: PDFDict; contents: Uint8Array }
   const out: { dict: PDFDict; contents: Uint8Array }[] = [];
   for (const [, obj] of doc.context.enumerateIndirectObjects()) {
     const s = obj as unknown as { dict?: PDFDict; contents?: Uint8Array };
-    if (s.dict instanceof PDFDict && s.dict.get(PDFName.of("Subtype"))?.toString() === "/Image" && s.contents)
+    if (
+      s.dict instanceof PDFDict &&
+      s.dict.get(PDFName.of("Subtype"))?.toString() === "/Image" &&
+      s.contents
+    )
       out.push({ dict: s.dict, contents: s.contents });
   }
   return out;

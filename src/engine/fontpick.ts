@@ -23,7 +23,7 @@ export interface PickedFont {
 /** Remove caracteres de controle (mantém \n, \t e \f). */
 export function stripControlChars(text: string): string {
   // eslint-disable-next-line no-control-regex -- remoção intencional de caracteres de controle
-  return text.replace(/[\u0000-\u0008\u000b\u000e-\u001f\u007f-\u009f​﻿]/g, "");
+  return text.replace(/[\u0000-\u0008\u000b\u000e-\u001f\u007f-\u009f\u200b\ufeff]/g, "");
 }
 
 const glyphCache = new Map<FontStyle, Promise<{ has: (cp: number) => boolean }>>();
@@ -92,6 +92,9 @@ export async function pickFont(
   return { font, family: "Roboto", missing, monospaceUnavailable: monospace };
 }
 
+/** Partes invisíveis de emojis: "zero width joiner" e seletores de variação. */
+const INVISIBLE_JOINERS = new Set(["\u200d", "\ufe0e", "\ufe0f"]);
+
 /** Substitui caracteres sem desenho na fonte por `replacement`. */
 export function replaceMissing(text: string, missing: Set<string>, replacement = "?"): string {
   if (missing.size === 0) return text;
@@ -99,7 +102,7 @@ export function replaceMissing(text: string, missing: Set<string>, replacement =
   for (const ch of text) {
     if (!missing.has(ch)) out += ch;
     // seletores de variação e "zero width joiner" (partes de emojis) somem sem deixar "?"
-    else if (!/[‍︎️]/.test(ch)) out += replacement;
+    else if (!INVISIBLE_JOINERS.has(ch)) out += replacement;
   }
   return out;
 }

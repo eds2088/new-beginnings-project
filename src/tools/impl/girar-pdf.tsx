@@ -32,7 +32,7 @@ interface Options {
   manual: { fileId: string; rot: Record<number, number> } | null;
 }
 
-export function angleText(delta: number): string {
+function angleText(delta: number): string {
   return delta === 90
     ? "90° horário"
     : delta === 180

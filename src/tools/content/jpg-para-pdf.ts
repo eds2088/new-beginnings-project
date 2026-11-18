@@ -23,8 +23,8 @@ const content: ToolContent = {
     {
       heading: "Qualidade e tamanho do arquivo",
       body: [
-        "Fotos JPG entram no PDF exatamente como estão, sem recompressão: a qualidade é a mesma da foto original. Imagens PNG mantêm a transparência. Imagens WEBP são convertidas para JPG em alta qualidade (92%), e GIF e BMP são convertidos para PNG, sem perdas.",
-        "Com a opção de reduzir ativada, imagens com mais de 2.000 pixels no lado maior são redimensionadas para 2.000 pixels e salvas em JPG com qualidade de 85% — o suficiente para leitura e impressão em A4, com arquivos bem menores.",
+        "Fotos JPG entram no PDF exatamente como estão, sem recompressão: a qualidade é a mesma da foto original. Imagens PNG mantêm a transparência. Imagens WEBP são convertidas para JPG em alta qualidade (92%) — ou para PNG, se tiverem partes transparentes —, e GIF e BMP são convertidos para PNG, sem perdas.",
+        "Com a opção de reduzir ativada, fotos (JPG e WEBP) com mais de 2.000 pixels no lado maior são redimensionadas para 2.000 pixels e salvas em JPG com qualidade de 85% — o suficiente para leitura e impressão em A4, com arquivos bem menores. Imagens PNG e GIF grandes também são redimensionadas, mas continuam em PNG para não perder a transparência nem a nitidez de textos e prints.",
       ],
     },
     {

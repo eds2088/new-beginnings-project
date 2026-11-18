@@ -23,7 +23,10 @@ const A4: PageGeometry = { x: 0, y: 0, width: 595, height: 842, rotation: 0, vw:
 /** Linhas cinzas que simulam o conteúdo da página. */
 function FakeContent() {
   return (
-    <div className="pointer-events-none absolute inset-x-[14%] top-[16%] space-y-[6%]" aria-hidden="true">
+    <div
+      className="pointer-events-none absolute inset-x-[14%] top-[16%] space-y-[6%]"
+      aria-hidden="true"
+    >
       {[92, 100, 85, 97, 70, 100, 88, 60].map((w, i) => (
         <div key={i} className="h-1 rounded bg-muted-foreground/15" style={{ width: `${w}%` }} />
       ))}
@@ -89,7 +92,11 @@ export function PositionPad({
                 "absolute flex h-11 w-11 cursor-pointer items-center justify-center rounded-full",
                 "focus-within:ring-2 focus-within:ring-primary",
                 pv === "topo" ? "top-0" : "bottom-0",
-                ph === "esquerda" ? "left-0" : ph === "direita" ? "right-0" : "left-1/2 -translate-x-1/2",
+                ph === "esquerda"
+                  ? "left-0"
+                  : ph === "direita"
+                    ? "right-0"
+                    : "left-1/2 -translate-x-1/2",
               )}
               title={POSITION_LABELS[p]}
             >
@@ -117,7 +124,11 @@ export function PositionPad({
           className={cn(
             "pointer-events-none absolute max-w-[88%] truncate whitespace-nowrap leading-none",
             v === "topo" ? "top-[11%]" : "bottom-[11%]",
-            h === "esquerda" ? "left-[7%]" : h === "direita" ? "right-[7%]" : "left-1/2 -translate-x-1/2",
+            h === "esquerda"
+              ? "left-[7%]"
+              : h === "direita"
+                ? "right-[7%]"
+                : "left-1/2 -translate-x-1/2",
           )}
           style={{ color, fontSize: `${Math.max(8, Math.min(16, fontSize * 0.75))}px` }}
           data-testid="number-preview"
@@ -173,7 +184,12 @@ export function WatermarkPreview({
     const fs = text?.fontSize ?? 60;
     // largura média aproximada da Helvetica (o PDF final usa a medida exata)
     const avg = text?.bold ? 0.6 : 0.55;
-    box = { x0: 0, y0: -0.21 * fs, x1: Math.max(1, (text?.value.length ?? 0) * fs * avg), y1: 0.72 * fs };
+    box = {
+      x0: 0,
+      y0: -0.21 * fs,
+      x1: Math.max(1, (text?.value.length ?? 0) * fs * avg),
+      y1: 0.72 * fs,
+    };
   }
 
   let places: Placement[];

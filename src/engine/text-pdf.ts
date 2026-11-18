@@ -227,9 +227,7 @@ export async function textToPdf(
   };
 
   // linhas em branco no fim não geram páginas vazias
-  const source = replaceMissing(text, picked.missing)
-    .replace(/\s+$/, "")
-    .split("\n");
+  const source = replaceMissing(text, picked.missing).replace(/\s+$/, "").split("\n");
   for (let i = 0; i < source.length; i++) {
     if (i % 400 === 399) {
       throwIfAborted(opts.signal);

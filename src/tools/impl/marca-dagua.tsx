@@ -4,14 +4,7 @@ import { toast } from "sonner";
 import type { InputFile, OptionsProps, ToolModule } from "@/tools/types";
 import { addWatermark, type WatermarkPlacement } from "@/engine/stamp";
 import { parsePageList } from "@/engine/ranges";
-import {
-  isJpeg,
-  isPdfCompatibleJpeg,
-  isPng,
-  jpegInfo,
-  orientedSize,
-  pngInfo,
-} from "@/engine/exif";
+import { isJpeg, isPdfCompatibleJpeg, isPng, jpegInfo, orientedSize, pngInfo } from "@/engine/exif";
 import { blobFrom, formatBytes, outputName, readBytes } from "@/lib/files";
 import { toUserMessage } from "@/lib/errors";
 import { runEach } from "@/lib/batch";
@@ -25,6 +18,8 @@ import {
   OptionText,
 } from "@/components/tool/opts";
 import { WatermarkPreview } from "@/components/tool/StampPreview";
+import { isLocked, useLockedFiles } from "@/components/tool/PagePicker";
+import { LockedNotice } from "@/components/tool/LockedNotice";
 
 type Rotation = "0" | "45" | "-45" | "90";
 
@@ -77,7 +72,8 @@ async function readWatermarkImage(file: File): Promise<WatermarkImage> {
   const bytes = await readBytes(file);
   if (isPng(bytes)) {
     const info = pngInfo(bytes);
-    if (info) return { name: file.name, bytes, aspect: info.width / info.height, mime: "image/png" };
+    if (info)
+      return { name: file.name, bytes, aspect: info.width / info.height, mime: "image/png" };
   }
   if (isJpeg(bytes)) {
     const info = jpegInfo(bytes);
@@ -133,6 +129,7 @@ function WatermarkOptions({ files, value, onChange, disabled }: OptionsProps<Opt
   const [loading, setLoading] = useState(false);
   const url = useObjectUrl(value.image);
   const rErr = rangeError(files, value.pages);
+  const locked = useLockedFiles(files);
 
   const onPick = async (file: File | undefined) => {
     if (!file) return;
@@ -167,6 +164,7 @@ function WatermarkOptions({ files, value, onChange, disabled }: OptionsProps<Opt
 
   return (
     <div className="space-y-6">
+      <LockedNotice names={locked.map((f) => f.name)} />
       <OptionChoices
         label="Tipo de marca d'água"
         value={value.kind}
@@ -255,9 +253,14 @@ function WatermarkOptions({ files, value, onChange, disabled }: OptionsProps<Opt
                       className="h-11 w-11 rounded border bg-[repeating-conic-gradient(#eee_0_25%,#fff_0_50%)] bg-[length:12px_12px] object-contain"
                     />
                   )}
-                  <span className="min-w-0 flex-1 truncate text-sm" data-testid="watermark-image-name">
+                  <span
+                    className="min-w-0 flex-1 truncate text-sm"
+                    data-testid="watermark-image-name"
+                  >
                     {value.image.name}
-                    <span className="ml-2 text-muted-foreground">{formatBytes(value.image.bytes.length)}</span>
+                    <span className="ml-2 text-muted-foreground">
+                      {formatBytes(value.image.bytes.length)}
+                    </span>
                   </span>
                   <Button
                     type="button"
@@ -348,7 +351,7 @@ const mod: ToolModule<Options> = {
   },
   actionLabel: "Aplicar marca d'água",
   validate: (files, o) => {
-    const locked = files.find((f) => f.encrypted);
+    const locked = files.find(isLocked);
     if (locked) return `"${locked.name}" está protegido por senha. Desbloqueie antes de continuar.`;
     if (o.kind === "texto" && !o.text.trim()) return "Digite o texto da marca d'água.";
     if (o.kind === "imagem" && !o.image) return "Escolha a imagem (PNG ou JPG) da marca d'água.";
@@ -386,7 +389,9 @@ const mod: ToolModule<Options> = {
     const size = out.reduce((s, f) => s + f.blob.size, 0);
     return {
       message:
-        files.length === 1 ? "Marca d'água aplicada" : `Marca d'água aplicada em ${files.length} PDFs`,
+        files.length === 1
+          ? "Marca d'água aplicada"
+          : `Marca d'água aplicada em ${files.length} PDFs`,
       files: out,
       warnings: Array.from(warnings),
       stats: [

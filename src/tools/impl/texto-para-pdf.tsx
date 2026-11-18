@@ -1,19 +1,8 @@
 import type { OptionsProps, OutputFile, ToolModule } from "@/tools/types";
-import {
-  CM,
-  decodeTextBytes,
-  textToPdf,
-  type Margins,
-  type TextPageSize,
-} from "@/engine/text-pdf";
+import { CM, decodeTextBytes, textToPdf, type Margins, type TextPageSize } from "@/engine/text-pdf";
 import { baseName, blobFrom, formatBytes, outputName, readBytes } from "@/lib/files";
 import { throwIfAborted } from "@/lib/errors";
-import {
-  OptionChoices,
-  OptionGroup,
-  OptionSlider,
-  OptionTextarea,
-} from "@/components/tool/opts";
+import { OptionChoices, OptionGroup, OptionSlider, OptionTextarea } from "@/components/tool/opts";
 
 type MarginChoice = "estreita" | "normal" | "abnt";
 type LineChoice = "1.15" | "1.4" | "1.5" | "2";
@@ -141,18 +130,21 @@ const mod: ToolModule<Options> = {
     files.length === 0 && !o.text.trim() ? "Cole um texto ou envie um arquivo .txt." : null,
   Options: TextOptions,
   run: async (files, o, ctx) => {
-    const jobs: { name: string; title: string; read: () => Promise<{ text: string; note?: string }> }[] =
-      files.map((f) => ({
-        name: outputName(f.name, "", "pdf"),
-        title: baseName(f.name),
-        read: async () => {
-          const d = decodeTextBytes(await readBytes(f.file));
-          return {
-            text: d.text,
-            note: d.encoding === "utf-8" ? undefined : `lido como ${ENCODING_LABEL[d.encoding]}`,
-          };
-        },
-      }));
+    const jobs: {
+      name: string;
+      title: string;
+      read: () => Promise<{ text: string; note?: string }>;
+    }[] = files.map((f) => ({
+      name: outputName(f.name, "", "pdf"),
+      title: baseName(f.name),
+      read: async () => {
+        const d = decodeTextBytes(await readBytes(f.file));
+        return {
+          text: d.text,
+          note: d.encoding === "utf-8" ? undefined : `lido como ${ENCODING_LABEL[d.encoding]}`,
+        };
+      },
+    }));
     if (o.text.trim())
       jobs.push({ name: "texto.pdf", title: "Texto", read: async () => ({ text: o.text }) });
 

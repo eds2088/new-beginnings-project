@@ -54,7 +54,8 @@ const near = (a: number, b: number, tol = 2) => Math.abs(a - b) <= tol;
 
 function findText(texts: VisualText[], re: RegExp): VisualText {
   const t = texts.find((x) => re.test(x.str));
-  if (!t) throw new Error(`texto ${re} não encontrado em ${JSON.stringify(texts.map((x) => x.str))}`);
+  if (!t)
+    throw new Error(`texto ${re} não encontrado em ${JSON.stringify(texts.map((x) => x.str))}`);
   return t;
 }
 
@@ -62,10 +63,34 @@ describe("geometria da página", () => {
   it("considera /Rotate, MediaBox deslocada e CropBox", async () => {
     const doc = await PDFDocument.load(await trickyPdf());
     const g = doc.getPages().map(pageGeometry);
-    expect(g[0]).toMatchObject({ x: 0, y: 0, width: 595, height: 842, rotation: 0, vw: 595, vh: 842 });
-    expect(g[1]).toMatchObject({ x: 120, y: 230, width: 500, height: 700, rotation: 90, vw: 700, vh: 500 });
+    expect(g[0]).toMatchObject({
+      x: 0,
+      y: 0,
+      width: 595,
+      height: 842,
+      rotation: 0,
+      vw: 595,
+      vh: 842,
+    });
+    expect(g[1]).toMatchObject({
+      x: 120,
+      y: 230,
+      width: 500,
+      height: 700,
+      rotation: 90,
+      vw: 700,
+      vh: 500,
+    });
     expect(g[2]).toMatchObject({ x: -300, y: -400, rotation: 180, vw: 612, vh: 792 });
-    expect(g[3]).toMatchObject({ x: 70, y: 80, width: 700, height: 500, rotation: 270, vw: 500, vh: 700 });
+    expect(g[3]).toMatchObject({
+      x: 70,
+      y: 80,
+      width: 700,
+      height: 500,
+      rotation: 270,
+      vw: 500,
+      vh: 700,
+    });
     expect(g[4].rotation).toBe(270); // -90 normalizado
   });
 
@@ -222,7 +247,14 @@ describe("addPageNumbers", () => {
     });
     expect(r.stamped).toBe(3);
     const labels = await pageLabels(r.bytes);
-    expect(labels).toEqual(["Pagina 1", "Pagina 21 de 3", "Pagina 32 de 3", "Pagina 43 de 3", "Pagina 5", "Pagina 6"]);
+    expect(labels).toEqual([
+      "Pagina 1",
+      "Pagina 21 de 3",
+      "Pagina 32 de 3",
+      "Pagina 43 de 3",
+      "Pagina 5",
+      "Pagina 6",
+    ]);
     const doc = await PDFDocument.load(r.bytes);
     const content = await pageContentText(doc, 1);
     expect(content).toMatch(/0\.8 0 0 rg/);
@@ -448,7 +480,9 @@ describe("addWatermark", () => {
   it("erros amigáveis", async () => {
     await expect(addWatermark(await makePdf(1), { text: "   " })).rejects.toThrow(/texto/);
     await expect(
-      addWatermark(await makePdf(1), { image: new TextEncoder().encode("GIF89a........................") }),
+      addWatermark(await makePdf(1), {
+        image: new TextEncoder().encode("GIF89a........................"),
+      }),
     ).rejects.toThrow(/PNG ou JPG/);
     const broken = makePng(4, 4).slice(0, 40);
     await expect(addWatermark(await makePdf(1), { image: broken })).rejects.toThrow(
@@ -505,12 +539,16 @@ function extGStates(doc: PDFDocument, pageIndex: number): PDFDict[] {
 async function pageContentText(doc: PDFDocument, pageIndex: number): Promise<string> {
   const { inflateSync } = await import("node:zlib");
   const contents = doc.getPage(pageIndex).node.Contents();
-  const streams = contents instanceof PDFArray ? contents.asArray().map((r) => doc.context.lookup(r)) : [contents];
+  const streams =
+    contents instanceof PDFArray
+      ? contents.asArray().map((r) => doc.context.lookup(r))
+      : [contents];
   return streams
     .map((s) => {
       const raw = s as unknown as { contents: Uint8Array; dict: PDFDict };
       const filter = raw.dict.get(PDFName.of("Filter"))?.toString();
-      const data = filter === "/FlateDecode" ? inflateSync(raw.contents) : Buffer.from(raw.contents);
+      const data =
+        filter === "/FlateDecode" ? inflateSync(raw.contents) : Buffer.from(raw.contents);
       return data.toString("latin1");
     })
     .join("\n");
@@ -519,7 +557,8 @@ async function pageContentText(doc: PDFDocument, pageIndex: number): Promise<str
 async function imageStreamBytes(doc: PDFDocument): Promise<Uint8Array> {
   for (const [, obj] of doc.context.enumerateIndirectObjects()) {
     const s = obj as unknown as { dict?: PDFDict; contents?: Uint8Array };
-    if (s.dict?.get(PDFName.of("Subtype"))?.toString() === "/Image" && s.contents) return s.contents;
+    if (s.dict?.get(PDFName.of("Subtype"))?.toString() === "/Image" && s.contents)
+      return s.contents;
   }
   throw new Error("sem imagem");
 }

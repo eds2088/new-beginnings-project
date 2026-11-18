@@ -189,7 +189,9 @@ export function orientedSize(
   width: number,
   height: number,
 ): { width: number; height: number } {
-  return orientation >= 5 && orientation <= 8 ? { width: height, height: width } : { width, height };
+  return orientation >= 5 && orientation <= 8
+    ? { width: height, height: width }
+    : { width, height };
 }
 
 /**

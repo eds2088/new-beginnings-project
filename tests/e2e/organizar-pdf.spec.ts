@@ -178,7 +178,12 @@ test.describe("Organizar PDF", () => {
     await expect(tiles(page)).toHaveCount(4);
     await thumb(page, 1).tap();
     await expect(page.getByTestId("org-bulk")).toContainText("1 selecionada");
-    await page.getByRole("button", { name: "Limpar seleção" }).last().click();
+    await page.getByRole("button", { name: "Excluir selecionadas" }).tap();
+    await expect(tiles(page)).toHaveCount(3);
+    // o Desfazer fixo no rodapé (celular) recupera a página excluída
+    await page.getByTestId("org-undo-sticky").tap();
+    await expect(tiles(page)).toHaveCount(4);
+    await expect(page.getByTestId("org-bulk")).toHaveCount(0);
 
     // deixa a primeira linha da grade visível (abaixo do cabeçalho fixo)
     await page.evaluate(() => {
@@ -221,6 +226,37 @@ test.describe("Organizar PDF", () => {
       "T 3",
       "T 4",
     ]);
+  });
+
+  test("cabe numa tela de 320 px sem rolagem horizontal e com alvos de toque de 44 px @mobile", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await openTool(page, "organizar-pdf");
+    await upload(page, [
+      pdfPayload("um nome de arquivo bem comprido com acentuação.pdf", await makePdf(3, "A")),
+      pdfPayload("b.pdf", await makePdf(2, "B", [842, 595])),
+    ]);
+    await expect(tiles(page)).toHaveCount(5);
+    await thumb(page, 0).click();
+    await expect(page.getByTestId("org-bulk")).toBeVisible();
+    const layout = await page.evaluate(() => {
+      const de = document.documentElement;
+      const small: string[] = [];
+      const root = document.querySelector('[data-testid="custom-workspace"]')!;
+      for (const b of root.querySelectorAll("button")) {
+        const r = b.getBoundingClientRect();
+        if (r.width === 0 || b.closest('[data-testid="org-grid"] li > button') === b) continue;
+        if (r.width < 44 || r.height < 44)
+          small.push(b.getAttribute("aria-label") ?? b.textContent!);
+      }
+      return { overflow: de.scrollWidth - de.clientWidth, small };
+    });
+    expect(layout.overflow).toBe(0);
+    expect(layout.small).toEqual([]);
+    // a barra de ações em lote cabe numa linha só
+    const bar = await page.getByTestId("org-bulk").boundingBox();
+    expect(bar!.height).toBeLessThan(70);
   });
 
   test("PDF com senha fica de fora; página em branco no início e aviso quando nada muda", async ({

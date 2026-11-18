@@ -148,7 +148,9 @@ test.describe("Numerar páginas", () => {
     await page.getByRole("button", { name: "Remover curto.pdf" }).click();
     const locked = await encryptPdf(new Uint8Array(await makePdf(1)), { userPassword: "segredo" });
     await upload(page, [pdfPayload("fatura ção.pdf", Buffer.from(locked))]);
-    await expect(page.getByTestId("file-row")).toContainText("protegido");
+    await expect(page.getByTestId("locked-notice")).toContainText(
+      "“fatura ção.pdf” está protegido por senha",
+    );
     await page.getByLabel("Páginas a numerar").fill("");
     await page.getByTestId("run").click();
     await expect(page.getByText(/fatura ção\.pdf" está protegido por senha/).first()).toBeVisible();

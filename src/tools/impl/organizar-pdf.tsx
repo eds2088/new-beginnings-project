@@ -642,7 +642,11 @@ function OrganizerWorkspace({ def, files, setFiles, reset, complete }: Workspace
             data-testid="org-bulk"
           >
             <span className="mr-auto text-sm font-semibold" aria-live="polite">
-              {plural(selected.size, "selecionada", "selecionadas")}
+              {selected.size}
+              {/* em telas estreitas só o número, para a barra caber numa linha */}
+              <span className="max-[379px]:sr-only">
+                {selected.size === 1 ? " selecionada" : " selecionadas"}
+              </span>
             </span>
             <Button
               type="button"
@@ -715,10 +719,23 @@ function OrganizerWorkspace({ def, files, setFiles, reset, complete }: Workspace
             </Button>
           </div>
         )}
-        <div className="flex flex-col items-center gap-2">
+        <div className="mx-auto flex w-full max-w-md items-center gap-2">
+          {/* Desfazer sempre à mão no celular, onde a barra de cima sai da tela ao rolar */}
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="h-14 w-14 shrink-0 rounded-full bg-card shadow-[var(--shadow-pop)] sm:hidden"
+            onClick={undo}
+            disabled={doc.past.length === 0}
+            aria-label="Desfazer a última ação"
+            data-testid="org-undo-sticky"
+          >
+            <Undo2 className="h-5 w-5" aria-hidden="true" />
+          </Button>
           <Button
             size="lg"
-            className="h-14 w-full max-w-md rounded-full text-lg font-semibold shadow-[var(--shadow-pop)] sm:shadow-[var(--shadow-card)]"
+            className="h-14 min-w-0 flex-1 rounded-full text-lg font-semibold shadow-[var(--shadow-pop)] sm:shadow-[var(--shadow-card)]"
             onClick={() => void save()}
             disabled={count === 0 || pending}
             data-testid="run"

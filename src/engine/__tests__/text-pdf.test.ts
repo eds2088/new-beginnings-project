@@ -23,7 +23,12 @@ async function pdfLines(bytes: Uint8Array) {
         .filter((it) => "str" in it && it.str !== "")
         .map((it) => {
           const t = it as { str: string; transform: number[]; width: number };
-          return { str: t.str, x: t.transform[4], y: t.transform[5], right: t.transform[4] + t.width };
+          return {
+            str: t.str,
+            x: t.transform[4],
+            y: t.transform[5],
+            right: t.transform[4] + t.width,
+          };
         }),
     );
   }
@@ -80,8 +85,8 @@ describe("decodeTextBytes", () => {
   it("Windows-1252 legado (UTF-8 inválido)", () => {
     // "Ação é ótima — São Paulo" em cp1252
     const bytes = new Uint8Array([
-      0x41, 0xe7, 0xe3, 0x6f, 0x20, 0xe9, 0x20, 0xf3, 0x74, 0x69, 0x6d, 0x61, 0x20, 0x97, 0x20, 0x53,
-      0xe3, 0x6f, 0x20, 0x50, 0x61, 0x75, 0x6c, 0x6f,
+      0x41, 0xe7, 0xe3, 0x6f, 0x20, 0xe9, 0x20, 0xf3, 0x74, 0x69, 0x6d, 0x61, 0x20, 0x97, 0x20,
+      0x53, 0xe3, 0x6f, 0x20, 0x50, 0x61, 0x75, 0x6c, 0x6f,
     ]);
     expect(decodeTextBytes(bytes)).toEqual({
       text: "Ação é ótima — São Paulo",
@@ -103,8 +108,14 @@ describe("decodeTextBytes", () => {
 
 describe("textToPdf", () => {
   it("gera A4 com o texto, linhas em branco e recuo preservados", async () => {
-    const text = "Título do documento\n\nPrimeiro parágrafo com acentuação: ação, pão, você.\n\tLinha recuada\n\n\nFim";
-    const r = await textToPdf(text, { margins: 72, fontSize: 12, lineHeight: 1.5, title: "Meu texto" });
+    const text =
+      "Título do documento\n\nPrimeiro parágrafo com acentuação: ação, pão, você.\n\tLinha recuada\n\n\nFim";
+    const r = await textToPdf(text, {
+      margins: 72,
+      fontSize: 12,
+      lineHeight: 1.5,
+      title: "Meu texto",
+    });
     expect(r.font).toBe("Helvetica");
     expect(r.pageCount).toBe(1);
     expect(r.lineCount).toBe(7);
@@ -128,7 +139,8 @@ describe("textToPdf", () => {
   });
 
   it("quebra linhas longas dentro da margem e cria páginas automaticamente (Carta)", async () => {
-    const para = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor. ".repeat(40);
+    const para =
+      "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor. ".repeat(40);
     const text = Array.from({ length: 30 }, (_, i) => `${i + 1}. ${para}`).join("\n");
     const r = await textToPdf(text, { pageSize: "Carta", margins: 2.5 * CM, fontSize: 11 });
     expect(r.pageCount).toBeGreaterThan(20);
@@ -144,7 +156,10 @@ describe("textToPdf", () => {
       }
     }
     // nenhuma palavra se perdeu
-    const all = pages.flat().map((l) => l.str).join(" ");
+    const all = pages
+      .flat()
+      .map((l) => l.str)
+      .join(" ");
     expect(all.match(/Lorem/g)).toHaveLength(30 * 40);
     expect(all).toContain("30. Lorem");
   });
@@ -185,13 +200,21 @@ describe("textToPdf", () => {
     const r = await textToPdf("Capítulo 1\fCapítulo 2\n\f\nCapítulo 3\n\n\n\n");
     expect(r.pageCount).toBe(3);
     const pages = await pdfLines(r.bytes);
-    expect(pages.map((p) => p.map((l) => l.str))).toEqual([["Capítulo 1"], ["Capítulo 2"], ["Capítulo 3"]]);
+    expect(pages.map((p) => p.map((l) => l.str))).toEqual([
+      ["Capítulo 1"],
+      ["Capítulo 2"],
+      ["Capítulo 3"],
+    ]);
   });
 
   it("muitas linhas (≈200 páginas) com progresso", async () => {
     const text = Array.from({ length: 10_000 }, (_, i) => `Linha ${i + 1}`).join("\n");
     const progress: number[] = [];
-    const r = await textToPdf(text, { fontSize: 10, lineHeight: 1.2, onProgress: (f) => progress.push(f) });
+    const r = await textToPdf(text, {
+      fontSize: 10,
+      lineHeight: 1.2,
+      onProgress: (f) => progress.push(f),
+    });
     expect(r.lineCount).toBe(10_000);
     expect(r.pageCount).toBeGreaterThan(150);
     expect(progress.at(-1)).toBe(1);
