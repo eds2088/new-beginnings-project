@@ -290,8 +290,13 @@ function conversar(p, npc) {
   const mao = maoItem(p)?.typeId;
   // bebês chorões: querem mamadeira
   if (papel === "choro") {
+    if (npc.hasTag("alimentado_" + p.name)) {
+      // alimentado antes da missão começar: conta agora, sem gastar outra mamadeira
+      if (evento(p, "choro", mk)) dizer(p, "§dEste bebê já tomou a sua mamadeira e continua feliz. Conta para a missão!");
+      else barra(p, "§7Este bebê já está feliz com a mamadeira que você deu.");
+      return;
+    }
     if (mao === I("mamadeira")) {
-      if (npc.hasTag("alimentado_" + p.name)) { barra(p, "§7Este bebê já está feliz com a mamadeira que você deu."); return; }
       tirar(p, I("mamadeira"), 1);
       npc.addTag("alimentado_" + p.name);
       particula(npc.dimension, "minecraft:heart_particle", V.add(npc.location, { x: 0, y: 1.2, z: 0 }));

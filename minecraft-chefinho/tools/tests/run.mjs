@@ -268,6 +268,24 @@ test("As 8 missões podem ser concluídas em sequência pelos eventos previstos 
   eq(missoes.campanhaCompleta(q), true); eq(q.hasTag("agente_lendario"), true);
 });
 
+test("Missão 6: bebê chorão alimentado ANTES da missão ainda conta (sem bloqueio)", () => {
+  const q = T.addPlayer("Bebe5", { x: 0.5, y: -60, z: 4.5 });
+  T.fire(world.afterEvents.playerSpawn, { player: q, initialSpawn: true }); T.tick(120);
+  const bebe = q.dimension.spawnEntity(I("bebe"), { x: 1, y: -60, z: 5 });
+  bebe.family = ["chefinho_npc", "chefinho_bebe"]; bebe.addTag("papel_choro"); bebe.setDynamicProperty("mk", 999); bebe.nameTag = "Bebê";
+  q.inv.clear(); util.dar(q, I("mamadeira"), 3); q.selectedSlotIndex = q.inv.findSlot(I("mamadeira"));
+  const falar = () => { T.tick(15); T.fire(world.beforeEvents.playerInteractWithEntity, { player: q, target: bebe, cancel: false }); T.flush(); };
+  falar();                                   // alimentado antes de começar a missão 6
+  eq(bebe.hasTag("alimentado_Bebe5"), true);
+  missoes.definirMissao(q, 5); missoes.falaDeMissao(q, "mega_fat", undefined); T.tick(2);
+  q.selectedSlotIndex = q.inv.findSlot(I("mamadeira"));
+  falar();
+  eq(missoes.estado(q).c[0], 1, "bebê já alimentado contou");
+  eq(util.contar(q, I("mamadeira")), 2, "não gastou outra mamadeira");
+  falar(); eq(missoes.estado(q).c[0], 1, "não conta duas vezes");
+  bebe.remove();
+});
+
 // ---------------------------------------------------------------- amor / telão / lojas
 test("Medidor de Amor: pontuação real do mundo (placar) muda com as missões e fica entre 20 e 100", () => {
   const a = amor.amorBebes(); amor.mudarAmor(7, "teste");

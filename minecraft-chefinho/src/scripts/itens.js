@@ -300,11 +300,15 @@ function distrair(p, raio) {
   for (const e of p.dimension.getEntities({ location: p.location, maxDistance: raio, excludeTypes: ["minecraft:player"] })) {
     if (ehInimigo(e) || familia(e, "chefinho_npc")) {
       seguro(() => e.triggerEvent("chefinho:distrair"));
-      if (familia(e, "chefinho_adulto") && !e.hasTag("riu_" + p.name)) {
-        adultos++;
-        seguro(() => e.addTag("riu_" + p.name));
-        particula(p.dimension, "minecraft:heart_particle", V.add(e.location, { x: 0, y: 2.1, z: 0 }));
-        evento(p, "distrair");
+      if (familia(e, "chefinho_adulto")) {
+        const novo = !e.hasTag("riu_" + p.name);
+        // cada adulto conta uma vez na missão, mesmo que já tenha sorrido antes dela começar
+        const contou = evento(p, "distrair", e.id);
+        if (novo || contou) {
+          adultos++;
+          seguro(() => e.addTag("riu_" + p.name));
+          particula(p.dimension, "minecraft:heart_particle", V.add(e.location, { x: 0, y: 2.1, z: 0 }));
+        }
       }
     }
   }

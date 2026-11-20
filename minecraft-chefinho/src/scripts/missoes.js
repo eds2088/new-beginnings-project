@@ -91,7 +91,7 @@ export const MISSOES = [
         dar: [[I("chocalho_distracao"), 1]] },
       { tarefas: [
         { txt: "Dê uma mamadeira a 2 bebês chorões (parque).", ev: "choro", n: 2, unico: true },
-        { txt: "Alegre 3 adultos usando o Chocalho que Distrai perto deles.", ev: "distrair", n: 3 },
+        { txt: "Alegre 3 adultos usando o Chocalho que Distrai perto deles.", ev: "distrair", n: 3, unico: true },
         { txt: "Encontre os 3 trigêmeos escondidos (parque e bairro).", ev: "trigemeo", n: 3, unico: true },
       ] },
       { txt: "Volte e fale com o Mega Fat CEO Baby.", ev: "falar", alvo: "mega_fat",
