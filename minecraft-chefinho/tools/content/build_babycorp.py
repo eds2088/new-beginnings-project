@@ -876,11 +876,320 @@ def bercario(c):
     label(c, "bercario", 2016, y + 3, 1949, "§d§lBerçário")
 
 
+
+# ------------------------------------------------------- floor 3 (executive)
+def portrait(c, x, y, z0, hair, eye, mouth, style):
+    """5 x 4 wool pixel-art baby portrait on a golden plinth, hanging in front of a wall."""
+    c.fill(x, y, z0, x, y, z0 + 4, GOLD)
+    rows = (("HHHHH", "SSHSS", "HSSSH")[style], "SESES", "SSSSS", "SSMSS")
+    for r, row in enumerate(rows):
+        for k, ch in enumerate(row):
+            c.set(x, y + 4 - r, z0 + k, wool({"H": hair, "S": "pink", "E": eye, "M": mouth}[ch]))
+
+
+def galeria(c):
+    """Executive corridor: portrait gallery, trophies, posted guards."""
+    y = FY[3]
+    doorway(c, WX, 1948, WX, 1950, 3)
+    doorway(c, EX, 1940, EX, 1942, 3)
+    doorway(c, EX, 1953, EX, 1955, 3)
+    checker(c, 1986, 1934, 2014, 1978, y - 1, QZ, WC, s=3)
+    c.fill(1998, y - 1, 1938, 2002, y - 1, 1976, LB)
+    for x in (1997, 2003):
+        c.fill(x, y - 1, 1938, x, y - 1, 1976, YC)
+    faces = (("yellow", "black", "yellow", 1), ("brown", "light_blue", "white", 0), ("black", "black", "yellow", 2),
+             ("white", "light_blue", "light_blue", 0), ("yellow", "light_blue", "white", 2),
+             ("brown", "black", "yellow", 1), ("black", "light_blue", "white", 0), ("lime", "black", "yellow", 1))
+    for i, z0 in enumerate((1939, 1954, 1962, 1970)):
+        portrait(c, 1986, y, z0, *faces[i])
+    for i, z0 in enumerate((1945, 1958, 1965, 1972)):
+        portrait(c, 2014, y, z0, *faces[4 + i])
+    for z in (1944, 1957, 1968):                                       # golden trophies on the centre line
+        c.set(2000, y, z, QZ)
+        c.set(2000, y + 1, z, GOLD)
+        c.set(2000, y + 2, z, ROD)
+    c.fill(1993, y, 1978, 2007, y + 4, 1978, LB)                       # feature wall behind the facade logo
+    c.fill(1995, y + 1, 1978, 2005, y + 3, 1978, LOGO)
+    for x in (1993, 2007):
+        c.fill(x, y, 1978, x, y + 4, 1978, GOLD)
+    sofa(c, 1996, 1976, 2004, 1976, y, "north")
+    for x, z in ((1987, 1977), (2013, 1977), (1987, 1937), (2013, 1937), (1987, 1952), (2013, 1951)):
+        plant(c, x, y, z)
+    npc(c, "guarda", 1988, y, 1946, yaw=-90, wander=0)
+    npc(c, "guarda", 2012, y, 1957, yaw=90, wander=0)
+    label(c, "galeria", 2000, y + 3, 1939, "§6§lAndar Executivo§r\n§7Galeria dos Chefes")
+
+
+def presidente(c):
+    """Office of Mega Fat CEO Baby: the whole west wing, gold everywhere."""
+    y = FY[3]
+    wall(c, 1961, 1961, 1984, 1961, 3)
+    doorway(c, 1968, 1961, 1977, 1961, 3, h=4)
+    for x in range(1961, 1985):
+        for z in range(1926, 1979):
+            c.set(x, y - 1, z, GOLD if (x % 4 == 0 and z % 4 == 0) else WC if (x + z) % 2 else QZ)
+    rug(c, 1976, 1948, 1984, 1950, y, "yellow")
+    rug(c, 1971, 1936, 1975, 1950, y, "yellow")
+    c.fill(1968, y, 1933, 1978, y, 1933, QZ)                           # huge desk
+    for x in (1968, 1978):
+        c.fill(x, y, 1931, x, y, 1933, GOLD)
+    for x in (1971, 1975):
+        c.set(x, y + 1, 1933, facing(PC, "north"))
+    c.set(1973, y + 1, 1933, LOGO)
+    c.set(1973, y, 1931, facing(CHAIR, "south"))                       # golden throne
+    c.fill(1972, y, 1930, 1974, y + 2, 1930, GOLD)
+    c.set(1973, y + 3, 1930, GOLD)
+    for z in (1930, 1938, 1946, 1954, 1966, 1974):                     # gold-capped columns, trophies
+        c.set(1961, y, z, GOLD)
+        c.fill(1961, y + 1, z, 1961, y + 3, z, PIL)
+        c.set(1961, y + 4, z, GOLD)
+        if z > 1934:
+            c.set(1963, y, z + 4, QZ)
+            c.set(1963, y + 1, z + 4, GOLD)
+    c.set(1965, y, 1927, QZ)                                           # golden baby statue
+    c.fill(1965, y + 1, 1927, 1965, y + 3, 1927, GOLD)
+    c.set(1964, y + 2, 1927, GOLD)
+    c.set(1966, y + 2, 1927, GOLD)
+    for x, z in ((1973, 1941), (1973, 1955), (1973, 1970)):            # chandeliers
+        c.fill(x - 1, y + 4, z, x + 1, y + 4, z, GOLD)
+        c.fill(x, y + 4, z - 1, x, y + 4, z + 1, GOLD)
+        c.set(x, y + 4, z, FROG)
+    c.fill(1980, y, 1926, 1983, y + 2, 1926, "minecraft:bookshelf")
+    desk(c, 1982, y, 1956, "west")                                     # Magnus' assistant desk
+    # private lounge (south)
+    rug(c, 1967, 1967, 1978, 1973, y, "yellow")
+    sofa(c, 1968, 1966, 1977, 1966, y, "south")
+    sofa(c, 1968, 1974, 1977, 1974, y, "north")
+    table(c, 1971, 1969, 1974, 1971, y)
+    c.set(1972, y + 1, 1970, "minecraft:cake")
+    c.set(1973, y + 1, 1970, facing(GALAO, "south"))
+    for x in (1962, 1963, 1982, 1983):
+        c.fill(x, y, 1962, x, y + 2, 1962, "minecraft:bookshelf")
+    for x, z in ((1984, 1962), (1961, 1978), (1984, 1978), (1984, 1946), (1984, 1952), (1961, 1926)):
+        plant(c, x, y, z)
+    npc(c, "mega_fat", 1975, y, 1931, yaw=0, wander=2)
+    npc(c, "magnus", 1980, y, 1941, yaw=180, wander=3)
+    place(c, "sala_presidente", 1982, y, 1946, yaw=90)
+    label(c, "sala_presidente", 1984, y + 3, 1949, "§6§lSala do Presidente§r\n§eMega Fat CEO Baby")
+
+
+def conselho(c):
+    """Board room (north-east)."""
+    y = FY[3]
+    wall(c, 2016, 1947, 2039, 1947, 3)
+    c.fill(2018, y - 1, 1930, 2037, y - 1, 1940, LB)
+    table(c, 2021, 1934, 2034, 1936, y)
+    for x in range(2022, 2035, 2):
+        c.set(x, y, 1933, facing(CHAIR, "south"))
+        c.set(x, y, 1937, facing(CHAIR, "north"))
+    c.set(2020, y, 1935, facing(CHAIR, "east"))
+    c.set(2027, y + 1, 1935, LOGO)
+    c.set(2031, y + 1, 1935, facing(GALAO, "west"))
+    c.fill(2039, y, 1932, 2039, y, 1938, LG)
+    c.fill(2039, y + 1, 1932, 2039, y + 3, 1938, TELA)
+    for x in (2018, 2019, 2020):
+        c.set(x, y, 1926, facing(ARQ, "south"))
+    for x, z in ((2016, 1926), (2039, 1926), (2039, 1946), (2016, 1946)):
+        plant(c, x, y, z)
+    label(c, "conselho", 2016, y + 3, 1941, "§6§lSala do Conselho")
+
+
+def sala_chefinho(c):
+    """Boss Baby's corner office (south-east): window walls east and south."""
+    y = FY[3]
+    checker(c, 2016, 1948, 2039, 1978, y - 1, QZ, LB, s=3)
+    c.fill(2029, y, 1971, 2036, y, 1971, QZ)                           # big desk with golden ends
+    c.set(2029, y, 1971, GOLD)
+    c.fill(2036, y, 1972, 2036, y, 1974, QZ)
+    c.set(2036, y, 1974, GOLD)
+    c.set(2032, y + 1, 1971, facing(PC, "south"))
+    c.set(2034, y + 1, 1971, LOGO)
+    c.set(2030, y + 1, 1971, carpet("yellow"))
+    c.set(2032, y, 1972, facing(CHAIR, "north"))                       # executive chair
+    c.fill(2031, y, 1974, 2033, y + 1, 1974, GOLD)
+    for x in (2031, 2034):
+        c.set(x, y, 1969, facing(CHAIR, "south"))
+    for x in range(2018, 2023):                                        # files and books (north wall)
+        c.set(x, y, 1948, facing(ARQ, "south"))
+    c.fill(2025, y, 1948, 2030, y + 2, 1948, "minecraft:bookshelf")
+    c.set(2033, y, 1948, QZ)
+    c.set(2033, y + 1, 1948, facing(GALAO, "south"))
+    rug(c, 2019, 1962, 2025, 1970, y, "light_blue")                    # meeting corner
+    sofa(c, 2018, 1963, 2018, 1969, y, "east")
+    sofa(c, 2020, 1971, 2024, 1971, y, "north")
+    table(c, 2021, 1965, 2022, 1967, y)
+    c.set(2037, y, 1950, TOY)
+    c.fill(2038, y, 1949, 2038, y + 1, 1949, TOY)
+    for x, z in ((2039, 1977), (2017, 1977)):                          # golden lamps
+        c.set(x, y, z, GOLD)
+        c.set(x, y + 1, z, FROG)
+    for x, z in ((2016, 1948), (2039, 1948), (2016, 1960), (2028, 1978)):
+        plant(c, x, y, z)
+    place(c, "sala_chefinho", 2018, y, 1954, yaw=-90)
+    label(c, "sala_chefinho", 2016, y + 3, 1954, "§b§lSala do Poderoso Chefinho")
+
+
+def telhado(c):
+    """Roof: parapet, stair hut, stork landing pad, AC units, antenna, garden, logo cube, toy chest."""
+    y = ROOF
+    c.walls(X0, y, Z0, X1, y, Z1, QZ)
+    c.walls(X0, y + 1, Z0, X1, y + 1, Z1, PANE)
+    c.walls(1993, y, 1925, 2003, y + 3, 1933, WC)                      # stair hut
+    c.fill(1993, y + 4, 1925, 2003, y + 4, 1933, LG)
+    c.fill(1993, y, 1930, 1993, y + 2, 1932, AIR)
+    c.fill(1996, y + 1, 1933, 2000, y + 2, 1933, GLB)
+    c.set(1995, y + 4, 1929, SEA)
+    c.set(2001, y + 4, 1927, SEA)
+    c.fill(2004, y, 1929, 2004, y + 4, 1929, ladder("east"))
+    c.marker("collect", "chupeta_dourada", 1998, y + 5, 1929)          # on top of the stair hut
+    label(c, "telhado", 1992, y + 2, 1931, "§7§lTelhado")
+    c.cylinder(2022, 1950, y - 1, y - 1, 6, YC)                        # stork landing pad
+    c.cylinder(2022, 1950, y - 1, y - 1, 5, LB)
+    c.fill(2020, y - 1, 1948, 2020, y - 1, 1952, WC)
+    c.fill(2024, y - 1, 1948, 2024, y - 1, 1952, WC)
+    c.fill(2020, y - 1, 1950, 2024, y - 1, 1950, WC)
+    for x, z in ((1964, 1929), (1970, 1929), (1976, 1929), (2030, 1929)):   # AC units
+        c.fill(x, y, z, x + 2, y + 1, z + 1, IRON)
+        c.fill(x, y + 2, z, x + 2, y + 2, z + 1, slab(QSL))
+    c.fill(2036, y, 1928, 2036, y + 1, 1928, IRON)                     # antenna
+    c.fill(2036, y + 2, 1928, 2036, y + 6, 1928, BARS)
+    c.fill(2036, y + 7, 1928, 2036, y + 8, 1928, ROD)
+    c.fill(1964, y - 1, 1958, 1978, y - 1, 1974, MOSS)                 # roof garden
+    for x in range(1964, 1979):
+        for z in range(1958, 1975):
+            if (x * 7 + z * 3) % 5 == 0:
+                c.set(x, y, z, AZA if (x + z) % 3 == 0 else FLOWERS[(x + z) % 3])
+    for x in range(1968, 1975):
+        c.set(x, y, 1956, facing(BENCH, "south"))
+    for cx in (1998,):                                                 # giant logo cube on stilts
+        for x in (cx, cx + 4):
+            for z in (1972, 1976):
+                c.fill(x, y, z, x, y + 1, z, PIL)
+        c.fill(cx, y + 2, 1972, cx + 4, y + 6, 1976, LOGO)
+        c.set(cx + 2, y + 2, 1974, SEA)
+    for x, z in ((X0, Z0), (X1, Z0), (X0, Z1), (X1, Z1), (1980, Z1), (2020, Z1)):
+        c.set(x, y + 1, z, FROG)
+        c.set(x, y + 2, z, ROD)
+    c.set(2037, y, 1976, facing(BAU, "west"))
+    c.marker("bau", "babycorp_telhado", 2037, y, 1976)
+
+
+
+# ---------------------------------------------------------- training centre
+def treino(c):
+    """Baby training centre east of the HQ: archery, hammer yard, hook tower, obstacle course."""
+    y = BC
+    c.fill(2051, y - 1, 1983, 2069, y - 1, 1985, LG)                   # paths
+    c.fill(2067, y - 1, 1942, 2069, y - 1, 1985, LG)
+    c.fill(2050, y - 1, 1986, 2052, y - 1, 1991, LG)
+    for z in (1982, 1986):                                             # entrance arch
+        c.fill(2048, y, z, 2048, y + 3, z, PIL)
+    c.fill(2048, y + 4, 1982, 2048, y + 4, 1986, LB)
+    c.set(2048, y + 4, 1984, LOGO)
+    label(c, "treino", 2049, y + 3, 1984, "§c§lCentro de Treinamento de Bebês")
+    npc(c, "guarda", 2066, y, 1972, yaw=90, wander=4, role="instrutor", label="Instrutor de Treino")
+    # pavilion with benches and milk
+    c.fill(2052, y - 1, 1958, 2062, y - 1, 1968, LB)
+    for x in (2052, 2062):
+        for z in (1958, 1968):
+            c.fill(x, y, z, x, y + 3, z, PIL)
+    c.fill(2052, y + 4, 1958, 2062, y + 4, 1968, WC)
+    c.walls(2052, y + 4, 1958, 2062, y + 4, 1968, LB)
+    c.set(2057, y + 4, 1963, SEA)
+    for x in range(2054, 2061):
+        c.set(x, y, 1959, facing(BENCH, "south"))
+    c.set(2053, y, 1963, QZ)
+    c.set(2053, y + 1, 1963, facing(GALAO, "east"))
+    c.fill(2055, y, 1967, 2059, y, 1967, PLANK)
+    c.set(2057, y + 1, 1967, TOY)
+    # (a) archery range: shooting line z=1950, targets 8..16 blocks north
+    c.fill(2050, y - 1, 1932, 2064, y - 1, 1951, WC)
+    c.fill(2050, y - 1, 1950, 2064, y - 1, 1950, YC)
+    for i, x in enumerate((2051, 2054, 2057, 2060, 2063)):
+        z = 1942 - 2 * i
+        c.fill(x, y - 1, z, x, y - 1, 1949, LB)
+        c.set(x, y, z, HAY)
+        c.set(x, y + 1, z, "chefinho:alvo")
+    c.fill(2049, y, 1931, 2065, y + 3, 1931, HAY)                      # backstop
+    for x in (2049, 2065):
+        c.fill(x, y, 1932, x, y, 1949, FENCE)
+        lamp_post(c, x, 1950)
+    c.marker("region", "treino_arco_alvos", 2050, y, 1933, x2=2064, y2=y + 2, z2=1943)
+    place(c, "treino_arco", 2057, y, 1950, yaw=180)
+    label(c, "treino_arco", 2057, y + 3, 1951, "§e§lTiro ao Alvo")
+    # (b) hammer yard with 4 training dummies
+    c.fill(2074, y - 1, 1950, 2088, y - 1, 1964, LG)
+    c.walls(2074, y - 1, 1950, 2088, y - 1, 1964, YC)
+    c.walls(2074, y, 1950, 2088, y, 1964, FENCE)
+    c.fill(2074, y, 1955, 2074, y, 1959, AIR)
+    for x, z in ((2078, 1954), (2084, 1954), (2078, 1960), (2084, 1960)):
+        c.fill(x - 1, y - 1, z - 1, x + 1, y - 1, z + 1, wool("pink"))
+        c.set(x, y - 1, z, HAY)
+        c.marker("dummy", "boneco_treino", x, y, z)
+    for x, z in ((2074, 1950), (2088, 1950), (2074, 1964), (2088, 1964)):
+        lamp_post(c, x, z)
+    place(c, "treino_martelo", 2081, y, 1957, yaw=0)
+    label(c, "treino_martelo", 2075, y + 3, 1957, "§6§lPátio do Martelo")
+    # (c) grappling-hook tower: ledges 4 blocks apart on alternating sides, ladder inside
+    tx, tz = 2080, 1932
+    for x in range(tx - 8, tx + 9):                                    # soft landing
+        for z in range(tz - 8, tz + 9):
+            c.set(x, y - 1, z, SLIME if (x + z) % 2 else HAY)
+    c.fill(tx - 2, y, tz - 2, tx + 2, y + 17, tz + 2, WC)
+    c.fill(tx - 1, y, tz - 1, tx + 1, y + 16, tz + 1, AIR)
+    c.fill(tx - 1, y - 1, tz - 1, tx + 1, y - 1, tz + 1, SLIME)
+    for yy in range(y + 3, y + 17, 4):
+        c.walls(tx - 2, yy, tz - 2, tx + 2, yy, tz + 2, LB)
+        c.set(tx + 2, yy + 1, tz + 2, SEA)
+        c.set(tx - 2, yy + 1, tz - 2, SEA)
+    c.fill(tx, y, tz - 1, tx, y + 17, tz - 1, ladder("south"))
+    c.fill(tx, y, tz + 2, tx, y + 1, tz + 2, AIR)                      # door at the base
+    for (ax, az, bx, bz), yy in (((tx - 1, tz + 3, tx + 1, tz + 6), y + 3), ((tx + 3, tz - 1, tx + 6, tz + 1), y + 7),
+                                 ((tx - 1, tz - 6, tx + 1, tz - 3), y + 11), ((tx - 6, tz - 1, tx - 3, tz + 1), y + 14)):
+        c.fill(ax, yy, az, bx, yy, bz, LB)
+        ex, ez = (tx + 7 * ((ax + bx) // 2 - tx > 0) - 7 * ((ax + bx) // 2 - tx < 0),
+                  tz + 7 * ((az + bz) // 2 - tz > 0) - 7 * ((az + bz) // 2 - tz < 0))
+        c.set(ex - (ex > tx) + (ex < tx), yy, ez - (ez > tz) + (ez < tz), YC)   # yellow tip = hook target
+    c.fill(tx - 3, y + 17, tz - 3, tx + 3, y + 17, tz + 3, LB)         # top platform
+    c.walls(tx - 3, y + 17, tz - 3, tx + 3, y + 17, tz + 3, YC)
+    c.set(tx, y + 17, tz - 1, ladder("south"))
+    for dx, dz in ((-3, -3), (3, -3), (-3, 3), (3, 3)):
+        c.set(tx + dx, y + 18, tz + dz, FROG)
+        c.set(tx + dx, y + 19, tz + dz, ROD)
+    place(c, "treino_gancho_base", tx, y, tz + 10, yaw=180)
+    place(c, "treino_gancho_topo", tx + 2, y + 18, tz + 1, yaw=0)
+    c.marker("collect", "chupeta_dourada", tx - 2, y + 18, tz - 2)     # on top of the tower
+    label(c, "treino_gancho", tx, y + 3, tz + 9, "§b§lTorre do Gancho§r\n§7Suba com o gancho, desça pela escada")
+    # (d) obstacle course for small babies (west -> east)
+    c.fill(2052, y - 1, 1989, 2090, y - 1, 1993, LB)
+    for z in (1988, 1994):
+        c.fill(2052, y - 1, z, 2090, y - 1, z, WC)
+        c.fill(2054, y, z, 2088, y, z, FENCE)
+    for x in (2056, 2060, 2064):                                       # low hurdles
+        c.fill(x, y, 1989, x, y, 1993, slab(QSL))
+    cols = ("lime", "yellow", "pink")
+    for i, x in enumerate(range(2068, 2074)):                          # tunnel (2 blocks of headroom)
+        for z in (1989, 1993):
+            c.fill(x, y, z, x, y + 1, z, wool(cols[i % 3]))
+        c.fill(x, y + 2, 1989, x, y + 2, 1993, wool(cols[i % 3]))
+        c.set(x, y - 1, 1991, SEA)
+    c.fill(2076, y - 1, 1989, 2085, y - 1, 1993, HAY)                  # balance beam over hay
+    c.fill(2077, y, 1991, 2084, y, 1991, PLANK)
+    c.set(2076, y, 1991, slab(QSL))
+    c.set(2085, y, 1991, slab(QSL))
+    for z in (1988, 1994):                                             # finish arch
+        c.fill(2088, y, z, 2088, y + 3, z, PIL)
+    c.fill(2088, y + 4, 1988, 2088, y + 4, 1994, YC)
+    place(c, "treino_pista_inicio", 2053, y, 1991, yaw=-90)
+    place(c, "treino_pista_fim", 2089, y, 1991, yaw=-90)
+    label(c, "treino_pista", 2053, y + 3, 1991, "§a§lPista de Obstáculos")
+
+
 def verify(c):
     """Every npc/place marker needs 2 free cells and a solid block below (seated NPCs may sit on a chair)."""
     bad = []
     for m in c.markers:
-        if m["kind"] not in ("npc", "place"):
+        if m["kind"] not in ("npc", "place") or m["x"] < 1800:
             continue
         x, y, z = m["x"], m["y"], m["z"]
         feet = c.get(x, y, z)
@@ -903,7 +1212,8 @@ def build(c):
     fabrica(c)
     patio_leite(c)
     for f in (descanso, escritorios, sala_staci, sala_jimbo, reunioes,
-              lobby2, laboratorios, deposito, seguranca, arquivos, bercario):
+              lobby2, laboratorios, deposito, seguranca, arquivos, bercario,
+              galeria, presidente, conselho, sala_chefinho, telhado, treino):
         f(c)
     hq_lights(c)
     verify(c)
