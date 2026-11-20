@@ -1,0 +1,19 @@
+build/
+__pycache__/
+*.pyc
+# referência vanilla: só os arquivos necessários para o build ficam no repositório
+ref/*
+!ref/metadata/
+!ref/behavior_pack/
+!ref/resource_pack/
+ref/behavior_pack/*
+!ref/behavior_pack/entities/
+ref/behavior_pack/entities/*
+!ref/behavior_pack/entities/player.json
+ref/resource_pack/*
+!ref/resource_pack/entity/
+ref/resource_pack/entity/*
+!ref/resource_pack/entity/player.entity.json
+!ref/resource_pack/sounds/
+ref/resource_pack/sounds/*
+!ref/resource_pack/sounds/sound_definitions.json

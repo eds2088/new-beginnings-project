@@ -1,0 +1,575 @@
+"""BABY CORP headquarters: a cloud island in the sky (x, z in 1900..2100, feet level BC = 150).
+
+Layout (north is -z):
+  * HQ building  x 1960..2040, z 1925..1979, 4 storeys (feet levels 150/156/162/168, roof 174)
+  * esplanade + arrival plaza south of it (portal ring around a giant pacifier at 2000, 2046)
+  * milk courtyard with the giant bottle west of the HQ
+  * baby training centre east of the HQ
+"""
+import math
+import random
+
+from mc.voxel import AIR, DIRS, OPP, facing, ladder, slab, stairs
+from content.common_builds import giant_bottle
+
+BC = 150                                   # feet level of the island
+X0, X1, Z0, Z1 = 1960, 2040, 1925, 1979    # HQ outer walls
+WX, EX = 1985, 2015                        # inner walls between the wings and the centre
+FY = [BC, BC + 6, BC + 12, BC + 18]        # feet level of each storey
+ROOF = BC + 24                             # feet level on the roof
+ELEV = (2010, 1931)                        # elevator cabin centre (same on every floor)
+
+WC = "minecraft:white_concrete"
+LG = "minecraft:light_gray_concrete"
+LB = "minecraft:light_blue_concrete"
+YC = "minecraft:yellow_concrete"
+PK = "minecraft:pink_concrete"
+QZ = "minecraft:smooth_quartz"
+PIL = ("minecraft:quartz_pillar", {"pillar_axis": "y"})
+GLB = "minecraft:light_blue_stained_glass"
+PANE = "minecraft:light_blue_stained_glass_pane"
+SEA = "minecraft:sea_lantern"
+FROG = ("minecraft:pearlescent_froglight", {"pillar_axis": "y"})
+ROD = "minecraft:end_rod"
+WOOL = "minecraft:white_wool"
+SNOW = "minecraft:snow"
+GOLD = "minecraft:gold_block"
+IRON = "minecraft:iron_block"
+BARS = "minecraft:iron_bars"
+MOSS = "minecraft:moss_block"
+AZA = "minecraft:flowering_azalea"
+PLANK = "minecraft:birch_planks"
+FENCE = "minecraft:birch_fence"
+HAY = "minecraft:hay_block"
+SLIME = "minecraft:slime"
+ORANGE = "minecraft:orange_terracotta"
+BELT = "minecraft:gray_glazed_terracotta"
+QST = "minecraft:quartz_stairs"
+QSL = "minecraft:smooth_quartz_slab"
+LOGO = "chefinho:bloco_babycorp"
+TELA = "chefinho:tela"
+PC = "chefinho:computador"
+CHAIR = "chefinho:cadeira"
+BENCH = "chefinho:banco"
+TOY = "chefinho:blocos_montar"
+GALAO = "chefinho:galao_leite"
+FLOWERS = ("minecraft:pink_tulip", "minecraft:white_tulip", "minecraft:cornflower", "minecraft:dandelion")
+
+
+def carpet(color):
+    return f"minecraft:{color}_carpet"
+
+
+def wool(color):
+    return f"minecraft:{color}_wool"
+
+
+# ------------------------------------------------------------------ markers
+def npc(c, name, x, y, z, yaw=0, wander=3, **kw):
+    c.marker("npc", name, x, y, z, yaw=yaw, wander=wander, **kw)
+
+
+def place(c, name, x, y, z, **kw):
+    c.marker("place", name, x, y, z, **kw)
+
+
+def label(c, name, x, y, z, txt):
+    c.marker("text", name, x, y, z, text=txt)
+
+
+# ---------------------------------------------------------------- furniture
+def desk(c, x, y, z, d, block=QZ, chair=True):
+    """1-high desk with a computer on top; the screen looks toward d, the chair sits on that side."""
+    c.set(x, y, z, block)
+    c.set(x, y + 1, z, facing(PC, d))
+    if chair:
+        dx, dz = DIRS[d]
+        c.set(x + dx, y, z + dz, facing(CHAIR, OPP[d]))
+
+
+def plant(c, x, y, z):
+    c.set(x, y, z, MOSS)
+    c.set(x, y + 1, z, AZA)
+
+
+def table(c, x1, z1, x2, z2, y):
+    c.fill(x1, y, z1, x2, y, z2, slab(QSL, top=True))
+
+
+def sofa(c, x1, z1, x2, z2, y, d):
+    """Row of stairs used as a sofa; the sitter looks toward d."""
+    c.fill(x1, y, z1, x2, y, z2, stairs(QST, OPP[d]))
+
+
+def rug(c, x1, z1, x2, z2, y, color):
+    c.fill(x1, y, z1, x2, y, z2, carpet(color))
+
+
+def checker(c, x1, z1, x2, z2, y, a, b, s=2):
+    for x in range(x1, x2 + 1):
+        for z in range(z1, z2 + 1):
+            c.set(x, y, z, a if ((x // s) + (z // s)) % 2 == 0 else b)
+
+
+def wall(c, x1, z1, x2, z2, n, block=WC, h=5):
+    c.fill(x1, FY[n], z1, x2, FY[n] + h - 1, z2, block)
+
+
+def doorway(c, x1, z1, x2, z2, n, h=3):
+    c.fill(x1, FY[n], z1, x2, FY[n] + h - 1, z2, AIR)
+
+
+def lamp_post(c, x, z, h=3):
+    c.fill(x, BC, z, x, BC + h - 1, z, PIL)
+    c.set(x, BC + h, z, FROG)
+    c.fill(x, BC + h + 1, z, x, BC + h + 2, z, ROD)
+
+
+# ------------------------------------------------------------------- island
+def _box(x, z, x1, z1, x2, z2, r):
+    qx = abs(x - (x1 + x2) / 2) - (x2 - x1) / 2 + r
+    qz = abs(z - (z1 + z2) / 2) - (z2 - z1) / 2 + r
+    return math.hypot(max(qx, 0), max(qz, 0)) + min(max(qx, qz), 0) - r
+
+
+def _sdf(x, z):
+    return min(_box(x, z, 1954, 1918, 2046, 1986, 8),      # HQ
+               _box(x, z, 1930, 1930, 1962, 1970, 8),      # milk courtyard
+               _box(x, z, 1940, 1962, 1990, 1990, 6),      # west path
+               _box(x, z, 1976, 1980, 2024, 2040, 6),      # esplanade
+               math.hypot(x - 2000, z - 2046) - 18,        # arrival plaza
+               _box(x, z, 2020, 1978, 2050, 1992, 4),      # east path
+               _box(x, z, 2042, 1916, 2093, 1998, 10))     # training centre
+
+
+def _noise(x, z):
+    return (1.6 * math.sin(x * 0.45 + 1.3) * math.sin(z * 0.41 + 0.7) + 1.2 * math.sin((x + z) * 0.21)
+            + 0.8 * math.sin((x - z) * 0.33 + 2))
+
+
+def island(c):
+    """Puffy cloud platform, 2-6 blocks thick, with an invisible barrier rail on its rim."""
+    cells = {}
+    for x in range(1902, 2099):
+        for z in range(1902, 2099):
+            m = 3 + 0.8 * _noise(x, z) - _sdf(x, z)
+            if m >= 0:
+                cells[(x, z)] = m
+    for (x, z), m in cells.items():
+        depth = 2 + min(3, int(m / 3)) + (1 if (x * 7 + z * 13) % 5 == 0 else 0)
+        v = math.sin(x * 0.17) * math.cos(z * 0.19) + math.sin((x + 2 * z) * 0.07)
+        c.set(x, BC - 1, z, SNOW if v > 0.9 else WOOL if v > 0.1 else WC if v > -0.7 else QZ)
+        for k in range(2, depth + 1):
+            c.set(x, BC - k, z, SNOW if (k == depth and (x + z) % 3 == 0) else WOOL)
+        if any((x + dx, z + dz) not in cells for dx in (-1, 0, 1) for dz in (-1, 0, 1)):
+            puff = (x * 3 + z * 5) % 7 < 4           # visible cloud rim under the invisible rail
+            if puff:
+                c.set(x, BC, z, WOOL)
+            c.fill(x, BC + (1 if puff else 0), z, x, BC + (2 if puff else 1), z, "minecraft:barrier")
+    rnd = random.Random(150)
+    for sx, sy, sz in ((1915, 158, 2012), (2082, 142, 2050), (1918, 144, 1918), (1940, 160, 2070),
+                       (2070, 164, 2078), (1925, 139, 1975)):
+        for _ in range(4):
+            r = rnd.choice((3, 4, 4, 5))
+            ox, oz = sx + rnd.randint(-5, 5), sz + rnd.randint(-3, 3)
+            for dx in range(-8, 9):
+                for dy in range(-3, 4):
+                    for dz in range(-5, 6):
+                        if (dx / (r * 1.5)) ** 2 + (dy / (r * 0.6)) ** 2 + (dz / r) ** 2 <= 1:
+                            c.set(ox + dx, sy + dy, oz + dz, SNOW if dy > 1 else WOOL)
+    c.mark_sky(1900, 1900, 2100, 2100)
+
+
+# -------------------------------------------------------------------- plaza
+PADS = ((5, 3), (3, 5), (-3, 5), (-5, 3), (-5, -3), (-3, -5), (3, -5), (5, -3))
+
+
+def plaza(c):
+    y = BC - 1
+    # esplanade (defence arena) between the HQ entrance and the arrival platform
+    for x in range(1984, 2017):
+        for z in range(1980, 2034):
+            edge = x in (1984, 2016)
+            c.set(x, y, z, LB if edge or abs(x - 2000) <= 1 else LG if (x % 8 == 0 or z % 8 == 4) else QZ)
+    for z in range(1988, 2033, 8):
+        lamp_post(c, 1984, z)
+        lamp_post(c, 2016, z)
+    for bx in (1979, 2018):                      # flower beds along both sides
+        for z in range(1990, 2031):
+            for x in range(bx, bx + 4):
+                rim = x in (bx, bx + 3) or z in (1990, 2030)
+                c.set(x, y, z, LB if rim else MOSS)
+                if not rim:
+                    c.set(x, BC, z, AZA if z % 5 == 0 else FLOWERS[(x + z) % 4])
+    for x in list(range(1963, 1995, 2)) + list(range(2006, 2039, 2)):   # planters along the facade
+        c.set(x, y, 1981, MOSS)
+        c.set(x, BC, 1981, AZA if x % 4 == 0 else FLOWERS[x % 3])
+    # paths to the milk courtyard (west) and the training centre (east)
+    c.fill(1945, y, 1983, 1983, y, 1985, LG)
+    c.fill(1945, y, 1966, 1947, y, 1985, LG)
+    c.fill(2017, y, 1983, 2050, y, 1985, LG)
+    # arrival platform
+    ax, az = 2000, 2046
+    for dx in range(-13, 14):
+        for dz in range(-13, 14):
+            r = math.hypot(dx, dz)
+            if r <= 12.5:
+                c.set(ax + dx, y, az + dz, LB if r > 11.5 else LG if 7.5 < r <= 8.5 else QZ)
+    for dx, dz in PADS:
+        c.set(ax + dx, y, az + dz, "chefinho:portal")
+        ox, oz = (1 if dx > 0 else -1), (1 if dz > 0 else -1)
+        c.set(ax + dx + ox, y, az + dz + oz, SEA)
+        c.fill(ax + dx + ox, BC, az + dz + oz, ax + dx + ox, BC + 1, az + dz + oz, ROD)
+    c.marker("region", "portais_saida", ax - 5, y, az - 5, x2=ax + 5, y2=BC + 2, z2=az + 5)
+    for dx, dz in ((10, 4), (4, 10), (-4, 10), (-10, 4), (-10, -4), (-4, -10), (4, -10), (10, -4)):
+        lamp_post(c, ax + dx, az + dz, h=4)
+    for dx, dz in ((11, 11), (-11, 11), (11, -11), (-11, -11)):         # round flower beds
+        c.cylinder(ax + dx, az + dz, y, y, 2, MOSS)
+        c.cylinder(ax + dx, az + dz, BC, BC, 1, "minecraft:pink_tulip")
+        c.set(ax + dx, BC, az + dz, AZA)
+    pacifier(c, ax, az)
+    place(c, "babycorp_chegada", ax, BC, az + 7, yaw=180)
+    label(c, "chegada", ax, BC + 3, az + 5, "§b§lBABY CORP§r\n§fBem-vindo à sede nas nuvens!")
+    place(c, "babycorp_defesa", 2000, BC, 2007)
+    for i, (x, z) in enumerate(((1978, 1994), (2022, 1994), (1978, 2024), (2022, 2024), (1990, 2036), (2010, 2036))):
+        place(c, f"defesa_spawn_{i + 1}", x, BC, z)
+    for x, z, yaw in ((1993, 1983, 0), (2007, 1983, 0), (1992, 2030, 180), (2008, 2030, 180)):
+        npc(c, "guarda", x, BC, z, yaw=yaw, wander=8)
+    for x, z in ((1990, 1990), (2010, 1998), (1995, 2006), (2006, 2014), (1990, 2022), (2003, 2028)):
+        npc(c, "funcionario", x, BC, z, yaw=(x * 37) % 360 - 180, wander=8)
+
+
+def pacifier(c, ax, az):
+    """Giant pacifier monument: pedestal, light-blue shield, yellow ring (south) and nipple (north)."""
+    c.cylinder(ax, az, BC, BC, 2, LOGO)
+    c.cylinder(ax, az, BC + 1, BC + 1, 2, QZ)
+    c.fill(ax, BC + 2, az, ax, BC + 2, az, PIL)
+    for dx in range(-5, 6):
+        for dy in range(-3, 4):
+            v = (dx / 5.4) ** 2 + (dy / 3.4) ** 2
+            if v <= 1:
+                c.set(ax + dx, BC + 6 + dy, az, WC if v > 0.62 else LB)
+    for yy in range(BC + 2, BC + 8):                                    # ring handle
+        for dx in range(-3, 4):
+            if 2.0 <= math.hypot(dx, yy - (BC + 4.5)) <= 3.1:
+                c.set(ax + dx, yy, az - 2, YC)
+    c.fill(ax, BC + 6, az - 1, ax, BC + 7, az - 1, YC)
+    for dz, full in ((1, False), (2, False), (3, True), (4, True), (5, False)):   # nipple
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                if full or dx == 0 or dy == 0:
+                    c.set(ax + dx, BC + 6 + dy, az + dz, ORANGE)
+    for dx, dz in ((3, 3), (-3, 3), (3, -3), (-3, -3)):
+        c.set(ax + dx, BC - 1, az + dz, SEA)
+
+
+# ----------------------------------------------------------------- HQ shell
+def _facade_col(c, x, z, y, pillar):
+    if pillar:
+        c.fill(x, y, z, x, y + 4, z, WC)
+    else:
+        c.fill(x, y, z, x, y + 3, z, GLB)
+        c.set(x, y + 4, z, WC)
+
+
+def hq_shell(c):
+    """Floor slabs, curtain-wall facade, inner wing walls, entrance, logo wall, roof slab."""
+    for n in range(4):
+        y = FY[n]
+        c.fill(X0, y - 1, Z0, X1, y - 1, Z1, QZ)
+        c.walls(X0, y - 1, Z0, X1, y - 1, Z1, LG)
+        for x in range(X0, X1 + 1):
+            for z in (Z0, Z1):
+                _facade_col(c, x, z, y, (x - X0) % 5 == 0)
+        for z in range(Z0 + 1, Z1):
+            for x in (X0, X1):
+                _facade_col(c, x, z, y, (z - Z0) % 6 == 0)
+        wall(c, WX, Z0 + 1, WX, Z1 - 1, n)
+        wall(c, EX, Z0 + 1, EX, Z1 - 1, n)
+    c.fill(X0, ROOF - 1, Z0, X1, ROOF - 1, Z1, QZ)
+    c.walls(X0, ROOF - 1, Z0, X1, ROOF - 1, Z1, LG)
+    # main entrance (3 wide x 3 high) with a canopy
+    c.fill(1997, BC, Z1, 2003, BC + 4, Z1, QZ)
+    c.fill(1999, BC, Z1, 2001, BC + 2, Z1, AIR)
+    c.fill(1998, BC + 3, Z1, 2002, BC + 3, Z1, LOGO)
+    c.fill(1995, BC + 4, Z1 + 1, 2005, BC + 4, Z1 + 3, LB)
+    for x in (1995, 2005):
+        c.fill(x, BC, Z1 + 3, x, BC + 3, Z1 + 3, PIL)
+    for x in (1997, 2003):
+        c.set(x, BC + 4, Z1 + 2, SEA)
+    # big logo wall above the entrance (floors 2-3), standing proud of the facade
+    c.fill(1989, FY[2], Z1, 2011, FY[3] + 4, Z1, WC)
+    c.fill(1989, FY[2], Z1 + 1, 2011, FY[3] + 4, Z1 + 1, LB)
+    c.fill(1990, FY[2] + 1, Z1 + 1, 2010, FY[3] + 3, Z1 + 1, LOGO)
+    label(c, "hq_entrada", 2000, BC + 3, Z1 + 2, "§b§lBABY CORP§r\n§fEntrada principal")
+
+
+def hq_core(c):
+    """Back corridor core: 3-wide staircase (flights alternate rows), elevator cabins, nooks."""
+    ex, ez = ELEV
+    for n in range(4):
+        y = FY[n]
+        east = n % 2 == 0
+        za, zb = (1926, 1928) if east else (1930, 1932)
+        wall(c, 1997, 1929, 2002, 1929, n)
+        wall(c, 1997, 1933, 2002, 1933, n)
+        c.fill(1997, y + 5, za, 2002, y + 5, zb, AIR)                # hole in the slab above
+        for i in range(6):
+            x = 1997 + i if east else 2002 - i
+            c.fill(x, y + i, za, x, y + i, zb, stairs(QST, "east" if east else "west"))
+            if i:
+                c.fill(x, y, za, x, y + i - 1, zb, WC)
+        xr = 1997 if east else 2002                                   # rail above the low end
+        c.fill(xr, y + 6, za, xr, y + 6, zb, PANE)
+        for z in (1929, 1933):                                        # windows in the stair walls
+            c.fill(1999, y + 1, z, 2000, y + 2, z, GLB)
+        # elevator cabin (3x3x3) in a light-gray shaft, door to the south
+        c.fill(ex - 2, y, ez - 2, ex + 2, y + 4, ez + 2, LG)
+        c.fill(ex - 1, y, ez - 1, ex + 1, y + 2, ez + 1, AIR)
+        c.fill(ex, y, ez + 2, ex, y + 1, ez + 2, AIR)
+        c.fill(ex - 1, y - 1, ez - 1, ex + 1, y - 1, ez + 1, LB)
+        c.set(ex, y + 3, ez, SEA)
+        c.set(ex, y + 2, ez + 2, YC)
+        c.set(ex - 1, y + 1, ez - 1, SEA)
+        place(c, f"elevador_{n}", ex, y, ez, yaw=0)
+        label(c, f"elevador_{n}", ex, y + 2, ez + 3, f"§e§lElevador§r\n§7Andar {n}")
+        # nooks: benches, plants, milk dispenser
+        for x in range(1988, 1992):
+            c.set(x, y, 1926, facing(BENCH, "south"))
+        plant(c, 1986, y, 1926)
+        plant(c, 1993, y, 1926)
+        c.set(1986, y, 1930, QZ)
+        c.set(1986, y + 1, 1930, facing(GALAO, "east"))
+        plant(c, 2014, y, 1926)
+        plant(c, 2006, y, 1926)
+        rug(c, 1987, 1934, 2013, 1936, y, "light_blue") if n else None
+
+
+def hq_lights(c):
+    """Sea lanterns in every ceiling on a 4-block grid (skips voids and wall tops)."""
+    for n in range(4):
+        y = FY[n] + 5
+        for x in range(X0 + 2, X1, 4):
+            for z in range(Z0 + 2, Z1, 4):
+                b = c.get(x, y, z)
+                if b in (QZ, WC, LG, LB, YC, PK) and c.get(x, y - 1, z) in (None, AIR):
+                    c.set(x, y, z, SEA)
+
+
+# ------------------------------------------------------------------ floor 0
+def hall(c):
+    """Reception + 2-storey grand hall with the Love Meter screen (Telao do Amor)."""
+    y = FY[0]
+    for x in range(1986, 2015):
+        for z in range(1938, 1979):
+            c.set(x, y - 1, z, SEA if (x % 4 == 2 and z % 4 == 0) else LB if x in (1986, 2014) else
+                  WC if ((x // 3) + (z // 3)) % 2 else QZ)
+    c.fill(1990, y + 5, 1938, 2010, y + 5, 1961, AIR)                 # atrium void
+    # screen wall: 21 x 9 screen in a light-gray frame, doors on both sides (both storeys)
+    c.fill(1986, y, 1937, 2014, y + 10, 1937, WC)
+    c.fill(1989, y, 1937, 2011, y + 10, 1937, LG)
+    c.fill(1990, y + 1, 1937, 2010, y + 9, 1937, TELA)
+    for x0 in (1986, 2012):
+        c.fill(x0, y, 1937, x0 + 2, y + 2, 1937, AIR)
+        c.fill(x0, y + 6, 1937, x0 + 2, y + 8, 1937, AIR)
+    c.marker("region", "telao", 1990, y + 1, 1937, x2=2010, y2=y + 9, z2=1937, viewer="south")
+    place(c, "babycorp_telao", 2000, y, 1949, yaw=180)
+    label(c, "telao", 2000, y + 3, 1952, "§d§lTelão do Amor§r\n§fGrande Salão Corporativo")
+    for z in (1943, 1949, 1955, 1961):                                # pillars under the balconies
+        for x in (1989, 2011):
+            c.fill(x, y, z, x, y + 4, z, PIL)
+    for x, d in ((1986, "east"), (2014, "west")):                     # benches under the balconies
+        for z in list(range(1940, 1946)) + list(range(1953, 1959)):
+            c.set(x, y, z, facing(BENCH, d))
+        for z in (1939, 1946, 1952, 1959):
+            plant(c, x, y, z)
+    for x in (1993, 2007):                                            # logo pedestals
+        c.set(x, y, 1958, QZ)
+        c.set(x, y + 1, 1958, LOGO)
+        c.set(x, y + 2, 1958, ROD)
+    # reception
+    c.fill(1996, y, 1966, 2004, y, 1966, QZ)
+    c.fill(1999, y, 1966, 2001, y, 1966, LOGO)
+    c.set(1996, y, 1965, QZ)
+    c.set(2004, y, 1965, QZ)
+    for x in (1998, 2002):
+        c.set(x, y + 1, 1966, facing(PC, "north"))
+        c.set(x, y, 1965, facing(CHAIR, "south"))
+    npc(c, "funcionario", 2000, y, 1964, yaw=0, wander=0, role="recepcao", label="Recepcionista")
+    place(c, "babycorp_recepcao", 2000, y, 1970, yaw=180)
+    rug(c, 1999, 1973, 2001, 1978, y, "light_blue")
+    label(c, "recepcao", 2000, y + 3, 1968, "§b§lRecepção§r\n§7Fale com a recepcionista")
+    for x, d in ((1988, "east"), (2012, "west")):                     # waiting benches
+        for z in range(1972, 1977):
+            c.set(x, y, z, facing(BENCH, d))
+        plant(c, x, y, 1977)
+        plant(c, x, y, 1963)
+
+
+def loja(c):
+    """Loja Baby Corp (south-west): three counters with their sellers."""
+    y = FY[0]
+    wall(c, 1961, 1961, 1984, 1961, 0)
+    doorway(c, WX, 1968, WX, 1970, 0)
+    checker(c, 1961, 1962, 1984, 1978, y - 1, QZ, LB)
+    # equipment counter (north wall)
+    c.fill(1964, y, 1965, 1974, y, 1965, QZ)
+    c.set(1966, y + 1, 1965, facing(PC, "north"))
+    gear = (IRON, "minecraft:smithing_table", "chefinho:alvo", "minecraft:fletching_table")
+    for i, x in enumerate(range(1963, 1976)):
+        c.set(x, y, 1962, PLANK)
+        c.set(x, y + 1, 1962, gear[i % 4])
+        c.set(x, y + 2, 1962, slab(QSL))
+    npc(c, "funcionario", 1969, y, 1964, yaw=0, wander=1, role="loja_equip", label="Vendedor de Equipamentos")
+    # clothes counter (west wall): shelves of coloured wool
+    c.fill(1964, y, 1969, 1964, y, 1976, QZ)
+    cols = ("pink", "light_blue", "yellow", "lime")
+    for z in range(1968, 1978):
+        for k in range(3):
+            c.set(1961, y + k, z, wool(cols[(z + k) % 4]))
+    npc(c, "funcionario", 1962, y, 1972, yaw=-90, wander=1, role="loja_roupas", label="Vendedora de Roupas")
+    # bottle counter (south wall)
+    c.fill(1970, y, 1975, 1981, y, 1975, QZ)
+    for x in (1971, 1974, 1977, 1980):
+        c.set(x, y + 1, 1975, facing(GALAO, "north"))
+    for x in range(1969, 1983):
+        c.set(x, y, 1978, WC)
+        c.set(x, y + 1, 1978, ORANGE if x % 2 else LB)
+    npc(c, "cientista", 1975, y, 1977, yaw=180, wander=1, role="loja_mamadeiras", label="Doutor das Mamadeiras")
+    # display island
+    rug(c, 1970, 1968, 1979, 1971, y, "yellow")
+    for x in (1972, 1975, 1978):
+        c.set(x, y, 1969, TOY if x != 1975 else LOGO)
+        c.set(x, y, 1970, QZ)
+    plant(c, 1984, y, 1962)
+    plant(c, 1984, y, 1978)
+    plant(c, 1978, y, 1962)
+    place(c, "loja_babycorp_hq", 1982, y, 1969, yaw=90)
+    label(c, "loja", 1984, y + 3, 1969, "§e§lLoja Baby Corp§r\n§7Equipamentos, roupas e mamadeiras")
+
+
+def refeitorio(c):
+    """Cafeteria (north-west) with a kitchen counter, high chairs and milk dispensers."""
+    y = FY[0]
+    checker(c, 1961, 1926, 1984, 1960, y - 1, WC, YC)
+    doorway(c, WX, 1948, WX, 1950, 0)
+    doorway(c, X0, 1947, X0, 1949, 0)                      # to the milk courtyard
+    c.fill(1963, y, 1931, 1982, y, 1931, QZ)               # serving counter
+    for x in (1965, 1970, 1975, 1980):
+        c.set(x, y + 1, 1931, facing(GALAO, "south"))
+    for x in (1967, 1978):
+        c.set(x, y + 1, 1931, "minecraft:cake")
+    for x in range(1962, 1984):                            # kitchen back wall: fridges and cabinets
+        fridge = x % 5 < 2
+        c.fill(x, y, 1926, x, y + (2 if fridge else 0), 1926, IRON if fridge else QZ)
+        if not fridge and x % 5 == 3:
+            c.set(x, y + 1, 1926, "minecraft:melon_block")
+    npc(c, "funcionario", 1972, y, 1929, yaw=0, wander=2, role="refeitorio", label="Cozinheiro")
+    for tz in (1935, 1940, 1954, 1958):
+        for tx in (1964, 1971, 1978):
+            table(c, tx, tz, tx + 1, tz, y)
+            for x in (tx, tx + 1):
+                c.set(x, y, tz - 1, facing("chefinho:cadeirao", "south"))
+                c.set(x, y, tz + 1, facing("chefinho:cadeirao", "north"))
+    for z in (1944, 1952):
+        plant(c, 1961, y, z)
+        plant(c, 1984, y, z)
+    label(c, "refeitorio", 1984, y + 3, 1949, "§6§lRefeitório§r\n§7Hora da mamadeira!")
+
+
+def fabrica(c):
+    """Bottle factory (east wing): two conveyor belts, filling machines, milk tank, shipping."""
+    y = FY[0]
+    checker(c, 2016, 1926, 2039, 1978, y - 1, LG, "minecraft:smooth_stone")
+    wall(c, 2016, 1961, 2039, 1961, 0)
+    doorway(c, 2018, 1961, 2037, 1961, 0, h=4)
+    doorway(c, EX, 1948, EX, 1950, 0)
+    doorway(c, EX, 1968, EX, 1970, 0)
+    doorway(c, X1, 1969, X1, 1971, 0)                      # side door toward the training centre
+    c.fill(2041, BC - 1, 1969, 2046, BC - 1, 1985, LG)
+    wsg = "minecraft:white_stained_glass"
+    for bx in (2021, 2034):
+        c.fill(bx - 1, y, 1930, bx + 1, y + 3, 1933, IRON)             # bottle-making machine
+        c.set(bx, y + 1, 1933, AIR)
+        c.set(bx, y + 2, 1933, SEA)
+        c.fill(bx - 1, y + 2, 1931, bx + 1, y + 2, 1931, LB)
+        c.fill(bx, y + 4, 1931, bx, y + 4, 1932, wsg)
+        for z in range(1933, 1974):                                   # conveyor belt with bottles
+            c.set(bx, y, z, BELT)
+            if z % 3 == 0:
+                c.set(bx, y + 1, z, WC)
+                c.set(bx, y + 2, z, ORANGE)
+        for z in (1943, 1955, 1967):                                  # filling arches fed by glass pipes
+            for x in (bx - 1, bx + 1):
+                c.fill(x, y, z, x, y + 3, z, LG)
+            c.fill(bx - 1, y + 4, z, bx + 1, y + 4, z, IRON)
+            c.set(bx, y + 3, z, wsg)
+            c.fill(min(bx, 2027), y + 4, z, max(bx, 2028), y + 4, z, wsg) if z != 1967 else None
+        c.fill(bx - 1, y, 1974, bx + 1, y, 1974, PLANK)               # packing table
+        c.set(bx, y + 1, 1974, TOY)
+    c.cylinder(2027, 1929, y, y + 4, 2, "minecraft:glass")            # milk tank
+    c.cylinder(2027, 1929, y, y + 3, 1, WC)
+    c.fill(2022, y + 4, 1931, 2033, y + 4, 1931, wsg)                 # pipes tank -> machines
+    c.fill(2027, y + 4, 1932, 2028, y + 4, 1955, wsg)                 # main milk pipe under the ceiling
+    desk(c, 2027, y, 1947, "south")
+    desk(c, 2028, y, 1947, "south", chair=False)
+    for x, z in ((2025, 1975), (2028, 1976), (2030, 1975), (2017, 1976), (2038, 1964)):   # crates
+        c.fill(x, y, z, x + 1, y, z + 1, PLANK)
+        c.set(x, y + 1, z, TOY if x % 2 else PLANK)
+    for x, z in ((2027, 1939), (2028, 1958), (2027, 1968)):
+        npc(c, "funcionario", x, y, z, yaw=(z * 53) % 360 - 180, wander=4)
+    label(c, "fabrica", 2016, y + 3, 1949, "§7§lFábrica de Mamadeiras")
+
+
+def patio_leite(c):
+    """Open-air milk refill courtyard (west of the HQ) with the giant bottle."""
+    y = BC
+    checker(c, 1936, 1936, 1959, 1964, y - 1, WC, LB)
+    for x1, z1, x2, z2 in ((1935, 1935, 1959, 1935), (1935, 1935, 1935, 1965), (1935, 1965, 1959, 1965)):
+        c.fill(x1, y - 1, z1, x2, y - 1, z2, LG)
+        c.fill(x1, y, z1, x2, y + 1, z2, GLB)
+    c.fill(1945, y, 1965, 1947, y + 1, 1965, AIR)                     # south gate
+    for x, z in ((1935, 1935), (1935, 1965), (1959, 1935), (1959, 1965), (1944, 1965), (1948, 1965),
+                 (1935, 1950), (1947, 1935)):
+        lamp_post(c, x, z)
+    giant_bottle(c, 1946, y, 1948, r=5, body=16, name="estacao_leite_babycorp")
+    for x in range(1953, 1958):
+        c.set(x, y, 1937, facing(BENCH, "south"))
+        c.set(x, y, 1963, facing(BENCH, "north"))
+    for z in (1957, 1960):
+        c.set(1937, y, z, QZ)
+        c.set(1937, y + 1, z, facing(GALAO, "east"))
+    for x, z in ((1937, 1937), (1937, 1963), (1958, 1941), (1958, 1955)):
+        plant(c, x, y, z)
+    c.marker("collect", "chupeta_dourada", 1946, y, 1940)             # hidden behind the giant bottle
+    label(c, "patio_leite", 1946, y + 3, 1966, "§f§lÁrea de Recarga de Leite")
+
+
+def verify(c):
+    """Every npc/place marker needs 2 free cells and a solid block below (seated NPCs may sit on a chair)."""
+    bad = []
+    for m in c.markers:
+        if m["kind"] not in ("npc", "place"):
+            continue
+        x, y, z = m["x"], m["y"], m["z"]
+        feet = c.get(x, y, z)
+        seated = m["kind"] == "npc" and m.get("wander") == 0 and feet == CHAIR
+        if not ((feet in (None, AIR) or seated) and c.get(x, y + 1, z) in (None, AIR)
+                and c.get(x, y - 1, z) not in (None, AIR)):
+            bad.append((m["kind"], m["name"], x, y, z, feet, c.get(x, y + 1, z), c.get(x, y - 1, z)))
+    if bad:
+        raise AssertionError("blocked markers: %r" % bad)
+
+
+def build(c):
+    island(c)
+    plaza(c)
+    hq_shell(c)
+    hq_core(c)
+    hall(c)
+    loja(c)
+    refeitorio(c)
+    fabrica(c)
+    patio_leite(c)
+    hq_lights(c)
+    verify(c)

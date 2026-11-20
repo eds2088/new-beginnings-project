@@ -1,0 +1,2 @@
+// arquivo gerado por tools/build.py (este é só um exemplo mínimo para a checagem de tipos)
+export const DATA = { itens: /** @type {Record<string,{nome:string,desc:string}>} */ ({}), npcs: /** @type {Record<string,{nome:string,tipo:string,variantes:number}>} */ ({}), cabelos: /** @type {string[]} */ ([]), peles: /** @type {string[]} */ ([]), marcadores: /** @type {any[]} */ ([]), regioes: /** @type {{s:string,o:number[],c:number[],t:string}[]} */ ([]) };
