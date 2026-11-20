@@ -7,6 +7,7 @@ import { registrarBlocos, iniciarMundo } from "./mundo.js";
 import { iniciarMissoes, anunciarPasso, definirMissao } from "./missoes.js";
 import { iniciarAmor, iniciarTelao } from "./amor.js";
 import { iniciarViagem } from "./viagem.js";
+import { aplicarCamera } from "./menus.js";
 
 // componentes personalizados precisam ser registrados antes do mundo carregar
 system.beforeEvents.startup.subscribe((ev) => {
@@ -32,6 +33,7 @@ function primeiroDia(p) {
 
 world.afterEvents.playerSpawn.subscribe((ev) => seguro(() => {
   const p = ev.player;
+  system.runTimeout(() => seguro(() => { if (p.isValid) aplicarCamera(p); }), 10);
   if (!ev.initialSpawn) return;
   restaurarJogador(p);
   if (!pget(p, "iniciado", false)) primeiroDia(p);

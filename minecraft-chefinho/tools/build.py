@@ -3,8 +3,8 @@
 
   build/RP, build/BP          the two packs
   build/world                 the Bedrock world folder (LevelDB chunks + embedded packs)
-  dist/Poderoso_Chefinho_BabyCorp.mcworld
-  dist/Poderoso_Chefinho_Addon.mcaddon
+  entrega/Poderoso_Chefinho_BabyCorp.mcworld
+  entrega/Poderoso_Chefinho_Addon.mcaddon
 """
 import importlib
 import json
@@ -24,7 +24,7 @@ from mc.voxel import AIR, Canvas, G  # noqa: E402
 
 WORLD_NAME = "O Poderoso Chefinho - Baby Corp"
 OUT = os.path.join(ROOT, "build")
-DIST = os.path.join(ROOT, "dist")
+DIST = os.path.join(ROOT, "entrega")
 SOLID_OK = ("concrete", "planks", "quartz", "stone", "wool", "brick", "terracotta", "andesite", "sandstone", "chefinho:bloco", "snow")
 
 

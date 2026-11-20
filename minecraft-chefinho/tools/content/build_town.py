@@ -357,7 +357,7 @@ def casa_templeton(c):
         if i:
             c.fill(x, G, -21, x, G + i - 1, -20, "oak_planks")
     c.fill(-1, y2, -21, 2, y2, -20, AIR)               # stairwell opening
-    c.fill(6, G, -11, 6, G + 1, -11, AIR)              # doorway to the garage
+    c.fill(6, G, -12, 6, G + 2, -11, AIR)              # doorway to the garage
     c.set(1, y2, -12, WARM)
     c.set(3, y2, -17, WARM)
 
@@ -379,7 +379,7 @@ def casa_templeton(c):
     c.fill(-6, y2 + 1, -15, -6, yc - 1, -9, SID)
     c.fill(3, y2 + 1, -15, 3, yc - 1, -9, SID)
     for (x, z) in ((-10, -16), (-2, -16), (6, -16), (9, -19)):
-        c.fill(x, y2 + 1, z, x, y2 + 2, z, AIR)
+        c.fill(x, y2 + 1, z, x, y2 + 3, z, AIR)
     c.fill(-1, y2 + 1, -19, 3, y2 + 1, -19, FEN)       # railing round the stairwell
     c.fill(-2, y2 + 1, -21, -2, y2 + 1, -19, FEN)
     for (x, z) in ((-8, -19), (6, -18), (-10, -12), (-2, -12), (8, -12), (11, -19), (-12, -20), (1, -18), (-12, -10),
@@ -1171,7 +1171,7 @@ def bife_do_ted(c):
     for i, u in enumerate(range(2, 9)):
         f.set(u, G + 1, 6, ("red_carpet", "pink_carpet", "white_carpet")[i % 3])
     f.fill(1, G, 12, 8, G + 3, 12, "iron_block")
-    f.fill(4, G, 12, 5, G + 1, 12, AIR)
+    f.fill(4, G, 12, 5, G + 2, 12, AIR)
     f.fill(1, F, 13, 8, F, 17, "packed_ice")
     for (u, v) in ((2, 15), (4, 16), (6, 14), (7, 16)):
         f.set(u, G + 3, v, "iron_chain")
@@ -1244,8 +1244,8 @@ def biblioteca(c):
     f.set(1, G, 3, f.st("birch_stairs", "l"))
     # the hidden passage: behind the last book case (u 20..25, v 19) a 2-wide gap leads to the opening
     f.fill(20, G, 19, 25, G + 2, 19, "bookshelf")
-    f.fill(23, G, 22, 24, G + 1, 22, AIR)
-    f.fill(23, G + 2, 22, 24, G + 2, 22, "chefinho:bloco_babycorp")       # the visible hint
+    f.fill(23, G, 22, 24, G + 2, 22, AIR)                                 # 3 blocks high
+    f.fill(23, G + 3, 22, 24, G + 3, 22, "chefinho:bloco_babycorp")       # the visible hint
     for (u, v) in ((16, 18), (17, 19), (18, 20), (19, 21), (21, 21)):
         f.set(u, G, v, "cyan_carpet")
     f.set(23, F, 21, LIGHT)
@@ -1280,7 +1280,7 @@ def biblioteca(c):
     # corridor (v 23..24) with a glass wall towards the lab (v 25)
     f.fill(1, G, 25, 25, yc - 1, 25, LW)
     f.fill(6, G + 1, 25, 22, G + 2, 25, "light_blue_stained_glass")
-    f.fill(3, G, 25, 4, G + 1, 25, AIR)
+    f.fill(3, G, 25, 4, G + 2, 25, AIR)
     f.fill(1, F, 24, 25, F, 24, LC)
     for u in range(3, 25, 4):
         f.set(u, yc, 23, LIGHT)
@@ -1461,8 +1461,8 @@ def bombeiros(c):
         f.fill(ua, G + 6, 0, ub, G + 7, 0, GLASS)
     f.fill(1, G, 15, 15, G + 3, 15, "red_concrete")             # back wall of the garage
     f.fill(15, G, 1, 15, G + 3, 15, "red_concrete")
-    f.fill(15, G, 4, 15, G + 1, 5, AIR)
-    f.fill(7, G, 15, 8, G + 1, 15, AIR)
+    f.fill(15, G, 4, 15, G + 2, 5, AIR)
+    f.fill(7, G, 15, 8, G + 2, 15, AIR)
     f.fill(1, F, 1, 14, F, 14, "light_gray_concrete")
     f.fill(1, F, 7, 14, F, 7, "yellow_concrete")
     truck(c, 121, -73, "east", "red", "white", L=9, top="ladder")
@@ -1615,7 +1615,7 @@ def apartamentos(c):
         f.fill(12, y, 16, 14, y + 2, 16, AIR)
         for u, ua in ((11, 1), (15, 16)):
             f.fill(u, y, 1, u, y + 3, 15, "white_concrete")
-            f.fill(u, y, 6, u, y + 1, 6, AIR)
+            f.fill(u, y, 6, u, y + 2, 6, AIR)
             for a in (1, 2, 3):                                 # sofa + rug
                 f.seat(ua + a, y, 14, "f", "birch_stairs")
             f.fill(ua + 1, y, 11, ua + 3, y, 12, ("red", "light_blue", "lime", "yellow")[k] + "_carpet")
@@ -1659,7 +1659,7 @@ def centro_acorn(c):
     # central hall (u 11..15) with classrooms left and right
     for u in (10, 16):
         f.fill(u, G, 1, u, G + 3, 20, "smooth_sandstone")
-        f.fill(u, G, 8, u, G + 1, 9, AIR)
+        f.fill(u, G, 8, u, G + 2, 9, AIR)
     f.fill(11, F, 1, 15, F, 27, "lime_concrete")
     for side, ua in (("l", 1), ("r", 17)):
         f.fill(ua + 1, G + 1, 19, ua + 6, G + 2, 19, "black_concrete" if side == "l" else "green_concrete")
@@ -1676,7 +1676,7 @@ def centro_acorn(c):
     # back rooms: nap room (left) and toy room (right)
     for u in (10, 16):
         f.fill(u, G, 21, u, G + 3, 27, "smooth_sandstone")
-        f.fill(u, G, 23, u, G + 1, 24, AIR)
+        f.fill(u, G, 23, u, G + 2, 24, AIR)
     for i, v in enumerate((22, 24, 26)):
         x1, z1 = f.p(1, v)
         x2, z2 = f.p(2, v)
@@ -2123,14 +2123,22 @@ def puppyco(c):
         for y in range(G + 7, G + 17):
             c.cylinder(x, z, y, y, 1, "red_concrete" if (y // 2) % 2 else WH)
         c.fill(x, G + 7, z, x, G + 16, z, "black_concrete")
-    # ceiling lights
-    for u in range(4, W - 2, 6):
-        for v in range(4, D - 2, 6):
+    # lights: ceiling grid everywhere, pendant lamps (chain + lantern) in the tall ground floor rooms
+    for u in range(3, W - 2, 5):
+        for v in range(3, D - 2, 5):
             if not TA <= u <= TB:
                 f.set(u, G + 6, v, LIGHT)
-    for y in (G + 6, G + 11, G + 16):
-        for u in (27, 32, 37):
-            for v in range(4, D - 2, 6):
+                f.fill(u, G + 4, v, u, G + 5, v, "iron_chain")
+                f.set(u, G + 3, v, lantern(True))
+    for u in (26, 32, 38):
+        for v in range(3, D - 2, 5):
+            f.set(u, G + 6, v, LIGHT)
+            if not (u == 38 and v > 24):
+                f.fill(u, G + 4, v, u, G + 5, v, "iron_chain")
+                f.set(u, G + 3, v, lantern(True))
+    for y in (G + 11, G + 16):
+        for u in (25, 28, 32, 36, 39):
+            for v in range(2, D - 1, 4):
                 f.set(u, y, v, LIGHT)
 
     # ---- lobby (tower ground floor, v 1..22)
@@ -2164,7 +2172,7 @@ def puppyco(c):
 
     # ---- back of the tower, ground floor: storage room (u 24..31) and stair hall (u 33..40)
     f.fill(32, G, 24, 32, G + 5, 43, RED)
-    f.fill(32, G, 26, 32, G + 1, 27, AIR)
+    f.fill(32, G, 26, 32, G + 2, 27, AIR)
     for (u, v, h) in ((24, 30, 2), (25, 30, 1), (24, 36, 3), (25, 36, 2), (26, 36, 1), (30, 40, 2), (31, 40, 1),
                       (24, 42, 2), (27, 43, 1), (28, 43, 3), (29, 43, 2), (31, 33, 2), (31, 34, 1)):
         f.fill(u, G, v, u, G + h - 1, v, "oak_planks" if (u + v) % 3 else "hay_block")
@@ -2196,7 +2204,7 @@ def puppyco(c):
     for u in (30, 34):
         f.fill(u, y2, 1, u, y2 + 3, 22, WH)
         for v in (5, 16):
-            f.fill(u, y2, v, u, y2 + 1, v, AIR)
+            f.fill(u, y2, v, u, y2 + 2, v, AIR)
     for u1, u2 in ((24, 29), (35, 40)):
         f.fill(u1, y2, 11, u2, y2 + 3, 11, WH)
         for v0 in (2, 13):
@@ -2310,6 +2318,16 @@ def puppyco(c):
         f.fill(u, G, v, u, G + h - 1, v, "oak_planks" if (u + v) % 2 else "hay_block")
     f.marker("collect", "chupeta_dourada", 63, G, 30) if False else None
     f.marker("text", "placa_fabrica", 52, G + 3, 12, text="§l§cFábrica§r\n§7Linha de montagem")
+    # glowing floor tiles along the aisles
+    for v in range(3, D - 2, 4):
+        f.set(11, F, v, LIGHT)
+        f.set(12, F, v + 2, LIGHT)
+        for u in (4, 19, 44, 52, 53, 61):
+            if f.get(u, G, v) in (None, AIR):
+                f.set(u, F, v, LIGHT)
+    for (u, v) in ((26, 3), (38, 3), (26, 10), (38, 10), (26, 20), (38, 20), (32, 15), (28, 33), (28, 38), (35, 26),
+                   (35, 38), (37, 41), (30, 26)):
+        f.set(u, F, v, LIGHT)
     return f
 
 
@@ -2433,7 +2451,7 @@ def ruinas(c, rng):
     # the old office (east part) keeps a piece of roof; the clue lies inside
     c.fill(-186, G, 54, -176, G + 3, 54, "stone_bricks")
     c.fill(-186, G, 62, -176, G + 3, 62, "mossy_stone_bricks")
-    c.fill(-182, G, 54, -181, G + 1, 54, AIR)
+    c.fill(-182, G, 54, -181, G + 2, 54, AIR)
     c.fill(-187, G + 4, 53, -175, G + 4, 63, slab("spruce_slab"))
     for (x, z) in ((-187, 53), (-186, 53), (-175, 63), (-176, 63), (-180, 58), (-181, 59), (-177, 55)):
         c.set(x, G + 4, z, AIR)
@@ -2441,6 +2459,8 @@ def ruinas(c, rng):
     c.fill(-180, G, 60, -178, G, 60, "spruce_planks")
     c.set(-179, G + 1, 60, lantern(False))
     c.set(-183, G + 3, 58, lantern(True))
+    c.set(-178, G + 3, 56, lantern(True))
+    c.set(-184, F, 60, WARM)
     c.set(-179, G, 57, "chefinho:pista")
     c.marker("pista", "pista_2", -179, G, 57)
     trail_lamp(c, -190, 50)
@@ -2587,6 +2607,9 @@ def morro(c, rng):
     c.set(-202, G + 1, 4, "gold_block")
     for (x, z) in ((-193, -1), (-192, 9), (-199, -1)):
         c.set(x, G, z, "raw_gold_block")
+        c.set(x, G + 1, z, lantern(False))
+    for (x, z) in ((-196, 4), (-193, 4), (-199, 9), (-197, -1)):
+        c.set(x, F, z, WARM)
     c.marker("place", "tesouro_po_de_ouro", -198, G, 4)
     c.marker("text", "placa_caverna", -178, G + 4, 4, text="§l§6Caverna do Pó de Ouro")
     # summit: flag and a collectible
@@ -2651,6 +2674,13 @@ def toca_bootsy(c):
     # ---- inside: one tall room
     for (x, z) in ((-150, 76), (-142, 76), (-150, 84), (-142, 84), (-146, 80)):
         c.set(x, top, z, WARM)
+    for z in (74, 80, 86):                                           # glowing spots in the walls
+        c.set(xa, G + 3, z, WARM)
+        c.set(xb, G + 3, z, WARM)
+    for x in (-151, -141):
+        c.set(x, G + 3, zb, WARM)
+    c.fill(-146, G + 7, 80, -146, G + 9, 80, "iron_chain")           # chandelier
+    c.fill(-147, G + 6, 79, -145, G + 6, 81, WARM)
     for (x, z) in ((-153, 73), (-139, 73), (-153, 87), (-139, 87)):
         c.set(x, G, z, WARM)
         c.set(x, G + 1, z, "orange_carpet")

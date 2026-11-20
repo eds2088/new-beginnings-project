@@ -7,7 +7,7 @@ import {
 import { evento, secundaria, salvarEstado } from "./missoes.js";
 import { mudarAmor } from "./amor.js";
 import { viajar } from "./viagem.js";
-import { menuRadio, menuManual } from "./menus.js";
+import { menuRadio, menuManual, aplicarCamera } from "./menus.js";
 
 const I = (id) => NS + id;
 
@@ -329,7 +329,7 @@ function binoculo(p) {
   if (zoom.has(p.id)) {
     zoom.delete(p.id);
     seguro(() => p.camera.setFov({ fov: 70, easeOptions: { easeTime: 0.2 } }), "zoom");
-    system.runTimeout(() => seguro(() => p.camera.clear()), 6);
+    system.runTimeout(() => seguro(() => aplicarCamera(p)), 6);
   } else {
     zoom.add(p.id);
     seguro(() => p.camera.setFov({ fov: 18, easeOptions: { easeTime: 0.25 } }), "zoom");

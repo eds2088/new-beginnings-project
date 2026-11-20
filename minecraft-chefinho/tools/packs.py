@@ -117,6 +117,12 @@ class Packs:
             "chefinho:mochila": {"type": "int", "range": [0, 2], "default": 0, "client_sync": True},
         }
         e["components"]["minecraft:scale"] = {"value": cast.PLAYER_SCALE}
+        # optional tall collision (camera never clips into low ceilings): the box is multiplied by the scale
+        e.setdefault("component_groups", {})["chefinho:colisao_alta"] = {
+            "minecraft:collision_box": {"width": 0.75, "height": round(1.8 / cast.PLAYER_SCALE, 3)}}
+        ev = e.setdefault("events", {})
+        ev["chefinho:colisao_alta"] = {"add": {"component_groups": ["chefinho:colisao_alta"]}}
+        ev["chefinho:colisao_bebe"] = {"remove": {"component_groups": ["chefinho:colisao_alta"]}}
         jdump(os.path.join(self.bp, "entities/player.json"), bp)
         # models + skin-tone textures
         tp = fp = None

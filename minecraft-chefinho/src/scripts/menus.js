@@ -30,9 +30,30 @@ export function menuAparencia(p) {
   });
 }
 
+// ------------------------------------------------------------ câmera e colisão
+// O Bedrock não abaixa a câmera de 1ª pessoa quando o jogador é reduzido (bug MCPE-160813 da Mojang).
+// Por isso existe a "Câmera de bebê": 3ª pessoa oficial (follow_orbit) presa na altura da cabeça do bebê.
+export function aplicarCamera(p) {
+  seguro(() => {
+    if (Number(pget(p, "camera", 0)) === 1) p.camera.setCamera("minecraft:follow_orbit", { entityOffset: { x: 0, y: -0.45, z: 0 }, viewOffset: { x: 0, y: 0 } });
+    else p.camera.clear();
+  }, "camera");
+}
+
+export function menuCamera(p) {
+  const f = form("Câmera e tamanho", "Seu bebê tem metade do tamanho de um adulto.\n\n§7O Minecraft não abaixa a câmera de 1ª pessoa quando o jogador é pequeno. Se preferir ver o mundo da altura do bebê, use a §fCâmera de bebê§7.\n\nSe em lugares baixos a tela entrar no teto, ative a §fColisão alta§7.");
+  f.button("Câmera normal (1ª pessoa)").button("Câmera de bebê (3ª pessoa, baixa)").button("Colisão de bebê (padrão)").button("Colisão alta (igual a um adulto)").button("Voltar");
+  abrir(f, p, (s) => {
+    if (s === 0 || s === 1) { pset(p, "camera", s); aplicarCamera(p); dizer(p, s ? "§bCâmera de bebê ligada." : "§bCâmera normal."); }
+    else if (s === 2) { p.triggerEvent("chefinho:colisao_bebe"); dizer(p, "§bColisão de bebê: você cabe em lugares baixos."); }
+    else if (s === 3) { p.triggerEvent("chefinho:colisao_alta"); dizer(p, "§bColisão alta: a câmera nunca entra no teto."); }
+    else menuRadio(p);
+  });
+}
+
 // ------------------------------------------------------------ manual
 const PAGINAS = [
-  ["Como jogar no celular", "§lVocê é um bebê agente da Baby Corp!§r\n\n• §eUsar item§r: segure o dedo na tela (ou toque no botão de usar).\n• §eBater§r: toque rápido.\n• §eConversar / abrir§r: toque no botão que aparece ao chegar perto.\n• §eAgachar 2x rápido§r: ativa o poder da chupeta equipada.\n• §eRádio Comunicador§r: abre o Menu do Bebê em qualquer lugar.\n\nVocê é pequeno (metade de um adulto): passa por espaços baixos e os móveis são do seu tamanho."],
+  ["Como jogar no celular", "§lVocê é um bebê agente da Baby Corp!§r\n\n• §eUsar item§r: segure o dedo na tela (ou toque no botão de usar).\n• §eBater§r: toque rápido.\n• §eConversar / abrir§r: toque no botão que aparece ao chegar perto.\n• §eAgachar 2x rápido§r: ativa o poder da chupeta equipada.\n• §eRádio Comunicador§r: abre o Menu do Bebê em qualquer lugar.\n\nVocê é pequeno (metade de um adulto) e os móveis são do seu tamanho. No Rádio → §eCâmera e tamanho§r dá para ligar a Câmera de bebê (vista baixa)."],
   ["Mamadeiras e comida", "• §fMamadeira§r: mata a fome. Depois de beber vira §fMamadeira Vazia§r.\n• Encha a vazia na §bEstação de Leite§r (mamadeira gigante da casa e da Baby Corp) ou num §bGalão de Leite§r: segure a vazia e toque no leite. O leite nunca acaba.\n• §6Mamadeira Dourada§r: dá exatamente §69 corações extras§r. Eles absorvem dano, não se regeneram e §lnão acumulam§r: beber outra só recarrega até 9.\n• Velocidade, Superpulo e Visão Noturna: poderes temporários.\n• Adultos comem §fbife§r: o açougue da cidade vende."],
   ["Mochila da Staci", "A mochila tem §e27 espaços§r e funciona como uma caixa portátil:\n\n1. §eUse§r o item para colocá-la no chão.\n2. §eToque§r nela para abrir e guardar itens.\n3. §eBata§r nela para guardar de volta no inventário.\n\nOs itens §lnunca caem§r e ficam dentro da mochila. Com ela no inventário, ela aparece nas suas costas. Esqueceu a mochila no chão? Rádio → Chamar minha mochila."],
   ["Roupas e chupetas", "As roupas são armaduras com modelo 3D próprio: terno do Chefinho, tutu da Staci, uniformes da Baby Corp, pijama, dinossauro e mais.\n\n§bChupeta Especial§r: equipe na cabeça (aparece na boca). Agache 2x rápido: §dModo Bebê Inocente§r por 10 s — inimigos param de perseguir e você ganha resistência. Recarga: 30 s.\n\n§bChupeta de Teletransporte§r: equipada, agache 2x para ir à Baby Corp e voltar."],
@@ -58,12 +79,13 @@ export function menuManual(p) {
 // ------------------------------------------------------------ rádio (menu do bebê)
 export function menuRadio(p) {
   const f = form("Menu do Bebê", `§7Agente: §f${p.name}\n§7Moedas: §e${contar(p, I("moeda"))}\n§7Amor pelos bebês: §d${amorBebes()}%§r\n\n${objetivo(p)}`);
-  f.button("Missões").button("Poder da chupeta").button("Aparência do bebê").button("Chamar minha mochila").button("Amigos online").button("Manual");
+  f.button("Missões").button("Poder da chupeta").button("Aparência do bebê").button("Chamar minha mochila").button("Amigos online").button("Câmera e tamanho").button("Manual");
   abrir(f, p, (s) => {
     if (s === 0) mostrarMissoes(p);
     else if (s === 1) poderChupeta(p);
     else if (s === 2) menuAparencia(p);
     else if (s === 3) chamarMochilas(p);
+    else if (s === 5) menuCamera(p);
     else if (s === 4) {
       const linhas = world.getAllPlayers().map((o) => `§f${o.name}§7: ${naBabyCorp(o.location) ? "§bBaby Corp" : "§amundo"} §7(${Math.floor(o.location.x)}, ${Math.floor(o.location.y)}, ${Math.floor(o.location.z)}) — missão ${Math.min(estado(o).m + 1, 8)}`);
       abrir(form("Amigos online", linhas.join("\n")).button("Voltar"), p, () => menuRadio(p));

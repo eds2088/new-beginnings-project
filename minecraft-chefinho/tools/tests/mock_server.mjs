@@ -120,7 +120,7 @@ class Player extends Entity {
     this.messages = [];
     this.raycast = undefined;
     this.onScreenDisplay = { setActionBar: (t) => { this.actionbar = t; }, setTitle: (t) => { this.title = t; } };
-    this.camera = { setFov() {}, clear() {} };
+    this.camera = { setFov() {}, clear() {}, setCamera() {} };
   }
   getComponent(n) {
     if (n === "minecraft:inventory") return { container: this.inv };

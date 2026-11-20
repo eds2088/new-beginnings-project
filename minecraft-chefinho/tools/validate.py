@@ -405,7 +405,7 @@ def main():
                                                              "behavior_packs/Chefinho_BP/manifest.json", "resource_packs/Chefinho_RP/manifest.json",
                                                              "behavior_packs/Chefinho_BP/scripts/main.js"]),
                     ("Poderoso_Chefinho_Addon.mcaddon", ["Chefinho_BP/manifest.json", "Chefinho_RP/manifest.json"])):
-        p = os.path.join(ROOT, "dist", f)
+        p = os.path.join(ROOT, "entrega", f)
         ok = os.path.isfile(p)
         detail = ""
         if ok:

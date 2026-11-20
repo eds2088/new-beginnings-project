@@ -4,7 +4,7 @@ Mundo de fã para Minecraft Bedrock (celular), inspirado em *O Poderoso Chefinho
 Sem vínculo com a DreamWorks, a Netflix ou a Mojang.
 
 ## Arquivos prontos
-Em [`dist/`](dist/):
+Em [`entrega/`](entrega/):
 
 - `Poderoso_Chefinho_BabyCorp.mcworld` — o mundo completo com os pacotes embutidos (Minecraft Bedrock 1.26.60+).
 - `Poderoso_Chefinho_Addon.mcaddon` — só os pacotes.
@@ -16,7 +16,7 @@ Tudo é produzido por código, sem editor gráfico:
 ```
 python3 tools/build.py      # pacotes + mundo + .mcworld/.mcaddon
 python3 tools/validate.py   # verificações automáticas (JSON, modelos, mundo relido bloco a bloco, simulação dos scripts)
-python3 tools/docs.py       # documentos de dist/
+python3 tools/docs.py       # documentos de entrega/
 ```
 
 | Pasta | Conteúdo |

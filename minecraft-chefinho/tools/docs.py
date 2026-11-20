@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the deliverable documents in dist/ from the real build data (run after build.py and validate.py)."""
+"""Generates the deliverable documents in entrega/ from the real build data (run after build.py and validate.py)."""
 import json
 import os
 import sys
@@ -10,7 +10,7 @@ sys.path.insert(0, HERE)
 from content import items as IT  # noqa: E402
 from content.cast import NPCS, ANIMALS, WEARABLES  # noqa: E402
 
-B, D = os.path.join(ROOT, "build"), os.path.join(ROOT, "dist")
+B, D = os.path.join(ROOT, "build"), os.path.join(ROOT, "entrega")
 
 
 def main():
@@ -165,12 +165,14 @@ Itens da lista de testes obrigatórios que só o jogo real confirma. A coluna "b
 | 22–23 | Missões salvam; telão mostra valores | propriedades dinâmicas; lógica simulada |
 | 27 | Mundo continua funcionando após fechar e abrir | estado em propriedades persistentes do mundo/jogador |
 | — | Desempenho em celular intermediário | não medido |
-| — | Altura da câmera em primeira pessoa com o bebê | ver limitação 1 |
+| — | Câmera de bebê (3ª pessoa baixa) e opção de colisão alta | API de câmera oficial; ver limitação 1 |
 
 ## Limitações reais e decisões técnicas
 1. **Tamanho do jogador**: o Bedrock não tem ajuste oficial de "tamanho do jogador". A solução usada é sobrescrever `player.json` com `minecraft:scale` 0,58
-   (modelo, caixa de colisão e itens na mão ficam menores: ≈ 1,04 bloco de altura contra 1,9 dos adultos) e trocar o modelo por um corpo de bebê.
-   **Não foi possível confirmar aqui se a câmera em primeira pessoa desce junto**; se ela continuar na altura normal, é preciso um ajuste de câmera numa próxima versão.
+   e trocar o modelo por um corpo de bebê: modelo, caixa de colisão (≈ 0,35 × 1,04 bloco) e itens na mão ficam menores; adultos têm 1,9.
+   **A câmera de 1ª pessoa não desce junto**: é uma limitação conhecida do jogo ([bug MCPE-160813](https://bugs.mojang.com/browse/MCPE-160813), ainda aberto), então em 1ª pessoa o bebê enxerga da altura de um adulto.
+   Alternativas incluídas no Rádio → *Câmera e tamanho*: **Câmera de bebê** (3ª pessoa oficial `follow_orbit`, presa na altura da cabeça do bebê) e **Colisão alta**
+   (para quem preferir que a tela nunca entre em tetos baixos). Todos os caminhos obrigatórios do mapa têm 2 blocos ou mais de altura.
    Por sobrescrever `player.json`/`player.entity.json`, o pacote pode precisar de atualização quando o Minecraft mudar esses arquivos.
 2. **Aparência**: dentro deste mundo todos aparecem como bebês (a skin pessoal não é usada). Por isso **não há pacote de skins separado**: ele não é necessário.
 3. **Itens na mão**: usam a renderização padrão do Minecraft (ícone com espessura), com ícones gerados a partir dos modelos 3D. Modelos 3D presos à mão exigem ajuste visual
