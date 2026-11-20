@@ -286,6 +286,21 @@ test("Missão 6: bebê chorão alimentado ANTES da missão ainda conta (sem bloq
   bebe.remove();
 });
 
+test("Missão 7: quem fez a Mamadeira Dourada na bancada não fica travado", () => {
+  const q = T.addPlayer("Bebe6", { x: 0.5, y: -60, z: 4.5 });
+  T.fire(world.afterEvents.playerSpawn, { player: q, initialSpawn: true }); T.tick(120);
+  missoes.definirMissao(q, 6); missoes.falaDeMissao(q, undefined, "formulas"); T.tick(2);
+  eq(missoes.estado(q).p, 1);
+  q.inv.clear(); util.dar(q, I("mamadeira_dourada"), 2); T.tick(25);
+  eq(missoes.estado(q).p, 2, "passo dos ingredientes concluído");
+  const lab = util.lugar("laboratorio");
+  T.blockComps["chefinho:interagir"].onPlayerInteract({ player: q, block: T.block({ x: lab.x, y: lab.y, z: lab.z }, I("maquina_formula")), dimension: q.dimension }, { params: { tipo: "maquina" } });
+  T.tick(2);
+  eq(missoes.estado(q).p, 3, "máquina aceitou");
+  T.fire(world.afterEvents.itemCompleteUse, { source: q, itemStack: new ItemStack(I("mamadeira_dourada"), 1) });
+  eq(missoes.estado(q).m, 7, "missão 7 concluída");
+});
+
 // ---------------------------------------------------------------- amor / telão / lojas
 test("Medidor de Amor: pontuação real do mundo (placar) muda com as missões e fica entre 20 e 100", () => {
   const a = amor.amorBebes(); amor.mudarAmor(7, "teste");

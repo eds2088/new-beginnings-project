@@ -95,10 +95,18 @@ function usarMaquina(p, bloco) {
   if (t && t.alvo === local) {
     if (local === "laboratorio") {
       const ing = [I("bico_dourado"), I("leite_estelar"), I("po_de_ouro")];
-      if (!ing.every((id) => tem(p, id))) { dizer(p, "§cFaltam ingredientes: Bico Dourado, Leite Estelar e Pó de Ouro."); return; }
-      ing.forEach((id) => tirar(p, id, 1));
-      dar(p, I("mamadeira_dourada"), 3);
-      titulo(p, "§6§lMAMADEIRA DOURADA", "§fFórmula desbloqueada!");
+      if (ing.every((id) => tem(p, id))) {
+        ing.forEach((id) => tirar(p, id, 1));
+        dar(p, I("mamadeira_dourada"), 3);
+        titulo(p, "§6§lMAMADEIRA DOURADA", "§fFórmula desbloqueada!");
+      } else if (tem(p, I("mamadeira_dourada"))) {
+        // já fez a mamadeira na bancada: a máquina só confirma a fórmula
+        titulo(p, "§6§lFÓRMULA CONFIRMADA", "§fSua Mamadeira Dourada está perfeita!");
+      } else {
+        const nomes = { [I("bico_dourado")]: "Bico Dourado", [I("leite_estelar")]: "Leite Estelar", [I("po_de_ouro")]: "Pó de Ouro" };
+        dizer(p, "§cFalta: " + ing.filter((id) => !tem(p, id)).map((id) => nomes[id]).join(", ") + ".");
+        return;
+      }
     }
     particula(p.dimension, I("dourado"), V.add(bloco.location, { x: 0.5, y: 1.2, z: 0.5 }));
     somEm(p.dimension, bloco.location, "beacon.activate", 1.4);

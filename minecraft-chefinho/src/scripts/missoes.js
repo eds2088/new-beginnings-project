@@ -277,7 +277,8 @@ export function iniciarMissoes() {
           } else if (t.ev === "vestir") {
             if (SLOTS_ROUPA.some((s) => equipado(p, s)?.typeId.startsWith(NS))) evento(p, "vestir");
           } else if (t.ev === "itens") {
-            if (t.itens.every((id) => tem(p, id))) evento(p, "itens");
+            // quem já fez a Mamadeira Dourada na bancada também conclui este passo
+            if (t.itens.every((id) => tem(p, id)) || tem(p, I("mamadeira_dourada"))) evento(p, "itens");
           }
         }
       }, "missoes/tick");
