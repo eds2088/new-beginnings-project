@@ -4,7 +4,7 @@ import { NX, NB, OW, V, agora, seguro, dizer, barra, titulo, som, somEm, particu
 import { ACOES, PROGRESSO, ativa, concluir, liberada } from "./missoes.js";
 
 const VIDA = 260;
-const luta = { robo: null, fase: 0, escudo: false, geradores: [], contagem: 0, vazio: 0, ultimaOnda: 0, ultimosFilhotes: 0 };
+const luta = { robo: null, fase: 0, escudo: false, geradores: [], contagem: 0, vazio: 0, ultimaOnda: 0, ultimosFilhotes: 0, nasceu: 0, bloqueada: false };
 export const estadoLuta = () => ({ ativa: !!luta.robo, fase: luta.fase, escudo: luta.escudo });
 
 PROGRESSO[10] = () => (luta.robo ? `§cLuta em andamento! Fase ${luta.fase}/3${luta.escudo ? " — ESCUDO LIGADO: destrua os geradores!" : ""}` : "§fEntre na Arena do Robô para começar a luta.");
@@ -21,14 +21,22 @@ function limpar() {
 }
 
 function comecar() {
-  const sp = lugar("robo_spawn") ?? lugar("arena_centro");
-  if (!sp) return;
-  const r = OW().spawnEntity(NX + "robo", sp);
+  // tenta no ponto do robô e, se não der, no centro da arena
+  let r;
+  for (const nome of ["robo_spawn", "arena_centro"]) {
+    const sp = lugar(nome);
+    if (!sp) continue;
+    r = seguro(() => OW().spawnEntity(NX + "robo", sp), "robo/spawn " + nome);
+    if (r) break;
+  }
+  if (!r) { avisar("§cO robô não conseguiu aparecer. Saiam da arena e entrem de novo."); luta.contagem = -10; return; }
   r.addTag("luta_robo");
   r.nameTag = "§c§lRobô Gigante do Francis";
-  luta.robo = r; luta.fase = 1; luta.escudo = false; luta.ultimaOnda = agora(); luta.ultimosFilhotes = agora(); luta.vazio = 0;
+  luta.robo = r; luta.fase = 1; luta.escudo = false; luta.ultimaOnda = agora(); luta.ultimosFilhotes = agora(); luta.vazio = 0; luta.nasceu = agora();
   for (const p of lutadores()) { titulo(p, "§c§lROBÔ GIGANTE!", "§fDerrote o robô do Francis Francis!", 60); som(p, "mob.warden.sonic_boom", 0.7, 0.6); }
 }
+
+function avisar(t) { for (const p of lutadores()) dizer(p, t); }
 
 function ondaDeChoque(r) {
   const c = r.location;
@@ -65,6 +73,7 @@ function tick() {
   if (!arena) return;
   const ps = lutadores();
   if (!luta.robo) {
+    if (luta.bloqueada) { if (!ps.length) luta.bloqueada = false; return; }
     const pronto = ps.filter((p) => ativa(p, 10) && (liberada(p, 10)));
     if (!pronto.length) { luta.contagem = 0; return; }
     luta.contagem++;
@@ -74,7 +83,16 @@ function tick() {
     return;
   }
   const r = luta.robo;
-  if (!r.isValid) { limpar(); return; }
+  if (!r.isValid) {
+    const sumiuLogo = agora() - (luta.nasceu ?? 0) < 20 * 4;
+    limpar();
+    if (sumiuLogo) {
+      // o jogo apagou o robô assim que ele apareceu: espera os jogadores saírem da arena antes de tentar de novo
+      luta.bloqueada = true;
+      avisar("§cO robô sumiu assim que apareceu! §fSe o mundo estiver no modo §lPacífico§r§f, mude a dificuldade para §lFácil§r§f (Configurações → Dificuldade), todos saiam da arena e entrem de novo.");
+    }
+    return;
+  }
   if (!ps.length) {
     luta.vazio++;
     if (luta.vazio >= 30) { limpar(); }

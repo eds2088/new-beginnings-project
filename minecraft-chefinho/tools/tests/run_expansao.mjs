@@ -208,6 +208,24 @@ test("Missão 10: o robô aparece na arena, liga o escudo a 60%, geradores derru
   eq(M.feita(p, 10), true); eq(U.contar(p, X("coroa")), 1);
   return ar !== undefined;
 });
+test("O robô não é da família 'monster' (o modo Pacífico não apaga o chefão)", () => {
+  const d = JSON.parse(fs.readFileSync(path.join(XBP, "entities", "robo.json"), "utf-8"));
+  eq(d["minecraft:entity"].components["minecraft:type_family"].family.includes("monster"), false);
+});
+test("Se o jogo apagar o robô logo ao aparecer, a arena avisa e não fica repetindo a contagem", () => {
+  at(p, { x: 0, y: -60, z: 0 });
+  const q = T.addPlayer("Teste", { x: 0, y: -60, z: 0 });
+  M.iniciar(q, 10); q.inv.setItem(0, new ItemStack(X("chip_robo"), 1));
+  at(q, L("arena_centro"));
+  let g = 0; while (!T.entities(X("robo")).length && g++ < 300) T.tick(1);
+  const r = T.entities(X("robo"))[0]; if (!r) throw new Error("robô não apareceu"); r.remove();
+  q.messages.length = 0; T.tick(20 * 3);
+  eq(q.messages.some((m) => /Pacífico/.test(m)), true, "aviso");
+  T.tick(20 * 8); eq(T.entities(X("robo")).length, 0, "não tentou de novo com o jogador parado");
+  at(q, { x: 0, y: -60, z: 0 }); T.tick(40); at(q, L("arena_centro")); T.tick(20 * 7);
+  eq(T.entities(X("robo")).length, 1, "tentou de novo depois de sair e voltar");
+  for (const e of T.entities(X("robo"))) e.remove(); T.tick(30); q.remove();
+});
 test("Todas as 10 missões concluídas dão o título de Lenda", () => { T.tick(100); eq(p.hasTag("lenda_babycorp"), true); });
 test("Progresso salvo nas propriedades persistentes", () => { const s = JSON.parse(p.getDynamicProperty("cx:estado")); eq(Object.values(s.s).filter((v) => v === 2).length, 10); });
 

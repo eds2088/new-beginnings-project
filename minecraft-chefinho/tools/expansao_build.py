@@ -32,7 +32,7 @@ from mc.voxel import Canvas, G  # noqa: E402
 OUT = os.path.join(ROOT, "build", "expansao")
 RP, BP = os.path.join(OUT, "RP"), os.path.join(OUT, "BP")
 NX = "chefinhox:"
-VERSION = [1, 0, 0]
+VERSION = [1, 0, 1]
 _U = uuid.UUID("7c1e55a0-c0de-4bab-9c0f-e7b0a5e10a7a")
 U = {k: str(uuid.uuid5(_U, k)) for k in ("rp", "rp_mod", "bp", "bp_data", "bp_script")}
 NOME = "Chefinho - Missões Extras"
@@ -247,7 +247,7 @@ class Build:
             "minecraft:behavior.random_stroll": {"priority": 5, "speed_multiplier": 0.8, "xz_dist": 6, "interval": 40},
             "minecraft:behavior.look_at_player": {"priority": 7, "look_distance": 8}})
         wrap("robo", {
-            "minecraft:type_family": {"family": ["chefinhox_robo", "chefinho_inimigo", "monster", "mob"]},
+            "minecraft:type_family": {"family": ["chefinhox_robo", "chefinho_inimigo", "mob"]},
             "minecraft:collision_box": {"width": 2.2, "height": 3.4}, "minecraft:health": {"value": 260, "max": 260},
             "minecraft:attack": {"damage": 5}, "minecraft:knockback_resistance": {"value": 1.0}, "minecraft:fire_immune": True,
             "minecraft:persistent": {}, "minecraft:nameable": {"always_show": True},
