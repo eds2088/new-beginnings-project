@@ -9,21 +9,39 @@ import { SUSPEITOS, conversarSuspeito, examinarProva } from "./desafios.js";
 
 // ---------------------------------------------------------------- construções (blocos .mcstructure)
 const colocadas = new Set(String(wget("tiles", "")).split(",").filter((s) => s !== "").map(Number));
+const carregando = new Set();
+function colocar(i) {
+  const t = DADOS.tiles[i];
+  const ok = seguro(() => { world.structureManager.place(t.s, OW(), { x: t.o[0], y: t.o[1], z: t.o[2] }); return true; }, "estrutura " + t.s);
+  if (ok) {
+    colocadas.add(i);
+    wset("tiles", [...colocadas].join(","));
+    console.warn(`[Missões Extras] construção colocada: ${t.s}`);
+  }
+  return ok;
+}
 function tickConstrucoes() {
   const dim = OW();
   const ps = jogadores();
   DADOS.tiles.forEach((t, i) => {
-    if (colocadas.has(i)) return;
+    if (colocadas.has(i) || carregando.has(i)) return;
     const c = { x: t.o[0] + t.t[0] / 2, y: t.o[1], z: t.o[2] + t.t[2] / 2 };
-    if (!ps.some((p) => V.distXZ(p.location, c) < 72)) return;
+    if (!ps.some((p) => V.distXZ(p.location, c) < 110)) return;
     const cantos = [[0, 0], [t.t[0] - 1, 0], [0, t.t[2] - 1], [t.t[0] - 1, t.t[2] - 1]].map(([dx, dz]) => ({ x: t.o[0] + dx, y: t.o[1], z: t.o[2] + dz }));
-    if (!cantos.every((k) => carregado(dim, k))) return;
-    const ok = seguro(() => { world.structureManager.place(t.s, dim, { x: t.o[0], y: t.o[1], z: t.o[2] }); return true; }, "estrutura " + t.s);
-    if (ok) {
-      colocadas.add(i);
-      wset("tiles", [...colocadas].join(","));
-      console.warn(`[Missões Extras] construção colocada: ${t.s}`);
-    }
+    if (cantos.every((k) => carregado(dim, k))) { colocar(i); return; }
+    // parte do bloco de construção está longe demais para estar carregada: carrega a área inteira antes de colar
+    if (carregando.size) return;
+    const id = "chefinhox_obra_" + i;
+    const area = { dimension: dim, from: { x: t.o[0], y: t.o[1], z: t.o[2] }, to: { x: t.o[0] + t.t[0] - 1, y: t.o[1], z: t.o[2] + t.t[2] - 1 } };
+    const tm = world.tickingAreaManager;
+    if (tm.hasTickingArea(id)) seguro(() => tm.removeTickingArea(id), "obra/limpar");
+    if (!seguro(() => tm.hasCapacity(area), "obra/capacidade")) return;
+    carregando.add(i);
+    seguro(() => tm.createTickingArea(id, area).then(() => {
+      system.run(() => { seguro(() => colocar(i), "obra/colar"); seguro(() => tm.removeTickingArea(id), "obra/remover"); carregando.delete(i); });
+    }).catch(() => { carregando.delete(i); seguro(() => tm.removeTickingArea(id), "obra/remover"); }), "obra/carregar");
+    if (!carregando.has(i)) return;
+    system.runTimeout(() => { if (carregando.has(i) && !colocadas.has(i)) { carregando.delete(i); seguro(() => tm.removeTickingArea(id), "obra/expirou"); } }, 20 * 30);
   });
 }
 export const tudoConstruido = () => colocadas.size >= DADOS.tiles.length;

@@ -57,6 +57,22 @@ test("Menu: escolher uma missão e 'Começar' inicia a missão", () => {
   ui.T.next = [1, 0]; M.menuMissoes(p); T.flush();
   eq(M.ativa(p, 2), true); eq(U.contar(p, X("camera")), 1, "câmera entregue");
 });
+test("Construções longe demais para estar carregadas são carregadas à força e coladas (arena inteira)", () => {
+  T.simDist = 64;
+  const q = T.addPlayer("Longe", L("arena_centro"));
+  let g = 0; const antes = T.placed.length;
+  const alvos = D.tiles.filter((t) => Math.hypot(t.o[0] + 32 - q.location.x, t.o[2] + 32 - q.location.z) < 110);
+  while (g++ < 60) T.tick(40);
+  T.simDist = undefined; q.remove();
+  eq(alvos.every((t) => T.placed.includes(t.s)), true, `faltou colar: ${alvos.filter((t) => !T.placed.includes(t.s)).map((t) => t.s)}`);
+  eq(T.tickingCreated.length > 0, true, "usou área carregada");
+  eq(world.tickingAreaManager.areas.size, 0, "áreas temporárias removidas");
+  return antes >= 0;
+});
+test("Entidade do robô usa o formato oficial dos componentes (fire_immune como objeto)", () => {
+  const d = JSON.parse(fs.readFileSync(path.join(XBP, "entities", "robo.json"), "utf-8"))["minecraft:entity"].components;
+  eq(typeof d["minecraft:fire_immune"], "object");
+});
 test("Missão 10 fica bloqueada até ter o Chip do Robô", () => eq(M.liberada(p, 10), false));
 test("Construções: cada bloco de construção é colado no mundo quando alguém chega perto", () => {
   for (const t of D.tiles) { at(p, { x: t.o[0] + 10, y: t.o[1] + 2, z: t.o[2] + 10 }); T.tick(45); }

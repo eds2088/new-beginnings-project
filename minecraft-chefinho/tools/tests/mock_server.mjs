@@ -155,6 +155,12 @@ class Player extends Entity {
   setSpawnPoint() {}
 }
 
+function carregadoMock(l) {
+  const perto = [...all].some((e) => e.isValid && e.typeId === "minecraft:player" && Math.max(Math.abs(e.location.x - l.x), Math.abs(e.location.z - l.z)) <= T.simDist);
+  if (perto) return true;
+  for (const a of world.tickingAreaManager.areas.values()) if (l.x >= a.from.x && l.x <= a.to.x && l.z >= a.from.z && l.z <= a.to.z) return true;
+  return false;
+}
 const dist = (a, b) => Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2);
 const dimension = {
   id: "minecraft:overworld",
@@ -172,6 +178,7 @@ const dimension = {
     return r;
   },
   getBlock(loc) {
+    if (T.simDist !== undefined && !carregadoMock(loc)) return undefined;
     const k = key(loc);
     let b = blocks.get(k);
     if (!b) {
@@ -203,7 +210,13 @@ export const world = {
   setTimeOfDay() {},
   scoreboard: { obj: undefined, getObjective() { return this.obj; }, addObjective() { this.obj = { setScore: (n, v) => { T.scores[n] = v; } }; return this.obj; } },
   structureManager: { place(id, dim, o) { T.placed.push(id); } },
-  tickingAreaManager: { hasTickingArea: () => false, createTickingArea: () => Promise.resolve() },
+  tickingAreaManager: {
+    areas: new Map(),
+    hasTickingArea(id) { return this.areas.has(id); },
+    hasCapacity() { return true; },
+    createTickingArea(id, o) { this.areas.set(id, o); T.tickingCreated.push(id); const r = { then(cb) { cb(); return r; }, catch() { return r; } }; return r; },
+    removeTickingArea(id) { this.areas.delete(id); },
+  },
 };
 
 const queue = [];
@@ -219,7 +232,7 @@ export const system = {
 };
 
 export const T = {
-  particles: [], droppedItems: [], scores: {}, blockChanges: 0, itemComps: {}, blockComps: {}, itemParams: {}, placed: [], permChanges: [], fades: 0,
+  particles: [], droppedItems: [], scores: {}, blockChanges: 0, itemComps: {}, blockComps: {}, itemParams: {}, placed: [], permChanges: [], fades: 0, tickingCreated: [], simDist: undefined,
   fire(signal, ev) { for (const h of [...signal.handlers]) h(ev); },
   startup() {
     T.fire(system.beforeEvents.startup, {
