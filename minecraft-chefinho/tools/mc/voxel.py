@@ -39,6 +39,15 @@ CUSTOM = {
     "chefinho:pista": {"minecraft:cardinal_direction": CARD},
     "chefinho:blocos_montar": {},
     "chefinho:tela": {},
+    # expansão "Missões Extras"
+    "chefinhox:nota_vermelha": {"chefinhox:aceso": [False, True]},
+    "chefinhox:nota_azul": {"chefinhox:aceso": [False, True]},
+    "chefinhox:nota_verde": {"chefinhox:aceso": [False, True]},
+    "chefinhox:nota_amarela": {"chefinhox:aceso": [False, True]},
+    "chefinhox:laser": {},
+    "chefinhox:trofeu": {"minecraft:cardinal_direction": CARD},
+    "chefinhox:prova": {"minecraft:cardinal_direction": CARD},
+    "chefinhox:tesouro": {"minecraft:cardinal_direction": CARD},
 }
 
 AIR = "minecraft:air"

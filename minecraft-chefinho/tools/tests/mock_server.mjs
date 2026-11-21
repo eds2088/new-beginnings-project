@@ -5,14 +5,16 @@ import path from "node:path";
 const BP = process.env.CHEFINHO_BP;
 const readJson = (p) => JSON.parse(fs.readFileSync(p, "utf-8"));
 const itemDefs = {};
-for (const f of fs.readdirSync(path.join(BP, "items"))) {
-  const d = readJson(path.join(BP, "items", f))["minecraft:item"];
-  itemDefs[d.description.identifier] = d.components;
-}
 const entDefs = {};
-for (const f of fs.readdirSync(path.join(BP, "entities"))) {
-  const d = readJson(path.join(BP, "entities", f))["minecraft:entity"];
-  entDefs[d.description.identifier] = d;
+for (const bp of BP.split(path.delimiter)) {
+  for (const f of fs.readdirSync(path.join(bp, "items"))) {
+    const d = readJson(path.join(bp, "items", f))["minecraft:item"];
+    itemDefs[d.description.identifier] = d.components;
+  }
+  for (const f of fs.readdirSync(path.join(bp, "entities"))) {
+    const d = readJson(path.join(bp, "entities", f))["minecraft:entity"];
+    entDefs[d.description.identifier] = d;
+  }
 }
 
 export const EquipmentSlot = { Head: "Head", Chest: "Chest", Legs: "Legs", Feet: "Feet", Mainhand: "Mainhand", Offhand: "Offhand" };
@@ -80,6 +82,9 @@ class Entity {
     this.container = inv ? new Container(inv.inventory_size) : undefined;
     this.proj = def?.components["minecraft:projectile"] ? { owner: undefined, shot: undefined, shoot(v) { this.shot = v; } } : undefined;
     this.rideable = def?.components["minecraft:rideable"];
+    const h = def?.components["minecraft:health"];
+    this.hp = h ? h.value : undefined;
+    this.hpMax = h ? h.max : undefined;
     all.add(this);
   }
   getComponent(n) {
@@ -87,6 +92,7 @@ class Entity {
     if (n === "minecraft:type_family") return { hasTypeFamily: (f) => this.family.includes(f) };
     if (n === "minecraft:projectile") return this.proj;
     if (n === "minecraft:rideable") return this.rideable ? { getRiders: () => this.riders, addRider: (p) => { this.riders.push(p); return true; } } : undefined;
+    if (n === "minecraft:health" && this.hp !== undefined) { const e = this; return { get currentValue() { return e.hp; }, get effectiveMax() { return e.hpMax; }, setCurrentValue(v) { e.hp = v; return true; } }; }
     return undefined;
   }
   teleport(loc, o) { this.location = { x: loc.x, y: loc.y, z: loc.z }; this.teleports++; if (o?.dimension) this.dimension = o.dimension; }
@@ -101,7 +107,15 @@ class Entity {
   applyKnockback(h, v) { this.knock.push({ x: h.x, z: h.z, y: v }); }
   applyImpulse() {}
   clearVelocity() {}
-  applyDamage() { return true; }
+  applyDamage(n) {
+    if (this.hp === undefined || !this.isValid) return true;
+    const ev = { hurtEntity: this, damage: n, cancel: false, damageSource: { cause: "entityAttack" } };
+    for (const h of world.beforeEvents.entityHurt.handlers) h(ev);
+    if (ev.cancel) return false;
+    this.hp -= ev.damage;
+    if (this.hp <= 0) { this.isValid = false; all.delete(this); T.fire(world.afterEvents.entityDie, { deadEntity: this, damageSource: { cause: "entityAttack" } }); }
+    return true;
+  }
   addEffect(n, d, o) { this.effects.set(n, { d, ...o }); }
   getEffect(n) { return this.effects.get(n); }
   removeEffect(n) { return this.effects.delete(n); }
@@ -120,7 +134,8 @@ class Player extends Entity {
     this.messages = [];
     this.raycast = undefined;
     this.onScreenDisplay = { setActionBar: (t) => { this.actionbar = t; }, setTitle: (t) => { this.title = t; } };
-    this.camera = { setFov() {}, clear() {}, setCamera() {} };
+    this.camera = { setFov() {}, clear() {}, setCamera() {}, fade: () => { T.fades++; } };
+    this.viewEntities = [];
   }
   getComponent(n) {
     if (n === "minecraft:inventory") return { container: this.inv };
@@ -136,6 +151,7 @@ class Player extends Entity {
   getViewDirection() { return { x: 0, y: 0, z: -1 }; }
   getHeadLocation() { return { x: this.location.x, y: this.location.y + 0.9, z: this.location.z }; }
   getBlockFromViewDirection() { return this.raycast; }
+  getEntitiesFromViewDirection() { return this.viewEntities.map((entity) => ({ entity, distance: 3 })); }
   setSpawnPoint() {}
 }
 
@@ -159,8 +175,10 @@ const dimension = {
     const k = key(loc);
     let b = blocks.get(k);
     if (!b) {
-      b = { typeId: Math.floor(loc.y) <= -61 ? "minecraft:grass_block" : "minecraft:air", location: { x: Math.floor(loc.x), y: Math.floor(loc.y), z: Math.floor(loc.z) },
-            get isAir() { return this.typeId === "minecraft:air"; }, setType(t) { this.typeId = t; T.blockChanges++; } };
+      b = { typeId: Math.floor(loc.y) <= -61 ? "minecraft:grass_block" : "minecraft:air", location: { x: Math.floor(loc.x), y: Math.floor(loc.y), z: Math.floor(loc.z) }, states: {},
+            get isAir() { return this.typeId === "minecraft:air"; }, setType(t) { this.typeId = t; this.states = {}; T.blockChanges++; },
+            get permutation() { const b2 = this; return { withState: (k, v) => ({ k, v, b: b2 }) }; },
+            setPermutation(p) { this.states[p.k] = p.v; T.permChanges.push([this.typeId, p.k, p.v]); } };
       blocks.set(k, b);
     }
     return b;
@@ -184,7 +202,7 @@ export const world = {
   getTimeOfDay: () => 1000,
   setTimeOfDay() {},
   scoreboard: { obj: undefined, getObjective() { return this.obj; }, addObjective() { this.obj = { setScore: (n, v) => { T.scores[n] = v; } }; return this.obj; } },
-  structureManager: { place() {} },
+  structureManager: { place(id, dim, o) { T.placed.push(id); } },
   tickingAreaManager: { hasTickingArea: () => false, createTickingArea: () => Promise.resolve() },
 };
 
@@ -201,14 +219,14 @@ export const system = {
 };
 
 export const T = {
-  particles: [], droppedItems: [], scores: {}, blockChanges: 0, itemComps: {}, blockComps: {}, itemParams: {},
+  particles: [], droppedItems: [], scores: {}, blockChanges: 0, itemComps: {}, blockComps: {}, itemParams: {}, placed: [], permChanges: [], fades: 0,
   fire(signal, ev) { for (const h of [...signal.handlers]) h(ev); },
   startup() {
     T.fire(system.beforeEvents.startup, {
       itemComponentRegistry: { registerCustomComponent: (n, c) => { T.itemComps[n] = c; } },
       blockComponentRegistry: { registerCustomComponent: (n, c) => { T.blockComps[n] = c; } },
     });
-    for (const [id, c] of Object.entries(itemDefs)) if (c["chefinho:usar"]) T.itemParams[id.split(":")[1]] = c["chefinho:usar"];
+    for (const [id, c] of Object.entries(itemDefs)) for (const k of Object.keys(c)) if (k.endsWith(":usar")) T.itemParams[id.split(":")[1]] = c[k];
   },
   flush() { while (queue.length) queue.shift()(); },
   tick(n = 1) {
