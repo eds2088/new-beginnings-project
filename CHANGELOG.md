@@ -2,12 +2,22 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Datas no fuso de Brasília.
 
+## [2.0.1] — 2026-11-24 — Marca definitiva BoraPDF
+
+### Alterado
+- Marca trocada de MolezaPDF (provisória) para **BoraPDF**, escolha do cliente: `src/config/brand.ts`, símbolo (documento com seta para frente), wordmark, slogan "Bora resolver seu PDF.", favicon, ícones PWA, imagem Open Graph, e-mails, `wrangler.jsonc` e documentação. Os domínios `borapdf.com.br` e `borapdf.com` continuam **não verificados** (ver `MARCA_E_DOMINIOS.md`).
+
+### Corrigido
+- O Worker de produção respondia 500 em todas as rotas (`stream is not defined`): o Rollup descartava namespaces do módulo `internal/node.mjs` do SDK da Anthropic. No bundle do servidor, esse módulo virou um stub (a chave da API é passada explicitamente, então a cadeia de credenciais automática não é usada).
+- Build SSR falhava ao resolver `https` (PptxGenJS): no servidor ele aponta para `node:https`.
+- `AnthropicProvider` volta a ser carregado sob demanda.
+
 ## [2.0.0] — 2026-11-17 — PDF Agora vira BoraPDF
 
 Reconstrução completa sobre o template Lovable TanStack Start (React 19, Vite 7, Tailwind 4, Cloudflare Workers), aproveitando e corrigindo o código do PDF Agora.
 
 ### Adicionado
-- **Marca provisória BoraPDF**: configuração central (`src/config/brand.ts`), símbolo, wordmark, paleta acessível, favicon, ícones PWA, imagem Open Graph (`scripts/brand-assets.mts`) e modo escuro.
+- **Identidade de marca** (então provisória; ver 2.0.1): configuração central (`src/config/brand.ts`), símbolo, wordmark, paleta acessível, favicon, ícones PWA, imagem Open Graph (`scripts/brand-assets.mts`) e modo escuro.
 - **Catálogo de 39 ferramentas** com página própria, conteúdo de SEO, FAQ e limitações honestas (ver `FERRAMENTAS_IMPLEMENTADAS.md`).
 - **Processamento local**: pdf-lib, pdf.js, qpdf (WebAssembly, AES-256, reparo e otimização), Tesseract (OCR por/eng/spa), docx, ExcelJS, PptxGenJS, mammoth e pdfmake, todos servidos pelo próprio site.
 - **Fluxo unificado** de ferramenta (enviar → configurar → processar → resultado → continuar): detecção do tipo real do arquivo, lote com ZIP, renomear saídas, Compartilhar (Web Share), "Continuar com…" sem novo upload.

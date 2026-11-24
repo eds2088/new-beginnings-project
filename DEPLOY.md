@@ -57,7 +57,7 @@ Ajuste `name` em `wrangler.jsonc` (ex.: `borapdf`) antes do primeiro deploy. Var
 
 ## Domínios e DNS (Cloudflare)
 
-1. **Verifique e registre** os domínios: `node scripts/check-domains.mjs molezapdf` e depois Registro.br (`.com.br`) e um registrador `.com`. Ver `MARCA_E_DOMINIOS.md`.
+1. **Verifique e registre** os domínios: `node scripts/check-domains.mjs borapdf` e depois Registro.br (`.com.br`) e um registrador `.com`. Ver `MARCA_E_DOMINIOS.md`.
 2. Adicione as duas zonas na Cloudflare (troque os nameservers no Registro.br e no registrador do `.com`).
 3. Em *Workers → seu Worker → Domains & Routes*, adicione **Custom Domains**: `borapdf.com.br`, `www.borapdf.com.br`, `borapdf.com` e `www.borapdf.com`.
 4. O próprio Worker devolve **301** de `.com` e `www` para `https://borapdf.com.br` (mesmo caminho e query). Teste:
