@@ -181,7 +181,7 @@ export function ToolPage({
               />
             }
           >
-            <ToolWorkspace def={def} />
+            <ToolWorkspace key={def.id} def={def} />
           </ClientOnly>
         )}
       </section>
