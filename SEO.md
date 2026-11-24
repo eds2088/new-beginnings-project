@@ -46,15 +46,16 @@ Valide com o [Teste de pesquisa aprimorada](https://search.google.com/test/rich-
 
 ## Desempenho (fator de ranqueamento)
 
-Lighthouse no build de produção, rodando no runtime da Cloudflare (workerd) local, em 17/11/2026:
+Lighthouse no build de produção, rodando no runtime da Cloudflare (workerd) local, em 24/11/2026:
 
 | Página | Perfil | Desempenho | Acessibilidade | Boas práticas | SEO | LCP | CLS | TBT |
 |---|---|---|---|---|---|---|---|---|
-| `/` | Mobile (4G lento simulado) | 91 | 100 | 100 | 100 | 3,0 s | 0,021 | 80 ms |
-| `/comprimir-pdf` | Mobile | 90 | 100 | 100 | 100 | 3,1 s | 0,065 | 20 ms |
-| `/` | Desktop | 100 | — | — | — | 0,7 s | 0,022 | 0 ms |
+| `/` | Mobile (4G lento simulado) | 90 | 100 | 100 | 100 | 3,1 s | 0,015 | 40 ms |
+| `/comprimir-pdf` | Mobile | 87 | 100 | 100 | 100 | 3,3 s | 0,005 | 80 ms |
+| `/organizar-pdf` | Mobile | 86 | 100 | 100 | 100 | 3,3 s | 0,005 | 120 ms |
+| `/` | Desktop | 100 | 100 | 100 | 100 | 0,7 s | 0,022 | 0 ms |
 
-Os detalhes e as limitações da medição estão em `TESTES_E_RESULTADOS.md`. O LCP mobile de laboratório (3,0 s) ainda **não** atinge a meta de 2,5 s. A meta de Core Web Vitals vale para dados de campo (p75), que só existirão após o lançamento.
+Os detalhes e as limitações da medição estão em `TESTES_E_RESULTADOS.md`. O LCP mobile de laboratório (3,1–3,3 s) ainda **não** atinge a meta de 2,5 s. A meta de Core Web Vitals vale para dados de campo (p75), que só existirão após o lançamento.
 
 ## Plano de palavras-chave (prioridade)
 

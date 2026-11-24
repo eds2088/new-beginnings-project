@@ -219,7 +219,9 @@ test.describe("Organizar PDF", () => {
         "página 4 de fotos.pdf",
       ]);
     await expect(page.getByTestId("org-bulk")).toHaveCount(0); // arrastar não seleciona
-    await runTool(page);
+    // no celular o usuário toca (um clique de mouse logo após toques via CDP pode ser descartado)
+    await page.getByTestId("run").tap();
+    await expect(page.getByTestId("result")).toBeVisible({ timeout: 110_000 });
     expect(await pdfTexts((await downloadResult(page)).bytes)).toEqual([
       "T 2",
       "T 1",

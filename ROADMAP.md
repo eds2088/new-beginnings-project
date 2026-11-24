@@ -42,5 +42,5 @@ Prioridade por **valor ao usuário ÷ custo operacional**, a partir do benchmark
 - Tipos do Supabase em `src/integrations/supabase/types.ts` estão genéricos (`any`). Regenerar com `supabase gen types` quando o projeto existir.
 - CSP completa em modo report-only. Endurecer após observar a produção.
 - Bundle inicial de ~160 KB (gzip). Ainda dá para reduzir carregando sob demanda o menu móvel (Radix Dialog) e o `sonner`.
-- LCP mobile de laboratório em ~3,0 s (meta 2,5 s). Investigar CSS crítico inline e a ordem de preload.
+- LCP mobile de laboratório em 3,1–3,3 s (meta 2,5 s). Investigar CSS crítico inline e a ordem de preload.
 - O build do qpdf em WASM não reconstrói a tabela xref. O reparo usa o parser do pdf-lib como fallback (`src/engine/repair.ts`), e casos extremos de corrupção continuam irrecuperáveis.

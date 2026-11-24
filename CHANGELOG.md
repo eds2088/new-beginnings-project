@@ -11,6 +11,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 - O Worker de produção respondia 500 em todas as rotas (`stream is not defined`): o Rollup descartava namespaces do módulo `internal/node.mjs` do SDK da Anthropic. No bundle do servidor, esse módulo virou um stub (a chave da API é passada explicitamente, então a cadeia de credenciais automática não é usada).
 - Build SSR falhava ao resolver `https` (PptxGenJS): no servidor ele aponta para `node:https`.
 - `AnthropicProvider` volta a ser carregado sob demanda.
+- "Continuar com…" levava também os arquivos da ferramenta anterior (a área de trabalho era reaproveitada entre rotas).
+- Teste de toque do Organizar no celular usa `tap()`.
+
+### Testes
+- Suíte E2E completa rodada contra o build de produção (Worker local) e Lighthouse refeito. Ver `TESTES_E_RESULTADOS.md`.
 
 ## [2.0.0] — 2026-11-17 — PDF Agora vira BoraPDF
 
