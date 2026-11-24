@@ -98,7 +98,8 @@ const FAMILY_ALIASES: Record<string, string> = {
   liberationmono: "Courier New",
 };
 
-const BOLD_RE = /bold|black|heavy|semibold|demibold|demi\b|extrabold|ultrabold|,bd\b|-bd\b|\bw[6-9]\b/i;
+const BOLD_RE =
+  /bold|black|heavy|semibold|demibold|demi\b|extrabold|ultrabold|,bd\b|-bd\b|\bw[6-9]\b/i;
 const ITALIC_RE = /italic|oblique|kursiv|,it\b|-it\b|-bi\b|-bdit\b|slanted/i;
 
 /** Negrito/itálico a partir do nome PostScript da fonte (ex.: "Arial-BoldItalicMT"). */
@@ -131,7 +132,11 @@ export function familyFromFontName(name: string): string {
   return fam.replace(/([a-z])([A-Z])/g, "$1 $2");
 }
 
-function readFontInfo(page: PDFPageProxy, key: string, genericFamily: string | undefined): FontInfo {
+function readFontInfo(
+  page: PDFPageProxy,
+  key: string,
+  genericFamily: string | undefined,
+): FontInfo {
   let real = "";
   let flagBold: boolean | undefined;
   let flagItalic: boolean | undefined;
@@ -173,25 +178,25 @@ function mul(m1: number[], m2: number[]): number[] {
 
 /** Caracteres que quebram XML (Word/Excel recusam o arquivo) e símbolos de fontes Symbol/Wingdings. */
 const PUA_MAP: Record<string, string> = {
-  "": "•",
-  "": "▪",
-  "": "➢",
-  "": "✓",
-  "": "❖",
-  "": "→",
-  "": "●",
-  "": "■",
-  "": "□",
-  "": "◆",
+  "\uf0b7": "•",
+  "\uf0a7": "▪",
+  "\uf0d8": "➢",
+  "\uf0fc": "✓",
+  "\uf076": "❖",
+  "\uf0e0": "→",
+  "\uf06c": "●",
+  "\uf06e": "■",
+  "\uf0a8": "□",
+  "\uf0b2": "◆",
 };
 export function cleanText(s: string): string {
   return (
     s
       // eslint-disable-next-line no-control-regex -- remove caracteres de controle inválidos em XML
-      .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/g, "")
+      .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, "")
       .replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, "")
-      .replace(/[-]/g, (c) => PUA_MAP[c] ?? c)
-      .replace(/ /g, " ")
+      .replace(/[\uf000-\uf0ff]/g, (c) => PUA_MAP[c] ?? c)
+      .replace(/\u00a0/g, " ")
       .normalize("NFC")
   );
 }

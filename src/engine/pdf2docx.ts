@@ -20,6 +20,7 @@ import {
   TextRun,
   type IStylesOptions,
 } from "docx";
+import { BRAND } from "@/config/brand";
 import { throwIfAborted } from "@/lib/errors";
 import { bodySize, buildLines, type LayoutItem, type LayoutPage, type Line } from "./pdf-layout";
 
@@ -207,14 +208,21 @@ interface Building {
 }
 
 /** Monta o modelo do documento a partir do layout das páginas. */
-export function buildDocModel(pages: LayoutPage[], opts: { signal?: AbortSignal } = {}): DocModel {
+export interface DocModelOptions {
+  signal?: AbortSignal;
+  /** quebra de página no Word entre as páginas do PDF (padrão: sim) */
+  pageBreaks?: boolean;
+}
+
+export function buildDocModel(pages: LayoutPage[], opts: DocModelOptions = {}): DocModel {
   const B = bodySize(pages);
   const pageLines = pages.map((p) => buildLines(p.items));
 
   // tamanhos de título: linhas com fonte ≥ 1,2× o corpo, agrupadas por tamanho
   const bigSizes = new Set<number>();
   for (const lines of pageLines)
-    for (const l of lines) if (l.size >= B * 1.2 && l.size - B >= 1.5) bigSizes.add(Math.round(l.size));
+    for (const l of lines)
+      if (l.size >= B * 1.2 && l.size - B >= 1.5) bigSizes.add(Math.round(l.size));
   const headingSizes = [...bigSizes].sort((a, b) => b - a);
   const headingKind = (size: number): ParaKind => {
     if (size < B * 1.2 || size - B < 1.5) return "p";
@@ -293,7 +301,12 @@ export function buildDocModel(pages: LayoutPage[], opts: { signal?: AbortSignal 
     };
     sections.push(sec);
     for (let i = g.first; i <= g.last; i++)
-      pageBounds[i] = { L: Math.max(L, sec.margins.left), R, sec, breakPage: i > g.first };
+      pageBounds[i] = {
+        L: Math.max(L, sec.margins.left),
+        R,
+        sec,
+        breakPage: i > g.first && opts.pageBreaks !== false,
+      };
   }
 
   pages.forEach((page, pi) => {
@@ -371,7 +384,8 @@ export function buildDocModel(pages: LayoutPage[], opts: { signal?: AbortSignal 
       const indentedMore =
         info.line.x0 > refX + info.line.size * 1.2 &&
         !(c.kind === "bullet" && Math.abs(info.line.x0 - c.firstX) < info.line.size);
-      const outdentedFromBullet = c.kind === "bullet" && info.line.x0 < c.firstX - info.line.size * 0.6;
+      const outdentedFromBullet =
+        c.kind === "bullet" && info.line.x0 < c.firstX - info.line.size * 0.6;
       const prevShort = prev.line.x1 < R - Math.max(width * 0.25, info.line.size * 4);
       const alignFlip = prev.centered !== info.centered;
       const isHeading = c.kind !== "p" && c.kind !== "bullet";
@@ -395,7 +409,8 @@ export function buildDocModel(pages: LayoutPage[], opts: { signal?: AbortSignal 
         c.infos.push(info);
         if (c.bodyX === null) c.bodyX = info.line.x0;
         else c.bodyX = Math.min(c.bodyX, info.line.x0);
-        if (softBreak && info.runs.length) info.runs[0] = { ...info.runs[0], lineBreakBefore: true };
+        if (softBreak && info.runs.length)
+          info.runs[0] = { ...info.runs[0], lineBreakBefore: true };
       }
       prev = info;
     }
@@ -406,7 +421,7 @@ export function buildDocModel(pages: LayoutPage[], opts: { signal?: AbortSignal 
         if (idx > 0 && info.runs.length && runs.length) {
           const last = runs[runs.length - 1];
           if (!info.runs[0].lineBreakBefore) {
-            if (/­$/.test(last.text)) last.text = last.text.slice(0, -1);
+            if (/\u00ad$/.test(last.text)) last.text = last.text.slice(0, -1);
             else if (!/[-‐]$/.test(last.text) || !/^\p{Ll}/u.test(info.runs[0].text))
               last.text += " ";
           }
@@ -587,7 +602,7 @@ export function docModelToDocument(
     },
   };
   return new Document({
-    creator: opts.creator ?? "BoraPDF",
+    creator: opts.creator ?? BRAND.name,
     title: opts.title,
     styles,
     sections: model.sections.map((s, i) => {
@@ -625,7 +640,7 @@ export interface DocxResult {
 /** Converte o layout extraído em um arquivo .docx. */
 export async function layoutToDocx(
   pages: LayoutPage[],
-  opts: { title?: string; creator?: string; signal?: AbortSignal } = {},
+  opts: DocModelOptions & { title?: string; creator?: string } = {},
 ): Promise<DocxResult> {
   const model = buildDocModel(pages, opts);
   throwIfAborted(opts.signal);

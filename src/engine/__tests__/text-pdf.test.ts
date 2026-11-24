@@ -222,6 +222,35 @@ describe("textToPdf", () => {
     expect(pages.at(-1)!.at(-1)!.str).toBe("Linha 10000");
   });
 
+  it("recuos e sequências enormes de espaços não travam (tempo linear)", async () => {
+    const t0 = Date.now();
+    const r = await textToPdf(
+      " ".repeat(200_000) + "recuado\n" + "a" + " ".repeat(200_000) + "b\n" + "fim" + " ".repeat(300_000),
+    );
+    expect(Date.now() - t0).toBeLessThan(10_000);
+    const words = (await pdfLines(r.bytes)).flat().map((l) => l.str.trim());
+    expect(words).toContain("recuado");
+    expect(words).toContain("fim");
+    // o recuo é limitado a metade da largura útil
+    const recuado = (await pdfLines(r.bytes))[0].find((l) => l.str.includes("recuado"))!;
+    expect(recuado.x).toBeLessThan(595.28 / 2 + 10);
+  }, 30_000);
+
+  it("uma linha gigante sem quebras aceita cancelamento no meio", async () => {
+    const ac = new AbortController();
+    const huge = "palavra ".repeat(400_000); // ≈ 3,2 milhões de caracteres numa linha só
+    let calls = 0;
+    const p = textToPdf(huge, { signal: ac.signal });
+    // cancela assim que o laço ceder a vez pela primeira vez
+    const timer = setInterval(() => {
+      calls++;
+      ac.abort();
+    }, 0);
+    await expect(p).rejects.toThrow(/cancelad/);
+    clearInterval(timer);
+    expect(calls).toBeGreaterThan(0);
+  }, 60_000);
+
   it("erros: vazio, margens impossíveis, cancelado", async () => {
     await expect(textToPdf("  \n\t\n ")).rejects.toThrow(/vazio/);
     await expect(textToPdf("oi", { margins: 300 })).rejects.toThrow(/margens/);

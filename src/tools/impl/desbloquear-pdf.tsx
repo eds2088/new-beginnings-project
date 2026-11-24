@@ -6,6 +6,10 @@ import { blobFrom, outputName, readBytes } from "@/lib/files";
 import { runEach } from "@/lib/batch";
 import { OptionGroup } from "@/components/tool/opts";
 import { PasswordField } from "@/components/tool/PasswordField";
+import { ensureQpdfWasmPath } from "@/lib/qpdf-browser";
+
+// o build do qpdf-wasm busca o binário relativo à página; corrige o caminho no navegador
+ensureQpdfWasmPath();
 
 interface Options {
   password: string;

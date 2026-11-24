@@ -146,7 +146,11 @@ describe("recompressImages: troca de streams e regras de exclusão", () => {
     const ctx = doc.context;
     const flateRgb = noise(600 * 400 * 3, 1);
     const refs = {
-      rgb: placeImage(doc, page, ctx.flateStream(flateRgb, imageDict(600, 400, { Interpolate: true }))),
+      rgb: placeImage(
+        doc,
+        page,
+        ctx.flateStream(flateRgb, imageDict(600, 400, { Interpolate: true })),
+      ),
       jpeg: placeImage(
         doc,
         page,
@@ -159,7 +163,10 @@ describe("recompressImages: troca de streams e regras de exclusão", () => {
           noise(300 * 300 * 3, 3),
           imageDict(300, 300, {
             SMask: ctx.register(
-              ctx.flateStream(noise(300 * 300, 4), imageDict(300, 300, { ColorSpace: "DeviceGray" })),
+              ctx.flateStream(
+                noise(300 * 300, 4),
+                imageDict(300, 300, { ColorSpace: "DeviceGray" }),
+              ),
             ),
           }),
         ),
@@ -434,7 +441,14 @@ describe("compressPdf", () => {
     doc.addPage([842, 595]).drawText("B", { font, x: 50, y: 50, size: 300 });
     // páginas "pesadas" para o raster ficar menor que o original
     const p = doc.getPages()[0];
-    placeImage(doc, p, doc.context.flateStream(noise(500 * 500, 3), imageDict(500, 500, { ColorSpace: "DeviceGray" })));
+    placeImage(
+      doc,
+      p,
+      doc.context.flateStream(
+        noise(500 * 500, 3),
+        imageDict(500, 500, { ColorSpace: "DeviceGray" }),
+      ),
+    );
     const original = await doc.save();
     const r = await compressPdf(original, { level: "extremo", rasterizer: testRasterizer });
     expect(r.step).toBe("extremo");
@@ -455,9 +469,9 @@ describe("compressPdf", () => {
 
   it("rejeita PDF protegido, inválido e vazio com mensagens amigáveis", async () => {
     const enc = await encryptPdf(await makePdf(1), { userPassword: "x" });
-    await expect(compressPdf(enc, { name: "relatório-ção.pdf", codec: new TestCodec() })).rejects.toThrow(
-      /relatório-ção\.pdf.*protegido por senha/,
-    );
+    await expect(
+      compressPdf(enc, { name: "relatório-ção.pdf", codec: new TestCodec() }),
+    ).rejects.toThrow(/relatório-ção\.pdf.*protegido por senha/);
     await expect(compressPdf(new TextEncoder().encode("olá"), { name: "x.pdf" })).rejects.toThrow(
       /não é um PDF/,
     );

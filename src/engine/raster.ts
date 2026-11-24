@@ -276,7 +276,10 @@ export function readImageHeader(b: Uint8Array): ImageHeader | null {
         continue;
       }
       const len = (b[off + 2] << 8) | b[off + 3];
-      if (marker === 0xe0 && String.fromCharCode(b[off + 4], b[off + 5], b[off + 6], b[off + 7]) === "JFIF") {
+      if (
+        marker === 0xe0 &&
+        String.fromCharCode(b[off + 4], b[off + 5], b[off + 6], b[off + 7]) === "JFIF"
+      ) {
         const units = b[off + 11];
         const x = (b[off + 12] << 8) | b[off + 13];
         if (units === 1) dpi = x;

@@ -12,6 +12,8 @@ export interface Word {
   text: string;
   /** página (1-based) no documento de origem */
   page: number;
+  /** cola no token anterior, sem espaço (pontuação: "contrato" + ".") */
+  glue?: boolean;
 }
 
 export interface CompareOptions {
@@ -234,11 +236,23 @@ export function diffInts(
       } else {
         stack.push({
           t: "emit",
-          part: { op: "insert", aStart: oa + aHi, aEnd: oa + aHi, bStart: ob + bLo, bEnd: ob + bHi },
+          part: {
+            op: "insert",
+            aStart: oa + aHi,
+            aEnd: oa + aHi,
+            bStart: ob + bLo,
+            bEnd: ob + bHi,
+          },
         });
         stack.push({
           t: "emit",
-          part: { op: "delete", aStart: oa + aLo, aEnd: oa + aHi, bStart: ob + bLo, bEnd: ob + bLo },
+          part: {
+            op: "delete",
+            aStart: oa + aLo,
+            aEnd: oa + aHi,
+            bStart: ob + bLo,
+            bEnd: ob + bLo,
+          },
         });
       }
     }
@@ -251,6 +265,24 @@ export function diffInts(
 
 const PAGE_NUMBER_LINE =
   /^[-–—]?\s*(?:p[áa]g(?:ina)?\.?\s*)?\d{1,4}(?:\s*(?:de|\/|of)\s*\d{1,4})?\s*[-–—]?$/i;
+
+/**
+ * Token: palavra (letras/números, com hífen, apóstrofo, ponto, vírgula ou barra internos:
+ * "guarda-chuva", "d'água", "1.500,00", "10/11/2026") ou um bloco de pontuação.
+ * Assim "assinatura." → "assinatura do contrato." vira só a inserção de "do contrato".
+ */
+const TOKEN = /[\p{L}\p{N}\p{M}]+(?:[-'’.,/][\p{L}\p{N}\p{M}]+)*|[^\s\p{L}\p{N}\p{M}]+/gu;
+
+/** Conta só tokens com letra ou número (pontuação não é "palavra"). */
+function isWord(w: Word): boolean {
+  return /[\p{L}\p{N}]/u.test(w.text);
+}
+
+function countWords(words: Word[], start = 0, end = words.length): number {
+  let n = 0;
+  for (let i = start; i < end; i++) if (isWord(words[i])) n++;
+  return n;
+}
 
 interface Tokens {
   words: Word[];
@@ -275,10 +307,13 @@ export function tokenizePages(pages: string[], opts: CompareOptions = {}): Token
       if (!line) continue;
       if (opts.ignorePageNumbers && PAGE_NUMBER_LINE.test(line)) continue;
       const start = words.length;
-      for (const w of line.split(/\s+/)) {
-        if (!w) continue;
-        words.push({ text: w, page: i + 1 });
-        keys.push(wordKey(w, Boolean(opts.ignoreCase)));
+      for (const chunk of line.split(/\s+/)) {
+        if (!chunk) continue;
+        const parts = chunk.match(TOKEN) ?? [chunk];
+        parts.forEach((w, j) => {
+          words.push(j > 0 ? { text: w, page: i + 1, glue: true } : { text: w, page: i + 1 });
+          keys.push(wordKey(w, Boolean(opts.ignoreCase)));
+        });
       }
       if (words.length > start)
         lines.push({ start, end: words.length, key: keys.slice(start).join(" ") });
@@ -291,7 +326,7 @@ export function tokenizePages(pages: string[], opts: CompareOptions = {}): Token
 
 function charLen(words: Word[], start: number, end: number): number {
   let n = 0;
-  for (let i = start; i < end; i++) n += words[i].text.length + 1;
+  for (let i = start; i < end; i++) n += words[i].text.length + (words[i].glue ? 0 : 1);
   return n;
 }
 
@@ -379,7 +414,7 @@ export function compareDocuments(
       last.bStart = Math.min(last.bStart, p.bStart);
     } else segs.push({ kind, aStart: p.aStart, aEnd: p.aEnd, bStart: p.bStart, bEnd: p.bEnd });
   }
-  const cleaned = cleanupSemantic(segs, A.words, B.words);
+  const cleaned = splitAtPages(cleanupSemantic(segs, A.words, B.words), B.words);
 
   // 4) numeração, páginas e estatísticas
   let id = 0;
@@ -392,8 +427,8 @@ export function compareDocuments(
     s.id = ++id;
     s.pageA = pageAt(A.words, s.aStart, s.aEnd, pagesA.length);
     s.pageB = pageAt(B.words, s.bStart, s.bEnd, pagesB.length);
-    added += s.bEnd - s.bStart;
-    removed += s.aEnd - s.aStart;
+    added += countWords(B.words, s.bStart, s.bEnd);
+    removed += countWords(A.words, s.aStart, s.aEnd);
     for (let k = s.aStart; k < s.aEnd; k++) pagesChangedA.add(A.words[k].page);
     for (let k = s.bStart; k < s.bEnd; k++) pagesChangedB.add(B.words[k].page);
     if (s.aEnd === s.aStart) pagesChangedA.add(s.pageA);
@@ -407,8 +442,8 @@ export function compareDocuments(
       added,
       removed,
       changes: id,
-      wordsA: A.words.length,
-      wordsB: B.words.length,
+      wordsA: countWords(A.words),
+      wordsB: countWords(B.words),
       pagesA: pagesA.length,
       pagesB: pagesB.length,
       changedPagesA: [...pagesChangedA].sort((x, y) => x - y),
@@ -417,6 +452,36 @@ export function compareDocuments(
       timedOut: st.timedOut,
     },
   };
+}
+
+/**
+ * Divide mudanças que atravessam páginas da nova versão, para que cada mudança pertença a
+ * uma única página (navegação e contagem por página ficam coerentes). O texto removido fica
+ * com o primeiro pedaço.
+ */
+function splitAtPages(segs: Segment[], b: Word[]): Segment[] {
+  const out: Segment[] = [];
+  for (const s of segs) {
+    if (s.kind !== "change" || s.bEnd - s.bStart < 2 || b[s.bStart].page === b[s.bEnd - 1].page) {
+      out.push(s);
+      continue;
+    }
+    let start = s.bStart;
+    let first = true;
+    for (let k = s.bStart + 1; k <= s.bEnd; k++) {
+      if (k < s.bEnd && b[k].page === b[start].page) continue;
+      out.push({
+        kind: "change",
+        aStart: first ? s.aStart : s.aEnd,
+        aEnd: s.aEnd,
+        bStart: start,
+        bEnd: k,
+      });
+      first = false;
+      start = k;
+    }
+  }
+  return out;
 }
 
 /** Página de um trecho; para trechos vazios (inserção/remoção pura), a página do ponto de corte. */
@@ -442,7 +507,8 @@ export function cleanupSemantic(segs: Segment[], a: Word[], b: Word[]): Segment[
       const eLen = charLen(b, e.bStart, e.bEnd);
       const c1Len = Math.max(charLen(a, c1.aStart, c1.aEnd), charLen(b, c1.bStart, c1.bEnd));
       const c2Len = Math.max(charLen(a, c2.aStart, c2.aEnd), charLen(b, c2.bStart, c2.bEnd));
-      if (eLen > c1Len || eLen > c2Len) break;
+      // só junta quando a igualdade é bem menor que as mudanças ao redor ("o", "de")
+      if (eLen * 2 > c1Len || eLen * 2 > c2Len) break;
       out.splice(out.length - 3, 3, {
         kind: "change",
         aStart: c1.aStart,
@@ -457,11 +523,13 @@ export function cleanupSemantic(segs: Segment[], a: Word[], b: Word[]): Segment[
 
 // ───────────── modelo de visualização ─────────────
 
+/** `glue`: o trecho começa colado no anterior (pontuação), sem espaço antes. */
 export type ViewItem =
-  | { type: "context"; text: string }
-  | { type: "gap"; words: number; text: string }
+  | { type: "context"; text: string; glue: boolean }
+  | { type: "gap"; words: number; text: string; glue: boolean }
   | {
       type: "change";
+      glue: boolean;
       id: number;
       pageA: number;
       pageB: number;
@@ -471,11 +539,13 @@ export type ViewItem =
       addedWords: number;
     };
 
-function join(words: Word[], start: number, end: number): string {
+/** Junta tokens respeitando a pontuação colada. */
+export function joinWords(words: Word[], start: number, end: number): string {
   let s = "";
-  for (let i = start; i < end; i++) s += (i > start ? " " : "") + words[i].text;
+  for (let i = start; i < end; i++) s += (i > start && !words[i].glue ? " " : "") + words[i].text;
   return s;
 }
+const join = joinWords;
 
 /**
  * Lista para exibir o diff: cada mudança com `context` palavras inalteradas antes e
@@ -493,10 +563,11 @@ export function buildView(cmp: Comparison, context = 12): ViewItem[] {
         id: s.id!,
         pageA: s.pageA!,
         pageB: s.pageB!,
+        glue: Boolean(s.bEnd > s.bStart ? b[s.bStart].glue : cmp.a[s.aStart]?.glue),
         removed: join(cmp.a, s.aStart, s.aEnd),
         added: join(b, s.bStart, s.bEnd),
-        removedWords: s.aEnd - s.aStart,
-        addedWords: s.bEnd - s.bStart,
+        removedWords: countWords(cmp.a, s.aStart, s.aEnd),
+        addedWords: countWords(b, s.bStart, s.bEnd),
       });
       return;
     }
@@ -505,10 +576,17 @@ export function buildView(cmp: Comparison, context = 12): ViewItem[] {
     const first = idx === 0;
     const last = idx === segs.length - 1;
     const pushGap = (start: number, end: number) => {
-      if (end > start) items.push({ type: "gap", words: end - start, text: join(b, start, end) });
+      if (end > start)
+        items.push({
+          type: "gap",
+          words: countWords(b, start, end),
+          text: join(b, start, end),
+          glue: Boolean(b[start].glue),
+        });
     };
     const pushCtx = (start: number, end: number) => {
-      if (end > start) items.push({ type: "context", text: join(b, start, end) });
+      if (end > start)
+        items.push({ type: "context", text: join(b, start, end), glue: Boolean(b[start].glue) });
     };
     if (first) {
       if (n > context) pushGap(s.bStart, s.bEnd - context);

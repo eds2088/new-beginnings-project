@@ -93,7 +93,7 @@ export function createBrowserRasterizer(): PageRasterizer {
           await yieldToBrowser();
         }
       } finally {
-        await doc.destroy();
+        await doc.loadingTask.destroy();
       }
     },
   };

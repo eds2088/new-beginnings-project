@@ -229,7 +229,13 @@ function decodeStream(stream: PDFStream): { bytes: Uint8Array; jpeg: boolean } {
 
 type ColorSpace =
   | { kind: "gray" | "rgb" | "cmyk"; n: 1 | 3 | 4 }
-  | { kind: "indexed"; n: 1; base: { kind: "gray" | "rgb" | "cmyk"; n: 1 | 3 | 4 }; hival: number; lookup: Uint8Array };
+  | {
+      kind: "indexed";
+      n: 1;
+      base: { kind: "gray" | "rgb" | "cmyk"; n: 1 | 3 | 4 };
+      hival: number;
+      lookup: Uint8Array;
+    };
 
 const DEVICE: Record<string, ColorSpace> = {
   DeviceGray: { kind: "gray", n: 1 },
@@ -416,8 +422,7 @@ function decodePixels(
 
   // componentes normalizados para 0..255 (aplicando Decode)
   let norm: Uint8Array;
-  const defaultDecode =
-    !decode || decode.every((v, i) => (i % 2 === 0 ? v === 0 : v === 1));
+  const defaultDecode = !decode || decode.every((v, i) => (i % 2 === 0 ? v === 0 : v === 1));
   if (bpc === 8 && defaultDecode && samples instanceof Uint8Array) norm = samples;
   else {
     norm = new Uint8Array(samples.length);
@@ -526,7 +531,14 @@ function collectImages(
     if (subtype === "Image") out.push({ stream: obj, page, resources });
     else if (subtype === "Form") {
       const inner = obj.dict.lookup(PDFName.of("Resources"));
-      collectImages(doc, inner instanceof PDFDict ? inner : undefined, page, seenRefs, out, depth + 1);
+      collectImages(
+        doc,
+        inner instanceof PDFDict ? inner : undefined,
+        page,
+        seenRefs,
+        out,
+        depth + 1,
+      );
     }
   }
 }
@@ -647,7 +659,12 @@ export async function extractImages(
 }
 
 /** Nome de saída: "<base>-imagem-07.jpg" (mínimo 2 dígitos). */
-export function extractedImageName(base: string, index: number, total: number, ext: string): string {
+export function extractedImageName(
+  base: string,
+  index: number,
+  total: number,
+  ext: string,
+): string {
   const digits = Math.max(2, String(total).length);
   return `${base}-imagem-${String(index).padStart(digits, "0")}.${ext}`;
 }

@@ -46,7 +46,7 @@ describe("nomes de fonte", () => {
 
   it("limpa caracteres inválidos em XML e mapeia marcadores da fonte Symbol", () => {
     expect(cleanText("a\u0001b\u000bc")).toBe("abc");
-    expect(cleanText(" item")).toBe("• item");
+    expect(cleanText("\uf0b7 item")).toBe("• item");
     expect(cleanText("coração")).toBe("coraçã" + "o"); // NFC
   });
 });
@@ -86,7 +86,7 @@ describe("layoutToDocx", () => {
       "Primeiro item da lista: ação, coração e informação",
       "Segundo item da lista",
     ]);
-    expect(files["word/numbering.xml"]).toContain("•");
+    expect(files["word/numbering.xml"]).toContain('<w:numFmt w:val="bullet"/>');
 
     // página 2 começa com quebra de página
     const breaks = paras.filter((p) => p.xml.includes("<w:pageBreakBefore/>"));
@@ -120,23 +120,29 @@ describe("layoutToDocx", () => {
     p.drawText("Contratante: Maria José de Araújo", { x: 72, y: 740, size: 11, font: reg });
     p.drawText("Rua das Acácias, 123", { x: 72, y: 725.7, size: 11, font: reg });
     p.drawText("São Paulo - SP", { x: 72, y: 711.4, size: 11, font: reg });
-    p.drawText(
-      "As partes acima identificadas têm entre si justo e acertado o presente contrato.",
-      { x: 72, y: 680, size: 11, font: reg },
-    );
+    p.drawText("As partes acima identificadas têm entre si justo e acertado o presente contrato.", {
+      x: 72,
+      y: 680,
+      size: 11,
+      font: reg,
+    });
     const { paras } = await convert(await doc.save());
     const title = paras.find((x) => x.text === t)!;
     expect(title.xml).toContain('<w:jc w:val="center"/>');
     const runs = docxRuns(title.xml);
     expect(runs.every((r) => r.bold)).toBe(true);
     const addr = paras.find((x) => x.text.startsWith("Contratante"))!;
-    expect(addr.text).toBe("Contratante: Maria José de Araújo\nRua das Acácias, 123\nSão Paulo - SP");
+    expect(addr.text).toBe(
+      "Contratante: Maria José de Araújo\nRua das Acácias, 123\nSão Paulo - SP",
+    );
   });
 
   it("trata página em paisagem e PDF com 200 páginas", async () => {
     const land = await makePdf(1, { size: [842, 595], label: "Paisagem" });
     const r1 = await convert(land);
-    expect(r1.files["word/document.xml"]).toMatch(/<w:pgSz w:w="16840" w:h="11900" w:orient="landscape"/);
+    expect(r1.files["word/document.xml"]).toMatch(
+      /<w:pgSz w:w="16840" w:h="11900" w:orient="landscape"/,
+    );
     expect(r1.paras.some((p) => p.text === "Paisagem 1")).toBe(true);
 
     const big = await makePdf(200, { label: "Página" });
@@ -147,6 +153,15 @@ describe("layoutToDocx", () => {
     expect(texts).toHaveLength(200);
     expect(texts[199]).toBe("Página 200");
     expect(r.paras.filter((p) => p.xml.includes("<w:pageBreakBefore/>"))).toHaveLength(199);
+  });
+
+  it("pode juntar as páginas sem quebra de página", async () => {
+    const pages = await layoutOf(await makeDocLikePdf());
+    const r = await layoutToDocx(pages, { pageBreaks: false });
+    const paras = docxParagraphs(unzip(r.bytes)["word/document.xml"]);
+    expect(paras.some((p) => p.xml.includes("<w:pageBreakBefore/>"))).toBe(false);
+    expect(paras.find((p) => p.text === "2. Conclusão")?.style).toBe("Heading2");
+    expect(paras.some((p) => p.text === PARA3)).toBe(true);
   });
 
   it("detecta PDF digitalizado (sem texto)", async () => {

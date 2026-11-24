@@ -18,9 +18,9 @@ export function cleanPageText(s: string): string {
     s
       .normalize("NFC")
       .replace(/\r\n?/g, "\n")
-      .replace(/[   ]/g, " ")
+      .replace(/[\u00a0\u2007\u202f]/g, " ")
       // hífen condicional, espaços de largura zero e BOM
-      .replace(/[­​-‍⁠﻿]/g, "")
+      .replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g, "")
       // eslint-disable-next-line no-control-regex -- remove controles, exceto \t e \n
       .replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "")
       .replace(/[ ]+$/gm, "")
@@ -30,7 +30,8 @@ export function cleanPageText(s: string): string {
 }
 
 /** Início de item de lista: "•", "-", "1.", "2)", "a)", "IV." … */
-const LIST_START = /^(?:[•·▪◦‣●○■□➢►✓✔*–—-]\s|\(?\d{1,3}[.)]\s|\(?[a-zA-Z][.)]\s|[IVXLC]{1,6}[.)-]\s)/;
+const LIST_START =
+  /^(?:[•·▪◦‣●○■□➢►✓✔*–—-]\s|\(?\d{1,3}[.)]\s|\(?[a-zA-Z][.)]\s|[IVXLC]{1,6}[.)-]\s)/;
 
 function typicalWidth(lines: string[]): number {
   const lens = lines
@@ -90,7 +91,8 @@ export function buildText(pages: string[], opts: BuildTextOptions): string {
   pages.forEach((raw, i) => {
     let t = cleanPageText(raw);
     if (opts.layout === "paragrafos") t = joinParagraphs(t);
-    if (opts.markPages) blocks.push(t ? `--- Página ${i + 1} ---\n\n${t}` : `--- Página ${i + 1} ---`);
+    if (opts.markPages)
+      blocks.push(t ? `--- Página ${i + 1} ---\n\n${t}` : `--- Página ${i + 1} ---`);
     else if (t) blocks.push(t);
   });
   return blocks.join("\n\n").concat(blocks.length ? "\n" : "");

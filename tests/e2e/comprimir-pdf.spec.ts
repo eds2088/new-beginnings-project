@@ -40,30 +40,32 @@ function chunk(type: string, data: Buffer): Buffer {
   return Buffer.concat([len, body, crc]);
 }
 
-/** Degradê com ruído (simula uma foto/digitalização), sem canal alfa. */
-function noisyGradientPng(w: number, h: number, seed = 7): Buffer {
+/** Degradê com ruído (simula uma foto/digitalização); com `alpha`, grava RGBA. */
+function noisyGradientPng(w: number, h: number, seed = 7, alpha = false): Buffer {
   let s = seed;
   const rnd = () => {
     s = (s * 1103515245 + 12345) & 0x7fffffff;
     return s / 0x7fffffff;
   };
-  const row = 1 + w * 3;
+  const ch = alpha ? 4 : 3;
+  const row = 1 + w * ch;
   const raw = Buffer.alloc(row * h);
   for (let y = 0; y < h; y++) {
     raw[y * row] = 0;
     for (let x = 0; x < w; x++) {
-      const o = y * row + 1 + x * 3;
+      const o = y * row + 1 + x * ch;
       const n = () => Math.floor((rnd() - 0.5) * 24);
       raw[o] = Math.max(0, Math.min(255, Math.round((x / w) * 200) + 30 + n()));
       raw[o + 1] = Math.max(0, Math.min(255, Math.round((y / h) * 180) + 40 + n()));
       raw[o + 2] = Math.max(0, Math.min(255, 140 + n()));
+      if (alpha) raw[o + 3] = x < 40 ? 0 : 255;
     }
   }
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(w, 0);
   ihdr.writeUInt32BE(h, 4);
   ihdr[8] = 8; // bits
-  ihdr[9] = 2; // RGB
+  ihdr[9] = alpha ? 6 : 2; // RGBA / RGB
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk("IHDR", ihdr),
@@ -89,6 +91,17 @@ async function photoPdf(): Promise<Buffer> {
   return photoCache;
 }
 
+/** PDF de 1 página com uma imagem grande com canal alfa (fica com /SMask). */
+async function alphaPdf(): Promise<Buffer> {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const img = await doc.embedPng(noisyGradientPng(1400, 1000, 11, true));
+  const p = doc.addPage([595, 842]);
+  p.drawText("Imagem com transparencia", { x: 72, y: 760, size: 24, font });
+  p.drawImage(img, { x: 48, y: 300, width: 500, height: 357 });
+  return Buffer.from(await doc.save());
+}
+
 /** Filtros das imagens do PDF (ex.: ["DCTDecode"]). */
 async function imageFilters(bytes: Buffer): Promise<string[]> {
   const doc = await PDFDocument.load(bytes);
@@ -100,6 +113,9 @@ async function imageFilters(bytes: Buffer): Promise<string[]> {
   }
   return out;
 }
+
+/** Sem locale UTF-8 o Chromium troca nomes de download com acento por "download". */
+const UTF8_LOCALE = /utf-?8/i.test(process.env.LC_ALL || process.env.LANG || "");
 
 const radio = (page: Page, name: RegExp) => page.getByRole("radio", { name }).check();
 
@@ -115,7 +131,8 @@ test.describe("Comprimir PDF", () => {
     await expect(page.getByRole("radio", { name: /^Recomendado/ })).toBeChecked();
     await runTool(page);
     const { name, bytes } = await downloadResult(page);
-    expect(name).toBe("relatório de obra-comprimido.pdf");
+    await expect(page.getByTitle("relatório de obra-comprimido.pdf")).toBeVisible();
+    if (UTF8_LOCALE) expect(name).toBe("relatório de obra-comprimido.pdf");
     expect(bytes.length).toBeLessThan(original.length * 0.7);
     const info = await pdfInfo(bytes);
     expect(info.pages).toBe(2);
@@ -127,14 +144,17 @@ test.describe("Comprimir PDF", () => {
     await expect(page.getByRole("heading", { name: /PDF comprimido: \d+% menor/ })).toBeVisible();
   });
 
-  test("PDF só com texto: devolve o arquivo original com aviso de já otimizado", async ({ page }) => {
+  test("PDF só com texto: devolve o arquivo original com aviso de já otimizado", async ({
+    page,
+  }) => {
     const original = await makePdf(3, "Texto");
     await openTool(page, "comprimir-pdf");
     await upload(page, [pdfPayload("declaração.pdf", original)]);
     await runTool(page);
     await expect(page.getByText(/já estava otimizado/).first()).toBeVisible();
     const { name, bytes } = await downloadResult(page);
-    expect(name).toBe("declaração.pdf");
+    await expect(page.getByTitle("declaração.pdf")).toBeVisible();
+    if (UTF8_LOCALE) expect(name).toBe("declaração.pdf");
     expect(bytes.equals(original)).toBe(true);
     await expect(page.getByTestId("result-stats")).toContainText("Redução0%");
   });
@@ -160,14 +180,24 @@ test.describe("Comprimir PDF", () => {
   test("meta impossível sem rasterizar: resultado honesto com o menor tamanho alcançado", async ({
     page,
   }) => {
-    // PDF de texto com muitas páginas: não há imagens para reduzir
-    const original = await makePdf(400, "Pagina");
+    // imagem com transparência (SMask) não é recomprimida: sem rasterizar, não há como chegar a 1 MB
+    const original = await alphaPdf();
+    expect(original.length).toBeGreaterThan(1_500_000);
     await openTool(page, "comprimir-pdf");
     await upload(page, [pdfPayload("apostila.pdf", original)]);
     await radio(page, /^Ficar abaixo de um tamanho/);
     await radio(page, /^1 MB/);
-    // o arquivo já está abaixo de 1 MB? então a meta é trivial: garante que não esteja
-    test.skip(original.length <= 1_000_000, "fixture ficou abaixo de 1 MB");
+    await runTool(page);
+    await expect(
+      page.getByRole("heading", { name: /Não deu para ficar abaixo de 1 MB/ }),
+    ).toBeVisible();
+    await expect(page.getByText(/menor tamanho alcançado foi/).first()).toBeVisible();
+    await expect(page.getByTestId("result-stats")).toContainText(
+      "Meta: abaixo de 1 MBnão alcançada",
+    );
+    const { bytes } = await downloadResult(page);
+    expect((await pdfInfo(bytes)).pages).toBe(1);
+    expect((await pdfTexts(bytes))[0]).toBe("Imagem com transparencia");
   });
 
   test("Extremo: avisa antes e transforma as páginas em imagem (sem texto selecionável)", async ({
@@ -177,7 +207,9 @@ test.describe("Comprimir PDF", () => {
     await openTool(page, "comprimir-pdf");
     await upload(page, [pdfPayload("scan.pdf", original)]);
     await radio(page, /^Extremo/);
-    await expect(page.getByTestId("extremo-warning")).toContainText("texto deixa de ser selecionável");
+    await expect(page.getByTestId("extremo-warning")).toContainText(
+      "texto deixa de ser selecionável",
+    );
     await runTool(page);
     await expect(page.getByText(/texto deixou de ser selecionável/).first()).toBeVisible();
     const { bytes } = await downloadResult(page);
@@ -191,10 +223,31 @@ test.describe("Comprimir PDF", () => {
     expect(await pdfTexts(bytes)).toEqual(["", ""]);
   });
 
+  test("Leve (sem perda): compressão estrutural reduz e mantém o texto idêntico", async ({
+    page,
+  }) => {
+    // PDF de 150 páginas sem object streams nem compressão de conteúdo: só a estrutura muda
+    const doc = await PDFDocument.load(await makePdf(150, "Clausula"));
+    const original = Buffer.from(await doc.save({ useObjectStreams: false }));
+    await openTool(page, "comprimir-pdf");
+    await upload(page, [pdfPayload("regulamento.pdf", original)]);
+    await radio(page, /^Leve/);
+    await runTool(page);
+    const { name, bytes } = await downloadResult(page);
+    expect(name).toBe("regulamento-comprimido.pdf");
+    expect(bytes.length).toBeLessThan(original.length * 0.9);
+    const texts = await pdfTexts(bytes);
+    expect(texts).toHaveLength(150);
+    expect(texts[149]).toBe("Clausula 150");
+  });
+
   test("lote: comprime vários PDFs e entrega um ZIP com os nomes certos", async ({ page }) => {
     const text = await makePdf(2, "Recibo");
     await openTool(page, "comprimir-pdf");
-    await upload(page, [pdfPayload("foto.pdf", await photoPdf()), pdfPayload("recibo-ção.pdf", text)]);
+    await upload(page, [
+      pdfPayload("foto.pdf", await photoPdf()),
+      pdfPayload("recibo-ção.pdf", text),
+    ]);
     await expect(page.getByTestId("file-row")).toHaveCount(2);
     await runTool(page);
     await expect(page.getByTestId("result-stats")).toContainText("Arquivos2");

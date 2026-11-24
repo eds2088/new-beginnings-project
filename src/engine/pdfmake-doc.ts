@@ -9,6 +9,7 @@
 import { CM, TEXT_PAGE_SIZES, type Margins } from "./text-pdf";
 import { isPdfCompatibleJpeg, jpegInfo, pngInfo } from "./exif";
 import { UserError, throwIfAborted } from "@/lib/errors";
+import { BRAND } from "@/config/brand";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- árvore de conteúdo do pdfmake é heterogênea
 export type PdfNode = any;
@@ -25,8 +26,8 @@ export const MARGIN_PRESETS: Record<MarginPreset, Margins> = {
   abnt: { top: 3 * CM, right: 2 * CM, bottom: 2 * CM, left: 3 * CM },
 };
 
-/** Marcador de quebra de página usado entre o HTML e o conteúdo do pdfmake. */
-export const PAGE_BREAK_MARK = "";
+/** Marcador de quebra de página (caractere de uso privado U+E001) entre o HTML e o conteúdo do pdfmake. */
+export const PAGE_BREAK_MARK = "\uE001";
 
 export interface PdfMakeDocument {
   getBuffer(): Promise<Uint8Array>;
@@ -36,7 +37,7 @@ export interface PdfMakeLike {
   createPdf(docDefinition: PdfNode): PdfMakeDocument;
 }
 
-export const PDF_CREATOR = "BoraPDF";
+export const PDF_CREATOR = BRAND.name;
 
 /** Largura × altura em pontos, já na orientação pedida. */
 export function pageDimensions(size: DocPageSize, orientation: DocOrientation = "retrato") {
@@ -280,7 +281,8 @@ export function contentText(content: PdfNode): string {
   const parts: string[] = [];
   walk(content, (n) => {
     if (typeof n.text === "string") parts.push(n.text);
-    else if (Array.isArray(n.text)) for (const t of n.text) if (typeof t === "string") parts.push(t);
+    else if (Array.isArray(n.text))
+      for (const t of n.text) if (typeof t === "string") parts.push(t);
   });
   return parts.join(" ");
 }

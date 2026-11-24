@@ -12,6 +12,7 @@ import { createBrowserCodec, createBrowserRasterizer } from "@/lib/compress-brow
 import { blobFrom, formatBytes, outputName, readBytes } from "@/lib/files";
 import { UserError } from "@/lib/errors";
 import { runEach } from "@/lib/batch";
+import { ensureQpdfWasmPath } from "@/lib/qpdf-browser";
 import { OptionChoices, OptionGroup, OptionSwitch } from "@/components/tool/opts";
 
 type Mode = "nivel" | "meta";
@@ -42,7 +43,13 @@ function percent(before: number, after: number): number {
 }
 
 function skippedText(r: CompressResult): string | null {
-  const relevant: SkipReason[] = ["transparencia", "cores", "formato", "grande-demais", "decodificacao"];
+  const relevant: SkipReason[] = [
+    "transparencia",
+    "cores",
+    "formato",
+    "grande-demais",
+    "decodificacao",
+  ];
   const parts = relevant
     .map((k) => [k, r.images?.skipped[k] ?? 0] as const)
     .filter(([, n]) => n > 0)
@@ -147,8 +154,8 @@ function CompressOptions({ files, value, onChange, disabled }: OptionsProps<Opti
             ]}
           />
           <p className="text-xs text-muted-foreground">
-            Consideramos 1 MB = 1.000.000 bytes, o critério mais rigoroso, para o arquivo ser
-            aceito por qualquer site.
+            Consideramos 1 MB = 1.000.000 bytes, o critério mais rigoroso, para o arquivo ser aceito
+            por qualquer site.
             {files.length > 0 &&
               ` ${files.length === 1 ? "Seu arquivo tem" : `Seus ${files.length} arquivos somam`} ${formatBytes(total)}.`}
             {below.length > 0 &&
@@ -178,6 +185,7 @@ const mod: ToolModule<Options> = {
   },
   Options: CompressOptions,
   run: async (files, o, ctx) => {
+    ensureQpdfWasmPath();
     const codec = createBrowserCodec();
     const rasterizer = createBrowserRasterizer();
     const targetBytes = o.mode === "meta" ? Number(o.target) * MB : undefined;
@@ -206,7 +214,9 @@ const mod: ToolModule<Options> = {
       const pct = percent(r.originalSize, r.finalSize);
       return [
         {
-          name: r.keptOriginal ? outputName(f.name, "", "pdf") : outputName(f.name, "comprimido", "pdf"),
+          name: r.keptOriginal
+            ? outputName(f.name, "", "pdf")
+            : outputName(f.name, "comprimido", "pdf"),
           blob: blobFrom(r.bytes, "pdf"),
           note: r.keptOriginal
             ? "original mantido"

@@ -107,11 +107,19 @@ export function wrapLine(line: string, maxWidth: number, measure: (s: string) =>
   tokens.forEach((tok, idx) => {
     if (/^\s/.test(tok)) {
       if (idx === 0) {
-        // recuo do começo da linha (limitado a metade da largura útil)
-        let indent = tok;
-        while (indent.length > 0 && measure(indent) > maxWidth / 2) indent = indent.slice(1);
-        cur = indent;
-        curW = measure(indent);
+        // recuo do começo da linha (limitado a metade da largura útil). Mede caractere a
+        // caractere (linear): recuos enormes não podem travar o navegador.
+        const chars = Array.from(tok);
+        let keep = chars.length;
+        let w = 0;
+        while (keep > 0) {
+          const cw = measure(chars[keep - 1]);
+          if (w + cw > maxWidth / 2) break;
+          w += cw;
+          keep--;
+        }
+        cur = chars.slice(keep).join("");
+        curW = w;
       } else if (cur !== "") {
         pending = tok;
         pendingW = measure(tok);
@@ -148,7 +156,7 @@ export function wrapLine(line: string, maxWidth: number, measure: (s: string) =>
     }
   });
   if (cur !== "" || lines.length === 0) lines.push(cur);
-  return lines.map((l) => l.replace(/\s+$/, ""));
+  return lines.map((l) => l.trimEnd());
 }
 
 function resolveMargins(m: TextToPdfOptions["margins"]): Margins {
@@ -227,7 +235,8 @@ export async function textToPdf(
   };
 
   // linhas em branco no fim não geram páginas vazias
-  const source = replaceMissing(text, picked.missing).replace(/\s+$/, "").split("\n");
+  // (trimEnd é linear; a regex /\s+$/ é quadrática em sequências longas de espaços)
+  const source = replaceMissing(text, picked.missing).trimEnd().split("\n");
   for (let i = 0; i < source.length; i++) {
     if (i % 400 === 399) {
       throwIfAborted(opts.signal);
@@ -241,6 +250,11 @@ export async function textToPdf(
       if (segments.length > 1 && segments[s] === "") continue;
       const wrapped = wrapLine(expandTabs(segments[s], tabSize), maxWidth, measure);
       for (const line of wrapped) {
+        // uma única linha gigante (sem \n) também precisa ceder a vez e aceitar cancelamento
+        if (lineCount % 2000 === 1999) {
+          throwIfAborted(opts.signal);
+          await tick();
+        }
         if (y < bottom - 0.01 && pageHasContent) newPage();
         if (line !== "") page.drawText(line, { x: margins.left, y, size, font, color });
         pageHasContent = true;

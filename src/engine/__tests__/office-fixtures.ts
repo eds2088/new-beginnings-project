@@ -1,7 +1,12 @@
 /** Fixtures e utilitários de teste para PDF → Word / Excel / PowerPoint (Node). */
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { unzipSync, strFromU8 } from "fflate";
-import { extractLayout, openPdfForLayout, type LayoutPage, type PdfjsLib } from "@/engine/pdf-layout";
+import {
+  extractLayout,
+  openPdfForLayout,
+  type LayoutPage,
+  type PdfjsLib,
+} from "@/engine/pdf-layout";
 import { STD_FONTS } from "../../../tests/unit/helpers";
 
 export async function pdfjsNode(): Promise<PdfjsLib> {

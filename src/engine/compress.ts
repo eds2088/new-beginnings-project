@@ -255,7 +255,8 @@ export function classifyImage(
     if (info.width !== width || info.height !== height || info.precision !== 8)
       return { ok: false, ref, reason: "formato" };
     const ct = numberOf(decodeParms(context, d)?.get(PDFName.of("ColorTransform")));
-    if (ct !== undefined && ct !== (comps === 3 ? 1 : 0)) return { ok: false, ref, reason: "formato" };
+    if (ct !== undefined && ct !== (comps === 3 ? 1 : 0))
+      return { ok: false, ref, reason: "formato" };
     return { ok: true, ref, stream, encoding: "jpeg", width, height, components: comps };
   }
   const bpc = numberOf(context.lookup(get("BitsPerComponent")) ?? get("BitsPerComponent"));
@@ -340,7 +341,8 @@ function unpredictTiff(
   const out = data.slice(0, height * rowLen);
   for (let y = 0; y < height; y++) {
     const row = y * rowLen;
-    for (let x = colors; x < rowLen; x++) out[row + x] = (out[row + x] + out[row + x - colors]) & 0xff;
+    for (let x = colors; x < rowLen; x++)
+      out[row + x] = (out[row + x] + out[row + x - colors]) & 0xff;
   }
   return out;
 }
@@ -565,6 +567,8 @@ export interface CompressAttempt {
   step: StepId;
   size: number;
   valid: boolean;
+  /** a etapa falhou com erro (nenhum arquivo foi gerado) */
+  failed?: boolean;
 }
 
 export interface CompressResult {
@@ -587,7 +591,9 @@ export interface CompressResult {
 export const MIN_FILE_GAIN = 0.98;
 
 /** Executa as variantes em sequência e fica com a menor (ignora as que falharem). */
-async function smallest(candidates: (() => Promise<Uint8Array> | Uint8Array)[]): Promise<Uint8Array> {
+async function smallest(
+  candidates: (() => Promise<Uint8Array> | Uint8Array)[],
+): Promise<Uint8Array> {
   let best: Uint8Array | null = null;
   for (const c of candidates) {
     try {
@@ -717,7 +723,7 @@ export async function compressPdf(
       });
     } catch (e) {
       if (e instanceof UserError && (e.code === "ABORTED" || e.code === "ENCRYPTED_PDF")) throw e;
-      attempts.push({ step, size: 0, valid: false });
+      attempts.push({ step, size: 0, valid: false, failed: true });
       continue;
     }
     progress(base + span * 0.97, "Conferindo o resultado…");
@@ -729,7 +735,11 @@ export async function compressPdf(
   }
   progress(1);
 
-  if (attempts.length > 0 && attempts.every((a) => !a.valid))
+  if (attempts.length > 0 && attempts.every((a) => a.failed))
+    warnings.push(
+      "Não foi possível comprimir este PDF neste aparelho; o arquivo original foi mantido.",
+    );
+  else if (attempts.length > 0 && attempts.every((a) => !a.valid))
     warnings.push(
       "A compressão gerou um arquivo inconsistente e foi descartada; o original foi mantido.",
     );
