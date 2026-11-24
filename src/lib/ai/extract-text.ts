@@ -9,7 +9,7 @@ import { UserError } from "@/lib/errors";
 
 export function decodeText(bytes: Uint8Array): string {
   try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes).replace(/^﻿/, "");
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes).replace(/^\ufeff/, "");
   } catch {
     return new TextDecoder("windows-1252").decode(bytes);
   }

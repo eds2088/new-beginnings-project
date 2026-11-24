@@ -6,7 +6,11 @@ import type { ToolContent, ToolModule } from "./types";
  *   src/tools/content/<id>.ts   → export default ToolContent
  * Cada um vira um chunk separado (carregado só na página da ferramenta).
  */
-const MODULES = import.meta.glob<{ default: ToolModule }>("./impl/*.tsx");
+// Módulos das ferramentas só rodam no navegador (área de trabalho é ClientOnly):
+// ficam fora do bundle do servidor (algumas bibliotecas, ex.: pptxgenjs, importam módulos do Node).
+const MODULES: Record<string, () => Promise<{ default: ToolModule }>> = import.meta.env.SSR
+  ? {}
+  : import.meta.glob<{ default: ToolModule }>("./impl/*.tsx");
 const CONTENT = import.meta.glob<{ default: ToolContent }>("./content/*.ts");
 
 export function hasToolModule(id: string): boolean {
