@@ -39,7 +39,10 @@ export function fontBytes(style: FontStyle = "regular"): Promise<ArrayBuffer | U
 }
 
 /** Incorpora a Roboto (subconjunto) no documento. */
-export async function embedUnicodeFont(doc: PDFDocument, style: FontStyle = "regular"): Promise<PDFFont> {
+export async function embedUnicodeFont(
+  doc: PDFDocument,
+  style: FontStyle = "regular",
+): Promise<PDFFont> {
   doc.registerFontkit(fontkit);
   return doc.embedFont(await fontBytes(style), { subset: true });
 }
@@ -48,7 +51,5 @@ export async function embedUnicodeFont(doc: PDFDocument, style: FontStyle = "reg
 export function isWinAnsi(text: string): boolean {
   // Latin-1 + caracteres extras do cp1252 (aspas tipográficas, travessão, €, …)
   // eslint-disable-next-line no-control-regex -- validação de faixa de caracteres
-  return /^[\u0000-ÿ–—‘’‚“”„†‡•…‰‹›€™ŒœŠšŸŽžƒˆ˜]*$/.test(
-    text,
-  );
+  return /^[\u0000-ÿ–—‘’‚“”„†‡•…‰‹›€™ŒœŠšŸŽžƒˆ˜]*$/.test(text);
 }

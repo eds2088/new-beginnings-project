@@ -38,6 +38,8 @@ export async function getAiProvider(): Promise<AiProvider | null> {
       | "xhigh"
       | "max"
       | undefined;
+    // import dinâmico: o SDK traz auxiliares só-Node que não podem ser avaliados nas demais rotas do Worker
+    const { AnthropicProvider } = await import("./anthropic");
     return new AnthropicProvider(
       key,
       serverEnv("ANTHROPIC_MODEL") ?? "claude-opus-5-5",

@@ -6,7 +6,11 @@ const req = (url: string, headers: Record<string, string> = {}) => new Request(u
 
 describe("domínio canônico", () => {
   it("redireciona .com e www para o .com.br com 301 preservando caminho e query", () => {
-    for (const host of [BRAND.secondaryDomain, `www.${BRAND.secondaryDomain}`, `www.${BRAND.primaryDomain}`]) {
+    for (const host of [
+      BRAND.secondaryDomain,
+      `www.${BRAND.secondaryDomain}`,
+      `www.${BRAND.primaryDomain}`,
+    ]) {
       const r = canonicalRedirect(req(`https://${host}/comprimir-pdf?x=1`));
       expect(r?.status).toBe(301);
       expect(r?.headers.get("location")).toBe(`https://${BRAND.primaryDomain}/comprimir-pdf?x=1`);
@@ -16,10 +20,14 @@ describe("domínio canônico", () => {
     expect(canonicalRedirect(req(`https://${BRAND.primaryDomain}/`))).toBeNull();
     expect(canonicalRedirect(req("http://localhost:8080/"))).toBeNull();
     expect(canonicalRedirect(req("http://127.0.0.1:8080/"))).toBeNull();
-    expect(canonicalRedirect(req(`https://${BRAND.secondaryDomain}/`), { disabled: true })).toBeNull();
+    expect(
+      canonicalRedirect(req(`https://${BRAND.secondaryDomain}/`), { disabled: true }),
+    ).toBeNull();
   });
   it("respeita x-forwarded-host", () => {
-    const r = canonicalRedirect(req("http://interno/", { "x-forwarded-host": BRAND.secondaryDomain }));
+    const r = canonicalRedirect(
+      req("http://interno/", { "x-forwarded-host": BRAND.secondaryDomain }),
+    );
     expect(r?.status).toBe(301);
   });
 });

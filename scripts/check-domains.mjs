@@ -14,11 +14,34 @@
  * Sempre confirme no site oficial antes de comprar: https://registro.br e um registrador .com.
  */
 const DEFAULT = [
-  "borapdf", "molezapdf", "ligeiropdf", "pdfzinho", "joinhapdf", "uaipdf", "oxepdf", "papumpdf",
-  "sussapdf", "belezapdf", "pdfeito", "pdfnamao", "jeitopdf", "amopdf", "pdfarretado", "meupdf",
-  "barbadapdf", "cafezinhopdf", "prontinhopdf", "tranquilopdf", "xodopdf", "tchepdf", "massapdf", "amomuitopdf",
+  "borapdf",
+  "molezapdf",
+  "ligeiropdf",
+  "pdfzinho",
+  "joinhapdf",
+  "uaipdf",
+  "oxepdf",
+  "papumpdf",
+  "sussapdf",
+  "belezapdf",
+  "pdfeito",
+  "pdfnamao",
+  "jeitopdf",
+  "amopdf",
+  "pdfarretado",
+  "meupdf",
+  "barbadapdf",
+  "cafezinhopdf",
+  "prontinhopdf",
+  "tranquilopdf",
+  "xodopdf",
+  "tchepdf",
+  "massapdf",
+  "amomuitopdf",
 ];
-const names = (process.argv.slice(2).length ? process.argv.slice(2) : DEFAULT).map((n) => n.toLowerCase());
+const names = (process.argv.slice(2).length ? process.argv.slice(2) : DEFAULT).map((n) =>
+  n.toLowerCase(),
+);
 const now = new Date().toISOString();
 
 async function checkCom(name) {
@@ -52,7 +75,12 @@ async function checkComBr(name) {
 const rows = [];
 for (const n of names) {
   const [com, br] = await Promise.all([checkCom(n), checkComBr(n)]);
-  rows.push({ nome: n, ".com.br": br.status, ".com": com.status, ambos_livres: br.status === "disponível" && com.status === "disponível" ? "SIM" : "não" });
+  rows.push({
+    nome: n,
+    ".com.br": br.status,
+    ".com": com.status,
+    ambos_livres: br.status === "disponível" && com.status === "disponível" ? "SIM" : "não",
+  });
   process.stderr.write(`${n}: .com.br=${br.status} | .com=${com.status}\n`);
   await new Promise((r) => setTimeout(r, 400)); // gentileza com os serviços
 }

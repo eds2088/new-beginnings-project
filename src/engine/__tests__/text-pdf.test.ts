@@ -225,7 +225,13 @@ describe("textToPdf", () => {
   it("recuos e sequências enormes de espaços não travam (tempo linear)", async () => {
     const t0 = Date.now();
     const r = await textToPdf(
-      " ".repeat(200_000) + "recuado\n" + "a" + " ".repeat(200_000) + "b\n" + "fim" + " ".repeat(300_000),
+      " ".repeat(200_000) +
+        "recuado\n" +
+        "a" +
+        " ".repeat(200_000) +
+        "b\n" +
+        "fim" +
+        " ".repeat(300_000),
     );
     expect(Date.now() - t0).toBeLessThan(10_000);
     const words = (await pdfLines(r.bytes)).flat().map((l) => l.str.trim());

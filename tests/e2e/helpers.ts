@@ -2,7 +2,9 @@ import { expect, type Page } from "@playwright/test";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { fileURLToPath } from "node:url";
 
-export const STD_FONTS = fileURLToPath(new URL("../../node_modules/pdfjs-dist/standard_fonts/", import.meta.url));
+export const STD_FONTS = fileURLToPath(
+  new URL("../../node_modules/pdfjs-dist/standard_fonts/", import.meta.url),
+);
 
 export interface FilePayload {
   name: string;
@@ -11,12 +13,22 @@ export interface FilePayload {
 }
 
 /** PDF com N páginas e o texto "<label> i" em cada uma. */
-export async function makePdf(pages: number, label = "Pagina", size: [number, number] = [595, 842]): Promise<Buffer> {
+export async function makePdf(
+  pages: number,
+  label = "Pagina",
+  size: [number, number] = [595, 842],
+): Promise<Buffer> {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   for (let i = 1; i <= pages; i++) {
     const p = doc.addPage(size);
-    p.drawText(`${label} ${i}`, { x: 72, y: p.getHeight() - 100, size: 24, font, color: rgb(0, 0, 0) });
+    p.drawText(`${label} ${i}`, {
+      x: 72,
+      y: p.getHeight() - 100,
+      size: 24,
+      font,
+      color: rgb(0, 0, 0),
+    });
   }
   return Buffer.from(await doc.save());
 }
@@ -43,8 +55,12 @@ export async function runTool(page: Page): Promise<void> {
 }
 
 /** Baixa o arquivo único (ou o ZIP) do resultado e retorna os bytes e o nome sugerido. */
-export async function downloadResult(page: Page, which: "single" | "zip" | number = "single"): Promise<{ name: string; bytes: Buffer }> {
-  const testId = which === "single" ? "download" : which === "zip" ? "download-zip" : `download-${which}`;
+export async function downloadResult(
+  page: Page,
+  which: "single" | "zip" | number = "single",
+): Promise<{ name: string; bytes: Buffer }> {
+  const testId =
+    which === "single" ? "download" : which === "zip" ? "download-zip" : `download-${which}`;
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId(testId).click()]);
   const stream = await dl.createReadStream();
   const chunks: Buffer[] = [];
@@ -55,7 +71,11 @@ export async function downloadResult(page: Page, which: "single" | "zip" | numbe
 /** Texto de cada página (pdf.js no Node). */
 export async function pdfTexts(bytes: Buffer | Uint8Array, password?: string): Promise<string[]> {
   const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  const task = getDocument({ data: new Uint8Array(bytes), password, standardFontDataUrl: STD_FONTS });
+  const task = getDocument({
+    data: new Uint8Array(bytes),
+    password,
+    standardFontDataUrl: STD_FONTS,
+  });
   const doc = await task.promise;
   const out: string[] = [];
   for (let i = 1; i <= doc.numPages; i++) {

@@ -14,5 +14,9 @@ setQpdfWasmLoader(() =>
 import { setFontLoader } from "@/engine/fonts";
 
 setFontLoader((file) =>
-  readFile(fileURLToPath(new URL(`../../node_modules/pdfmake/build/fonts/Roboto/${file}`, import.meta.url))),
+  readFile(
+    fileURLToPath(
+      new URL(`../../node_modules/pdfmake/build/fonts/Roboto/${file}`, import.meta.url),
+    ),
+  ),
 );

@@ -8,11 +8,22 @@ import { searchTools } from "@/lib/search/intent";
 import { seo, breadcrumbLd } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
-const CATS: ToolCategory[] = ["organizar", "converter", "otimizar", "editar", "seguranca", "ocr", "ia"];
+const CATS: ToolCategory[] = [
+  "organizar",
+  "converter",
+  "otimizar",
+  "editar",
+  "seguranca",
+  "ocr",
+  "ia",
+];
 
 /** Validação leve dos parâmetros de URL (sem biblioteca, para manter o bundle inicial pequeno). */
 function validateSearch(raw: Record<string, unknown>): { categoria?: ToolCategory; q?: string } {
-  const c = typeof raw.categoria === "string" && (CATS as string[]).includes(raw.categoria) ? (raw.categoria as ToolCategory) : undefined;
+  const c =
+    typeof raw.categoria === "string" && (CATS as string[]).includes(raw.categoria)
+      ? (raw.categoria as ToolCategory)
+      : undefined;
   const q = typeof raw.q === "string" ? raw.q.slice(0, 200) : undefined;
   return { ...(c ? { categoria: c } : {}), ...(q ? { q } : {}) };
 }

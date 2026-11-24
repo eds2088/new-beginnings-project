@@ -78,14 +78,31 @@ export function SiteHeader() {
 
         <nav aria-label="Principal" className="hidden items-center gap-1 lg:flex">
           <div ref={menuRef} className="relative">
-            <Button variant="ghost" className="gap-1 font-medium" aria-expanded={toolsOpen} aria-controls="menu-ferramentas" onClick={() => setToolsOpen((o) => !o)}>
-              Ferramentas <ChevronDown className={`h-4 w-4 transition-transform ${toolsOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+            <Button
+              variant="ghost"
+              className="gap-1 font-medium"
+              aria-expanded={toolsOpen}
+              aria-controls="menu-ferramentas"
+              onClick={() => setToolsOpen((o) => !o)}
+            >
+              Ferramentas{" "}
+              <ChevronDown
+                className={`h-4 w-4 transition-transform ${toolsOpen ? "rotate-180" : ""}`}
+                aria-hidden="true"
+              />
             </Button>
             {toolsOpen && (
-              <div id="menu-ferramentas" className="absolute left-0 top-12 z-50 w-[min(92vw,62rem)] rounded-2xl border bg-popover p-6 text-popover-foreground shadow-[var(--shadow-pop)]">
+              <div
+                id="menu-ferramentas"
+                className="absolute left-0 top-12 z-50 w-[min(92vw,62rem)] rounded-2xl border bg-popover p-6 text-popover-foreground shadow-[var(--shadow-pop)]"
+              >
                 <ToolsMegaMenu onNavigate={() => setToolsOpen(false)} />
                 <div className="mt-6 border-t pt-4 text-sm">
-                  <Link to="/ferramentas" onClick={() => setToolsOpen(false)} className="font-medium text-primary hover:underline">
+                  <Link
+                    to="/ferramentas"
+                    onClick={() => setToolsOpen(false)}
+                    className="font-medium text-primary hover:underline"
+                  >
                     Ver todas as {TOOLS.length} ferramentas →
                   </Link>
                 </div>

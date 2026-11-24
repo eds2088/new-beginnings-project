@@ -180,10 +180,23 @@ describe("migrações Supabase", () => {
       `INSERT INTO public.subscriptions (user_id, plan, period, status, provider_subscription_id, current_period_end) VALUES ($1, 'pro', 'passe-semana', 'active', 'pay_1', now() + interval '7 days')`,
       [C],
     );
-    expect((await db.query<{ effective_plan: string }>(`SELECT public.effective_plan($1)`, [C])).rows[0].effective_plan).toBe("pro");
-    await db.query(`UPDATE public.subscriptions SET current_period_end = now() - interval '1 minute' WHERE provider_subscription_id = 'pay_1'`);
-    expect((await db.query<{ effective_plan: string }>(`SELECT public.effective_plan($1)`, [C])).rows[0].effective_plan).toBe("free");
-    await expect(db.query(`INSERT INTO public.subscriptions (user_id, plan, period, status) VALUES ($1, 'pro', 'passe-mes', 'active')`, [C])).rejects.toThrow(/check/);
+    expect(
+      (await db.query<{ effective_plan: string }>(`SELECT public.effective_plan($1)`, [C])).rows[0]
+        .effective_plan,
+    ).toBe("pro");
+    await db.query(
+      `UPDATE public.subscriptions SET current_period_end = now() - interval '1 minute' WHERE provider_subscription_id = 'pay_1'`,
+    );
+    expect(
+      (await db.query<{ effective_plan: string }>(`SELECT public.effective_plan($1)`, [C])).rows[0]
+        .effective_plan,
+    ).toBe("free");
+    await expect(
+      db.query(
+        `INSERT INTO public.subscriptions (user_id, plan, period, status) VALUES ($1, 'pro', 'passe-mes', 'active')`,
+        [C],
+      ),
+    ).rejects.toThrow(/check/);
   });
 
   it("RLS: cada usuário vê só o próprio uso e as próprias assinaturas", async () => {

@@ -22,15 +22,18 @@ type Phase = "idle" | "running" | "done" | "error";
 
 async function inspectPdf(f: InputFile): Promise<InputFile> {
   if (f.kind !== "pdf" || f.size > 120 * 1024 * 1024) return f;
+  const bytes = await readBytes(f.file);
   try {
     const { PDFDocument } = await import("pdf-lib");
-    const doc = await PDFDocument.load(await readBytes(f.file), {
+    const doc = await PDFDocument.load(bytes, {
       ignoreEncryption: true,
       updateMetadata: false,
     });
     return { ...f, pageCount: doc.getPageCount(), encrypted: doc.isEncrypted };
   } catch {
-    return f;
+    // alguns PDFs AES-256 nem chegam a abrir no pdf-lib: procura /Encrypt no trailer
+    const tail = new TextDecoder("latin1").decode(bytes.subarray(Math.max(0, bytes.length - 4096)));
+    return /\/Encrypt\s/.test(tail) ? { ...f, encrypted: true } : f;
   }
 }
 

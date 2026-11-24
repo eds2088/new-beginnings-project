@@ -1,8 +1,19 @@
 import { expect, test } from "@playwright/test";
-import { downloadResult, makePdf, openTool, pdfInfo, pdfPayload, pdfTexts, runTool, upload } from "./helpers";
+import {
+  downloadResult,
+  makePdf,
+  openTool,
+  pdfInfo,
+  pdfPayload,
+  pdfTexts,
+  runTool,
+  upload,
+} from "./helpers";
 
 test.describe("Juntar PDF", () => {
-  test("junta 3 PDFs na ordem escolhida e o arquivo resultante tem as páginas certas @mobile", async ({ page }) => {
+  test("junta 3 PDFs na ordem escolhida e o arquivo resultante tem as páginas certas @mobile", async ({
+    page,
+  }) => {
     await openTool(page, "juntar-pdf");
     await upload(page, [
       pdfPayload("primeiro.pdf", await makePdf(2, "A")),
@@ -20,7 +31,9 @@ test.describe("Juntar PDF", () => {
     expect(await pdfTexts(bytes)).toEqual(["A 1", "A 2", "C 1", "C 2", "C 3", "B 1"]);
   });
 
-  test("rejeita arquivo que não é PDF (mesmo com extensão .pdf) e arquivo vazio", async ({ page }) => {
+  test("rejeita arquivo que não é PDF (mesmo com extensão .pdf) e arquivo vazio", async ({
+    page,
+  }) => {
     await openTool(page, "juntar-pdf");
     await upload(page, [
       { name: "falso.pdf", mimeType: "application/pdf", buffer: Buffer.from("isto não é um pdf") },
@@ -32,7 +45,10 @@ test.describe("Juntar PDF", () => {
 
   test("encadeia o resultado para Comprimir PDF sem novo upload", async ({ page }) => {
     await openTool(page, "juntar-pdf");
-    await upload(page, [pdfPayload("a.pdf", await makePdf(1, "A")), pdfPayload("b.pdf", await makePdf(1, "B"))]);
+    await upload(page, [
+      pdfPayload("a.pdf", await makePdf(1, "A")),
+      pdfPayload("b.pdf", await makePdf(1, "B")),
+    ]);
     await runTool(page);
     await page.getByTestId("chain-comprimir-pdf").click();
     await expect(page).toHaveURL(/\/comprimir-pdf$/);

@@ -14,7 +14,15 @@ declare global {
  * nunca dentro da área de trabalho das ferramentas (posicionado após o conteúdo).
  * Assinantes pagos não devem ver anúncios (passe hidden={isPaid}).
  */
-export function AdSlot({ slot, hidden, label = "Publicidade" }: { slot: string; hidden?: boolean; label?: string }) {
+export function AdSlot({
+  slot,
+  hidden,
+  label = "Publicidade",
+}: {
+  slot: string;
+  hidden?: boolean;
+  label?: string;
+}) {
   const ref = useRef<HTMLModElement>(null);
   const [allowed, setAllowed] = useState(false);
   useEffect(() => {
@@ -39,9 +47,18 @@ export function AdSlot({ slot, hidden, label = "Publicidade" }: { slot: string; 
   if (!allowed) return null;
   return (
     <aside aria-label={label} className="my-10">
-      <p className="mb-1 text-center text-[11px] uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="mb-1 text-center text-[11px] uppercase tracking-wide text-muted-foreground">
+        {label}
+      </p>
       {/* altura mínima reservada evita mudança de layout (CLS) */}
-      <ins ref={ref} className="adsbygoogle block min-h-[100px]" data-ad-client={PUBLIC_ENV.adsenseClient} data-ad-slot={slot} data-ad-format="auto" data-full-width-responsive="true" />
+      <ins
+        ref={ref}
+        className="adsbygoogle block min-h-[100px]"
+        data-ad-client={PUBLIC_ENV.adsenseClient}
+        data-ad-slot={slot}
+        data-ad-format="auto"
+        data-full-width-responsive="true"
+      />
     </aside>
   );
 }

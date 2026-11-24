@@ -15,13 +15,25 @@ export function openSearch(): void {
 /** Botão de busca do celular: só dispara o evento (o diálogo vive no CommandSearch principal). */
 export function SearchIconButton({ className }: { className?: string }) {
   return (
-    <Button variant="ghost" size="icon" aria-label="Buscar ferramenta" onClick={openSearch} className={className}>
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label="Buscar ferramenta"
+      onClick={openSearch}
+      className={className}
+    >
       <Search className="h-5 w-5" />
     </Button>
   );
 }
 
-export function CommandSearch({ className, variant = "button" }: { className?: string; variant?: "button" | "icon" }) {
+export function CommandSearch({
+  className,
+  variant = "button",
+}: {
+  className?: string;
+  variant?: "button" | "icon";
+}) {
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
@@ -53,7 +65,13 @@ export function CommandSearch({ className, variant = "button" }: { className?: s
   return (
     <>
       {variant === "icon" ? (
-        <Button variant="ghost" size="icon" aria-label="Buscar ferramenta" onClick={openSearch} className={className}>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Buscar ferramenta"
+          onClick={openSearch}
+          className={className}
+        >
           <Search className="h-5 w-5" />
         </Button>
       ) : (
@@ -67,7 +85,9 @@ export function CommandSearch({ className, variant = "button" }: { className?: s
         >
           <Search className="h-4 w-4" aria-hidden="true" />
           <span className="truncate whitespace-nowrap">Buscar ferramenta…</span>
-          <kbd className="ml-auto hidden rounded border bg-muted px-1.5 text-[11px] font-medium lg:inline">Ctrl K</kbd>
+          <kbd className="ml-auto hidden rounded border bg-muted px-1.5 text-[11px] font-medium lg:inline">
+            Ctrl K
+          </kbd>
         </button>
       )}
       {loaded && (

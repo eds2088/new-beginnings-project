@@ -52,7 +52,13 @@ export const Route = createRootRoute({
     links: [
       // fontes do texto principal pré-carregadas (o maior elemento visível é texto)
       { rel: "preload", href: interFont, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
-      { rel: "preload", href: displayFont, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
+      {
+        rel: "preload",
+        href: displayFont,
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
+      },
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/brand/favicon.svg", type: "image/svg+xml" },
       { rel: "icon", href: "/favicon.ico", sizes: "32x32" },

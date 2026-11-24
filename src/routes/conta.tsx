@@ -14,7 +14,10 @@ import { cn } from "@/lib/utils";
 
 /** Validação leve dos parâmetros (voltar só aceita caminhos internos — evita redirecionamento aberto). */
 function search(raw: Record<string, unknown>): { voltar?: string; pagamento?: string } {
-  const voltar = typeof raw.voltar === "string" && /^\/(?!\/)[a-z0-9\-/?=&]*$/i.test(raw.voltar) ? raw.voltar : undefined;
+  const voltar =
+    typeof raw.voltar === "string" && /^\/(?!\/)[a-z0-9\-/?=&]*$/i.test(raw.voltar)
+      ? raw.voltar
+      : undefined;
   const pagamento = typeof raw.pagamento === "string" ? raw.pagamento.slice(0, 40) : undefined;
   return { ...(voltar ? { voltar } : {}), ...(pagamento ? { pagamento } : {}) };
 }

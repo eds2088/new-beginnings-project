@@ -190,7 +190,7 @@ export function ToolPage({
         {c.howTo.length > 0 && (
           <section aria-labelledby="como-usar">
             <h2 id="como-usar" className="font-display text-2xl font-bold sm:text-3xl">
-              Como {c.h1.charAt(0).toLowerCase() + c.h1.slice(1)}
+              Como {/^[A-Z]{2}/.test(c.h1) ? c.h1 : c.h1.charAt(0).toLowerCase() + c.h1.slice(1)}
             </h2>
             <ol className="mt-5 space-y-3">
               {c.howTo.map((step, i) => (
