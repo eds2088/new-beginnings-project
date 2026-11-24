@@ -212,7 +212,11 @@ export async function protectPdf(
   opts: { name?: string } = {},
 ): Promise<ProtectResult> {
   checkInput(bytes, opts.name);
-  const err = validateProtect({ password: o.password, confirm: o.password, ownerPassword: o.ownerPassword });
+  const err = validateProtect({
+    password: o.password,
+    confirm: o.password,
+    ownerPassword: o.ownerPassword,
+  });
   if (err) throw new UserError(err, "BAD_PASSWORD");
   const info = await protectionInfo(bytes, opts.name);
   if (info.status !== "none")

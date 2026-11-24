@@ -66,10 +66,18 @@ describe("readFormFields", () => {
       "protocolo",
     ]);
     const by = Object.fromEntries(s.fields.map((f) => [f.name, f]));
-    expect(by["dados.nome_completo"]).toMatchObject({ label: "Nome completo do candidato", type: "text", page: 0 });
+    expect(by["dados.nome_completo"]).toMatchObject({
+      label: "Nome completo do candidato",
+      type: "text",
+      page: 0,
+    });
     expect(by.cpf).toMatchObject({ maxLength: 11, label: "Cpf" });
     expect(by.observacoes.multiline).toBe(true);
-    expect(by.aceiteTermos).toMatchObject({ type: "checkbox", checked: false, label: "Aceite termos" });
+    expect(by.aceiteTermos).toMatchObject({
+      type: "checkbox",
+      checked: false,
+      label: "Aceite termos",
+    });
     expect(by.turno).toMatchObject({ type: "radio", options: ["Manha", "Noite"], selected: [] });
     expect(by.estado).toMatchObject({ type: "dropdown", selected: ["SP"], page: 1 });
     expect(by.cursos).toMatchObject({ type: "optionlist", multiSelect: true });
@@ -80,9 +88,9 @@ describe("readFormFields", () => {
   it("PDF sem formulário retorna lista vazia; protegido e inválido dão erro amigável", async () => {
     const plain = await makePdf(2);
     expect((await readFormFields(plain)).fields).toEqual([]);
-    await expect(readFormFields(await encryptPdf(plain, { userPassword: "x" }), { name: "ficha.pdf" })).rejects.toThrow(
-      /ficha\.pdf.*protegido/,
-    );
+    await expect(
+      readFormFields(await encryptPdf(plain, { userPassword: "x" }), { name: "ficha.pdf" }),
+    ).rejects.toThrow(/ficha\.pdf.*protegido/);
     await expect(readFormFields(new Uint8Array())).rejects.toThrow(/vazio/);
   });
 });
@@ -119,7 +127,11 @@ describe("fillForm", () => {
   });
 
   it("aceita texto fora do WinAnsi (fonte Unicode nas aparências)", async () => {
-    const r = await fillForm(await makeForm(), { "dados.nome_completo": "Łukasz Ωmega" }, { flatten: true });
+    const r = await fillForm(
+      await makeForm(),
+      { "dados.nome_completo": "Łukasz Ωmega" },
+      { flatten: true },
+    );
     expect((await pageLabels(r.bytes))[0]).toContain("Łukasz Ωmega");
   });
 
@@ -150,7 +162,9 @@ describe("fillForm", () => {
     const form = doc.getForm();
     for (let i = 0; i < 200; i++) {
       const page = i % 20 === 0 ? doc.addPage([595, 842]) : doc.getPage(doc.getPageCount() - 1);
-      form.createTextField(`campo_${i}`).addToPage(page, { x: 40, y: 800 - (i % 20) * 38, width: 200, height: 20 });
+      form
+        .createTextField(`campo_${i}`)
+        .addToPage(page, { x: 40, y: 800 - (i % 20) * 38, width: 200, height: 20 });
     }
     const bytes = await doc.save();
     const s = await readFormFields(bytes);

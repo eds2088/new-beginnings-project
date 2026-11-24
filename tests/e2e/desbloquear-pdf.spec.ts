@@ -34,7 +34,9 @@ async function locked(pages: number, label: string, userPassword: string, ownerP
 test.describe("Desbloquear PDF", () => {
   test("remove a senha com a senha correta e o texto continua igual @mobile", async ({ page }) => {
     await openTool(page, "desbloquear-pdf");
-    await upload(page, [pdfPayload("fatura cartão março.pdf", await locked(2, "Fatura", "123.456"))]);
+    await upload(page, [
+      pdfPayload("fatura cartão março.pdf", await locked(2, "Fatura", "123.456")),
+    ]);
     await expect(page.getByTestId("unlock-status")).toContainText("Precisa da senha de abertura");
     await page.getByTestId("password").fill("123.456");
     await runTool(page);
@@ -66,7 +68,9 @@ test.describe("Desbloquear PDF", () => {
 
   test("PDF só com restrições (senha de usuário vazia) é liberado sem senha", async ({ page }) => {
     await openTool(page, "desbloquear-pdf");
-    await upload(page, [pdfPayload("restrito.pdf", await locked(3, "Restrito", "", "dono-secreto"))]);
+    await upload(page, [
+      pdfPayload("restrito.pdf", await locked(3, "Restrito", "", "dono-secreto")),
+    ]);
     await expect(page.getByTestId("unlock-status")).toContainText("Só tem restrições");
     await runTool(page);
     await expect(page.getByTestId("result-stats")).toContainText(/Restrições removidas/);

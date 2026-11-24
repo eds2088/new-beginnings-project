@@ -80,7 +80,16 @@ describe("iniciais e legendas", () => {
     expect(captionLines({ name: "  ", showName: true })).toEqual([]);
     expect(captionSize(40)).toBe(7);
     expect(captionSize(400)).toBe(12);
-    const sig = { id: "s", type: "image" as const, page: 2, x: 100, y: 500, w: 150, h: 50, imageId: "a" };
+    const sig = {
+      id: "s",
+      type: "image" as const,
+      page: 2,
+      x: 100,
+      y: 500,
+      w: 150,
+      h: 50,
+      imageId: "a",
+    };
     const cap = captionObject(sig, ["Ana"])!;
     expect(cap).toMatchObject({ page: 2, x: 175, align: "center", text: "Ana" });
     expect(cap.y).toBeGreaterThan(550);
@@ -115,14 +124,25 @@ describe("rubrica em todas as páginas", () => {
     const src = await makePdf(4);
     const png = rgbaPng(20, 10, (x, y) => ((x + y) % 3 === 0 ? [10, 30, 140, 255] : [0, 0, 0, 0]));
     const pages = Array.from({ length: 4 }, () => ({ width: 595, height: 842 }));
-    const sig = { id: "sig1", type: "image" as const, page: 3, x: 300, y: 650, w: 180, h: 60, imageId: "sig" };
-    const cap = captionObject(sig, captionLines({ name: "José Conceição", showName: true, showDate: true }))!;
+    const sig = {
+      id: "sig1",
+      type: "image" as const,
+      page: 3,
+      x: 300,
+      y: 650,
+      w: 180,
+      h: 60,
+      imageId: "sig",
+    };
+    const cap = captionObject(
+      sig,
+      captionLines({ name: "José Conceição", showName: true, showDate: true }),
+    )!;
     const rub = rubricaObjects(pages, defaultRubricaPlacement(2, pages[0]), 2, "rub", new Set([3]));
-    const r = await applyOverlay(
-      src,
-      [sig, cap, ...rub],
-      { sig: { bytes: png, format: "png" }, rub: { bytes: png, format: "png" } },
-    );
+    const r = await applyOverlay(src, [sig, cap, ...rub], {
+      sig: { bytes: png, format: "png" },
+      rub: { bytes: png, format: "png" },
+    });
     const out = await PDFDocument.load(r.bytes);
     expect([0, 1, 2, 3].map((i) => imageCount(out, i))).toEqual([1, 1, 1, 1]);
     const labels = await pageLabels(r.bytes);

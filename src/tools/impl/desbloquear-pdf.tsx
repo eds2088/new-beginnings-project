@@ -57,7 +57,8 @@ function StatusIcon({ s }: { s: Probe | undefined }) {
   if (s === "password") return <Lock className={`${cls} text-warning`} aria-hidden="true" />;
   if (s === "restrictions" || s === "none")
     return <LockOpen className={`${cls} text-primary`} aria-hidden="true" />;
-  if (s === "error") return <ShieldAlert className={`${cls} text-destructive`} aria-hidden="true" />;
+  if (s === "error")
+    return <ShieldAlert className={`${cls} text-destructive`} aria-hidden="true" />;
   return <ShieldQuestion className={`${cls} text-muted-foreground`} aria-hidden="true" />;
 }
 
@@ -168,7 +169,9 @@ const mod: ToolModule<Options> = {
       files: out,
       stats: [
         ...(pw ? [{ label: "Senha removida", value: String(pw), tone: "good" as const }] : []),
-        ...(rs ? [{ label: "Restrições removidas", value: String(rs), tone: "good" as const }] : []),
+        ...(rs
+          ? [{ label: "Restrições removidas", value: String(rs), tone: "good" as const }]
+          : []),
         ...(none ? [{ label: "Sem proteção", value: String(none) }] : []),
       ],
       warnings,

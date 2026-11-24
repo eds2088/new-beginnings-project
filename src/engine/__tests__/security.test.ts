@@ -146,7 +146,10 @@ describe("protectPdf", () => {
     expect(args).toContain("--form=y");
     // só o primeiro argumento é o marcador do arquivo de entrada (o runQpdf troca "@in" exato)
     expect(args.filter((a) => a === "@in")).toHaveLength(1);
-    const noAnnot = encryptArgs({ ...ALL, password: "a", allowAnnotate: false, allowFillForms: false }, "o");
+    const noAnnot = encryptArgs(
+      { ...ALL, password: "a", allowAnnotate: false, allowFillForms: false },
+      "o",
+    );
     expect(noAnnot).toContain("--form=n");
     expect(noAnnot).toContain("--annotate=n");
   });
@@ -174,12 +177,18 @@ describe("protectPdf", () => {
   it("refuses already-protected, empty, invalid and short-password inputs", async () => {
     const src = await makePdf(1);
     const enc = await encryptPdf(src, { userPassword: "x1234" });
-    await expect(protectPdf(enc, { ...ALL, password: "abcd" }, { name: "fatura.pdf" })).rejects.toThrow(
-      /"fatura\.pdf" já está protegido por senha/,
-    );
-    const ro = await encryptPdf(src, { userPassword: "", ownerPassword: "dono", allowPrint: false });
+    await expect(
+      protectPdf(enc, { ...ALL, password: "abcd" }, { name: "fatura.pdf" }),
+    ).rejects.toThrow(/"fatura\.pdf" já está protegido por senha/);
+    const ro = await encryptPdf(src, {
+      userPassword: "",
+      ownerPassword: "dono",
+      allowPrint: false,
+    });
     await expect(protectPdf(ro, { ...ALL, password: "abcd" })).rejects.toThrow(/restrições/);
-    await expect(protectPdf(new Uint8Array(), { ...ALL, password: "abcd" })).rejects.toThrow(/vazio/);
+    await expect(protectPdf(new Uint8Array(), { ...ALL, password: "abcd" })).rejects.toThrow(
+      /vazio/,
+    );
     await expect(
       protectPdf(new TextEncoder().encode("não sou pdf"), { ...ALL, password: "abcd" }),
     ).rejects.toThrow(/não é um PDF/);

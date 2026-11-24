@@ -4,7 +4,7 @@ const content: ToolContent = {
   title: "OCR de imagem online grátis — copiar texto de foto e print",
   metaDescription:
     "Extraia o texto de fotos, prints e imagens JPG ou PNG com OCR em português e gere PDF pesquisável. Grátis, sem cadastro e sem enviar a imagem para servidor.",
-  h1: "OCR de imagem: copiar texto de foto",
+  h1: "Copiar texto de imagem com OCR",
   lead: "Tire o texto de fotos de documentos, prints de tela e imagens escaneadas para copiar, colar e editar — sem digitar tudo de novo.",
   howTo: [
     "Toque em “Escolher arquivos” e selecione uma ou mais imagens (JPG, PNG, WEBP; até 20 de uma vez). No celular, dá para escolher direto da galeria.",

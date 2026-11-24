@@ -23,7 +23,11 @@ const UTF8_LOCALE = /utf-?8/i.test(process.env.LC_ALL || process.env.LANG || "")
 /** Tenta abrir com pdf.js; devolve o nome da exceção ou as permissões. */
 async function openResult(bytes: Uint8Array, password?: string) {
   const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  const task = getDocument({ data: new Uint8Array(bytes), password, standardFontDataUrl: STD_FONTS });
+  const task = getDocument({
+    data: new Uint8Array(bytes),
+    password,
+    standardFontDataUrl: STD_FONTS,
+  });
   try {
     const doc = await task.promise;
     const perms = await doc.getPermissions();
@@ -41,7 +45,9 @@ async function fillPasswords(page: import("@playwright/test").Page, pw: string, 
 }
 
 test.describe("Proteger PDF", () => {
-  test("gera PDF que exige senha e abre com a senha correta, com o mesmo texto @mobile", async ({ page }) => {
+  test("gera PDF que exige senha e abre com a senha correta, com o mesmo texto @mobile", async ({
+    page,
+  }) => {
     await openTool(page, "proteger-pdf");
     await upload(page, [pdfPayload("contrato de locação.pdf", await makePdf(3, "Cláusula"))]);
     await expect(page.getByTestId("file-row")).toHaveCount(1);
@@ -65,7 +71,9 @@ test.describe("Proteger PDF", () => {
     expect(await pdfTexts(bytes, pw)).toEqual(["Cláusula 1", "Cláusula 2", "Cláusula 3"]);
   });
 
-  test("aplica restrições (sem imprimir e sem copiar) e senha de proprietário", async ({ page }) => {
+  test("aplica restrições (sem imprimir e sem copiar) e senha de proprietário", async ({
+    page,
+  }) => {
     await openTool(page, "proteger-pdf");
     await upload(page, [pdfPayload("relatorio.pdf", await makePdf(1, "Relatorio"))]);
     await fillPasswords(page, "abre1234");
@@ -121,7 +129,9 @@ test.describe("Proteger PDF", () => {
     await expect(page.getByTestId("result")).toHaveCount(0);
 
     await openTool(page, "proteger-pdf");
-    const locked = await encryptPdf(new Uint8Array(await makePdf(1, "Y")), { userPassword: "velha" });
+    const locked = await encryptPdf(new Uint8Array(await makePdf(1, "Y")), {
+      userPassword: "velha",
+    });
     await upload(page, [pdfPayload("ja-protegido.pdf", Buffer.from(locked))]);
     await expect(page.getByText(/já está protegido/).first()).toBeVisible();
     await fillPasswords(page, "nova1234");

@@ -2,7 +2,13 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "rea
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle, FileWarning, Lock, PenLine, RotateCcw } from "lucide-react";
 import type { ToolModule, WorkspaceProps } from "@/tools/types";
-import { fillForm, readFormFields, type FieldValue, type FormFieldInfo, type FormSummary } from "@/engine/forms";
+import {
+  fillForm,
+  readFormFields,
+  type FieldValue,
+  type FormFieldInfo,
+  type FormSummary,
+} from "@/engine/forms";
 import { blobFrom, formatBytes, outputName, readBytes } from "@/lib/files";
 import { toUserMessage } from "@/lib/errors";
 import { handoffFiles } from "@/lib/handoff";
@@ -25,7 +31,8 @@ function initialValues(fields: FormFieldInfo[]): Values {
 }
 
 function same(a: FieldValue | undefined, b: FieldValue | undefined): boolean {
-  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => x === b[i]);
+  if (Array.isArray(a) && Array.isArray(b))
+    return a.length === b.length && a.every((x, i) => x === b[i]);
   return a === b;
 }
 
@@ -339,7 +346,9 @@ function FormWorkspace({ files, reset, complete }: WorkspaceProps) {
 
   const initial = useMemo(() => (summary ? initialValues(summary.fields) : {}), [summary]);
   const editable = summary?.fields.filter((f) => !f.readOnly) ?? [];
-  const changedNames = editable.filter((f) => !same(values[f.name], initial[f.name])).map((f) => f.name);
+  const changedNames = editable
+    .filter((f) => !same(values[f.name], initial[f.name]))
+    .map((f) => f.name);
   const tooLong = editable.filter(
     (f) =>
       f.type === "text" &&
@@ -357,7 +366,9 @@ function FormWorkspace({ files, reset, complete }: WorkspaceProps) {
   const save = async () => {
     if (!summary) return;
     if (tooLong.length) {
-      setError(`O campo "${tooLong[0].label}" passou do limite de ${tooLong[0].maxLength} caracteres.`);
+      setError(
+        `O campo "${tooLong[0].label}" passou do limite de ${tooLong[0].maxLength} caracteres.`,
+      );
       return;
     }
     const ac = new AbortController();
@@ -424,10 +435,14 @@ function FormWorkspace({ files, reset, complete }: WorkspaceProps) {
         onReset={reset}
       />
     );
-  if (loadError) return <Notice title="Não foi possível abrir o PDF" text={loadError} onReset={reset} />;
+  if (loadError)
+    return <Notice title="Não foi possível abrir o PDF" text={loadError} onReset={reset} />;
   if (!summary)
     return (
-      <div className="h-64 animate-pulse rounded-3xl bg-muted" aria-label="Lendo campos do formulário" />
+      <div
+        className="h-64 animate-pulse rounded-3xl bg-muted"
+        aria-label="Lendo campos do formulário"
+      />
     );
   if (summary.fields.length === 0) return <NoFields file={input.file} summary={summary} />;
   if (saving)
@@ -471,7 +486,11 @@ function FormWorkspace({ files, reset, complete }: WorkspaceProps) {
         </p>
       )}
       {[...grouped.entries()].map(([page, list]) => (
-        <section key={page} className="space-y-4" aria-label={page >= 0 ? `Página ${page + 1}` : "Outros campos"}>
+        <section
+          key={page}
+          className="space-y-4"
+          aria-label={page >= 0 ? `Página ${page + 1}` : "Outros campos"}
+        >
           {grouped.size > 1 && (
             <h3 className="border-b pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {page >= 0 ? `Página ${page + 1}` : "Outros campos"}
@@ -528,7 +547,10 @@ function FormWorkspace({ files, reset, complete }: WorkspaceProps) {
 
 function Notice({ title, text, onReset }: { title: string; text: string; onReset: () => void }) {
   return (
-    <div className="rounded-3xl border border-dashed bg-card p-6 text-center sm:p-10" data-testid="error">
+    <div
+      className="rounded-3xl border border-dashed bg-card p-6 text-center sm:p-10"
+      data-testid="error"
+    >
       <h2 className="font-display text-xl font-bold">{title}</h2>
       <p className="mx-auto mt-2 max-w-lg text-muted-foreground">{text}</p>
       <Button className="mt-5" variant="outline" onClick={onReset}>

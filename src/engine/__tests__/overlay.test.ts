@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { PDFArray, PDFDict, PDFDocument, PDFName, PDFStream, StandardFonts, degrees } from "pdf-lib";
+import {
+  PDFArray,
+  PDFDict,
+  PDFDocument,
+  PDFName,
+  PDFStream,
+  StandardFonts,
+  degrees,
+} from "pdf-lib";
 import {
   TEXT_ASCENT,
   applyOverlay,
@@ -25,8 +33,29 @@ import { rgbaPng } from "./overlay-fixtures";
 /** Cabeçalho JPEG mínimo (SOF0) — o pdf-lib só lê o cabeçalho ao incorporar. */
 function fakeJpeg(w: number, h: number): Uint8Array {
   return new Uint8Array([
-    0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08, h >> 8, h & 255, w >> 8, w & 255, 0x03,
-    0x01, 0x11, 0x00, 0x02, 0x11, 0x01, 0x03, 0x11, 0x01, 0xff, 0xd9,
+    0xff,
+    0xd8,
+    0xff,
+    0xc0,
+    0x00,
+    0x11,
+    0x08,
+    h >> 8,
+    h & 255,
+    w >> 8,
+    w & 255,
+    0x03,
+    0x01,
+    0x11,
+    0x00,
+    0x02,
+    0x11,
+    0x01,
+    0x03,
+    0x11,
+    0x01,
+    0xff,
+    0xd9,
   ]);
 }
 
@@ -72,7 +101,9 @@ function imageXObjects(doc: PDFDocument, pageIndex: number): number {
   return xo
     .keys()
     .map((k) => xo.lookup(k))
-    .filter((s) => s instanceof PDFStream && s.dict.get(PDFName.of("Subtype"))?.toString() === "/Image").length;
+    .filter(
+      (s) => s instanceof PDFStream && s.dict.get(PDFName.of("Subtype"))?.toString() === "/Image",
+    ).length;
 }
 
 const text = (o: Partial<TextObj> & { text: string }): TextObj => ({
@@ -166,7 +197,9 @@ describe("applyOverlay", () => {
     const out = await PDFDocument.load(r.bytes);
     const fontNames = (pi: number) => {
       const f = out.getPage(pi).node.Resources()!.lookup(PDFName.of("Font"), PDFDict);
-      return f.keys().map((k) => (f.lookup(k, PDFDict).get(PDFName.of("BaseFont")) ?? "").toString());
+      return f
+        .keys()
+        .map((k) => (f.lookup(k, PDFDict).get(PDFName.of("BaseFont")) ?? "").toString());
     };
     expect(fontNames(0).join()).toContain("Helvetica-Bold");
     expect(fontNames(1).join()).toMatch(/Roboto/);
@@ -189,14 +222,102 @@ describe("applyOverlay", () => {
         width: 3,
       },
       { id: "dot", type: "stroke", page: 0, points: [{ x: 200, y: 200 }], color: "#000", width: 4 },
-      { id: "r", type: "rect", page: 0, x: 50, y: 300, w: 100, h: 40, stroke: "#16a34a", strokeWidth: 2, fill: null },
-      { id: "e", type: "ellipse", page: 0, x: 200, y: 300, w: 80, h: 50, stroke: "#1d4ed8", strokeWidth: 2, fill: null },
-      { id: "w", type: "rect", page: 0, x: 60, y: 80, w: 150, h: 30, stroke: null, strokeWidth: 0, fill: "#ffffff", whiteout: true },
-      { id: "h", type: "rect", page: 0, x: 60, y: 90, w: 150, h: 14, stroke: null, strokeWidth: 0, fill: "#fde047", fillOpacity: 0.4, highlight: true },
-      { id: "hs", type: "stroke", page: 0, points: [{ x: 70, y: 500 }, { x: 300, y: 500 }], color: "#fde047", width: 12, opacity: 0.4, highlight: true },
-      { id: "l", type: "line", page: 0, x1: 300, y1: 600, x2: 450, y2: 650, color: "#000000", width: 2, arrow: true },
-      { id: "m1", type: "mark", page: 0, kind: "check", x: 400, y: 100, size: 16, color: "#16a34a" },
-      { id: "m2", type: "mark", page: 0, kind: "cross", x: 430, y: 100, size: 16, color: "#dc2626" },
+      {
+        id: "r",
+        type: "rect",
+        page: 0,
+        x: 50,
+        y: 300,
+        w: 100,
+        h: 40,
+        stroke: "#16a34a",
+        strokeWidth: 2,
+        fill: null,
+      },
+      {
+        id: "e",
+        type: "ellipse",
+        page: 0,
+        x: 200,
+        y: 300,
+        w: 80,
+        h: 50,
+        stroke: "#1d4ed8",
+        strokeWidth: 2,
+        fill: null,
+      },
+      {
+        id: "w",
+        type: "rect",
+        page: 0,
+        x: 60,
+        y: 80,
+        w: 150,
+        h: 30,
+        stroke: null,
+        strokeWidth: 0,
+        fill: "#ffffff",
+        whiteout: true,
+      },
+      {
+        id: "h",
+        type: "rect",
+        page: 0,
+        x: 60,
+        y: 90,
+        w: 150,
+        h: 14,
+        stroke: null,
+        strokeWidth: 0,
+        fill: "#fde047",
+        fillOpacity: 0.4,
+        highlight: true,
+      },
+      {
+        id: "hs",
+        type: "stroke",
+        page: 0,
+        points: [
+          { x: 70, y: 500 },
+          { x: 300, y: 500 },
+        ],
+        color: "#fde047",
+        width: 12,
+        opacity: 0.4,
+        highlight: true,
+      },
+      {
+        id: "l",
+        type: "line",
+        page: 0,
+        x1: 300,
+        y1: 600,
+        x2: 450,
+        y2: 650,
+        color: "#000000",
+        width: 2,
+        arrow: true,
+      },
+      {
+        id: "m1",
+        type: "mark",
+        page: 0,
+        kind: "check",
+        x: 400,
+        y: 100,
+        size: 16,
+        color: "#16a34a",
+      },
+      {
+        id: "m2",
+        type: "mark",
+        page: 0,
+        kind: "cross",
+        x: 430,
+        y: 100,
+        size: 16,
+        color: "#dc2626",
+      },
     ];
     const r = await applyOverlay(src, objs);
     expect(r.objectsDrawn).toBe(objs.length);
@@ -240,28 +361,36 @@ describe("applyOverlay", () => {
     const img = xo.lookup(xo.keys()[0], PDFStream);
     expect(img.dict.has(PDFName.of("SMask"))).toBe(true);
     await expect(
-      applyOverlay(src, [{ id: "x", type: "image", page: 0, x: 0, y: 0, w: 10, h: 10, imageId: "b" }], {
-        b: { bytes: new Uint8Array([1, 2, 3]), format: "png" },
-      }),
+      applyOverlay(
+        src,
+        [{ id: "x", type: "image", page: 0, x: 0, y: 0, w: 10, h: 10, imageId: "b" }],
+        {
+          b: { bytes: new Uint8Array([1, 2, 3]), format: "png" },
+        },
+      ),
     ).rejects.toThrow(/imagens inseridas/);
   });
 
   it("recusa edição vazia, PDF inválido e PDF protegido por senha", async () => {
     const src = await makePdf(1);
     await expect(applyOverlay(src, [])).rejects.toThrow(/Nada foi adicionado/);
-    await expect(applyOverlay(src, [text({ text: "x", page: 5 })])).rejects.toThrow(/Nada foi adicionado/);
-    await expect(applyOverlay(new TextEncoder().encode("oi"), [text({ text: "x" })])).rejects.toThrow(
-      /não é um PDF/,
+    await expect(applyOverlay(src, [text({ text: "x", page: 5 })])).rejects.toThrow(
+      /Nada foi adicionado/,
     );
+    await expect(
+      applyOverlay(new TextEncoder().encode("oi"), [text({ text: "x" })]),
+    ).rejects.toThrow(/não é um PDF/);
     const enc = await encryptPdf(src, { userPassword: "1234" });
-    await expect(applyOverlay(enc, [text({ text: "x" })], {}, { name: "contrato ç.pdf" })).rejects.toThrow(
-      /contrato ç\.pdf.*protegido/,
-    );
+    await expect(
+      applyOverlay(enc, [text({ text: "x" })], {}, { name: "contrato ç.pdf" }),
+    ).rejects.toThrow(/contrato ç\.pdf.*protegido/);
   });
 
   it("aplica em 200 páginas, reporta progresso e respeita o cancelamento", async () => {
     const src = await makePdf(200);
-    const objs = Array.from({ length: 200 }, (_, i) => text({ id: `t${i}`, page: i, text: `Rubrica ${i + 1}` }));
+    const objs = Array.from({ length: 200 }, (_, i) =>
+      text({ id: `t${i}`, page: i, text: `Rubrica ${i + 1}` }),
+    );
     const progress: number[] = [];
     const r = await applyOverlay(src, objs, {}, { onProgress: (f) => progress.push(f) });
     expect(r.pagesChanged).toBe(200);
@@ -314,14 +443,37 @@ describe("funções de objetos", () => {
     const t2 = resizeObject(t, tb, { x: 0, y: 0, w: 50, h: 48 });
     expect(t2).toMatchObject({ size: 20, x: 0, y: 0 });
 
-    const line: OverlayObject = { id: "l", type: "line", page: 0, x1: 0, y1: 0, x2: 100, y2: 0, color: "#000", width: 2 };
+    const line: OverlayObject = {
+      id: "l",
+      type: "line",
+      page: 0,
+      x1: 0,
+      y1: 0,
+      x2: 100,
+      y2: 0,
+      color: "#000",
+      width: 2,
+    };
     const lb = objectBounds(line);
     const l2 = resizeObject(line, lb, { ...lb, w: lb.w / 2 });
     expect(l2.type === "line" && l2.x2).toBeCloseTo(49.5, 5);
     expect(arrowGeometry({ ...line, arrow: true })!.head[0]).toEqual({ x: 100, y: 0 });
 
-    const mark: OverlayObject = { id: "m", type: "mark", kind: "check", page: 0, x: 0, y: 0, size: 10, color: "#000" };
-    expect(resizeObject(mark, objectBounds(mark), { x: 1, y: 2, w: 30, h: 20 })).toMatchObject({ size: 20, x: 1, y: 2 });
+    const mark: OverlayObject = {
+      id: "m",
+      type: "mark",
+      kind: "check",
+      page: 0,
+      x: 0,
+      y: 0,
+      size: 10,
+      color: "#000",
+    };
+    expect(resizeObject(mark, objectBounds(mark), { x: 1, y: 2, w: 30, h: 20 })).toMatchObject({
+      size: 20,
+      x: 1,
+      y: 2,
+    });
     expect(markPath("cross", 0, 0, 10).match(/M/g)).toHaveLength(2);
   });
 

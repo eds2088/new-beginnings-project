@@ -192,9 +192,10 @@ const E = "(?![0-9A-Za-zÀ-ÿ])"; // fim sem letra/dígito colado
 const RE = {
   cpf: new RegExp(`${B}\\d{3}([. ]?)\\d{3}\\1\\d{3}[-. ]?\\d{2}${E}`, "g"),
   cnpj: new RegExp(`${B}[0-9A-Z]{2}\\.?[0-9A-Z]{3}\\.?[0-9A-Z]{3}\\/?[0-9A-Z]{4}-?\\d{2}${E}`, "g"),
-  email: /[A-Za-z0-9][A-Za-z0-9._%+-]*@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(?![A-Za-z0-9-])/g,
+  email:
+    /(?<![\p{L}\p{N}._%+-])[\p{L}\p{N}][\p{L}\p{N}._%+-]*@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.[A-Za-z]{2,}(?![\p{L}\p{N}-])/gu,
   phone: new RegExp(
-    `(?<![0-9A-Za-z+])(?:(\\+ ?55)[ .-]?)?(?:\\( ?(0?[1-9]{2}) ?\\)|(0?[1-9]{2}))?[ .-]?(9[ .]?\\d{4}|[2-5]\\d{3})([ .-]?)(\\d{4})${E}`,
+    `(?<![0-9A-Za-z+])(?<!\\d[ .-])(?:(\\+ ?55)[ .-]?)?(?:\\( ?(0?[1-9]{2}) ?\\)|(0?[1-9]{2}))?[ .-]?(9[ .]?\\d{4}|[2-5]\\d{3})([ .-]?)(\\d{4})${E}(?![ .-]\\d)`,
     "g",
   ),
   cep: new RegExp(`${B}\\d{2}\\.?\\d{3}-\\d{3}${E}`, "g"),
@@ -478,6 +479,77 @@ export function normalizeRect(r: Rect): Rect {
   };
 }
 
+/** Item bruto do pdf.js (`page.getTextContent().items`), só com o que usamos. */
+export interface RawTextItem {
+  str: string;
+  /** matriz [a, b, c, d, e, f] no espaço do usuário do PDF */
+  transform: number[];
+  width: number;
+  height: number;
+  hasEOL?: boolean;
+}
+
+/** Converte itens do pdf.js em itens posicionados (com a direção da linha de base). */
+export function toTextItems(raw: RawTextItem[]): TextItemLike[] {
+  return raw.map((it) => {
+    const [a, b, c, d, e, f] = it.transform;
+    const n = Math.hypot(a, b);
+    const dir: [number, number] = n > 1e-6 ? [a / n, b / n] : [1, 0];
+    const h = it.height || Math.hypot(c, d) || n;
+    return { str: it.str, x: e, y: f, width: it.width, height: h, hasEOL: it.hasEOL, dir };
+  });
+}
+
+/**
+ * Caixa na tela (pontos "visuais", origem no canto superior esquerdo, já considerando
+ * /Rotate e CropBox) — o mesmo sistema do viewport do pdf.js com escala 1.
+ */
+export interface ViewBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * Converte um retângulo do espaço do usuário do PDF para pontos visuais, usando a matriz
+ * do viewport do pdf.js em escala 1 (`page.getViewport({ scale: 1 }).transform`).
+ */
+export function rectToView(r: Rect, viewTransform: number[]): ViewBox {
+  const [a, b, c, d, e, f] = viewTransform;
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const x of [r.x0, r.x1])
+    for (const y of [r.y0, r.y1]) {
+      xs.push(a * x + c * y + e);
+      ys.push(b * x + d * y + f);
+    }
+  const x0 = Math.min(...xs);
+  const y0 = Math.min(...ys);
+  return { x: x0, y: y0, w: Math.max(...xs) - x0, h: Math.max(...ys) - y0 };
+}
+
+/** Limita a caixa à página e descarta caixas vazias (menores que `min` pontos). */
+export function clampBox(b: ViewBox, pageW: number, pageH: number, min = 1): ViewBox | null {
+  const x0 = Math.max(0, Math.min(b.x, b.x + b.w));
+  const y0 = Math.max(0, Math.min(b.y, b.y + b.h));
+  const x1 = Math.min(pageW, Math.max(b.x, b.x + b.w));
+  const y1 = Math.min(pageH, Math.max(b.y, b.y + b.h));
+  if (x1 - x0 < min || y1 - y0 < min) return null;
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+
+/** Caixa em pixels de uma imagem da página (arredondada para fora: nunca cobre menos). */
+export function boxToPixels(
+  b: ViewBox,
+  scaleX: number,
+  scaleY: number,
+): { x: number; y: number; w: number; h: number } {
+  const x = Math.floor(b.x * scaleX);
+  const y = Math.floor(b.y * scaleY);
+  return { x, y, w: Math.ceil((b.x + b.w) * scaleX) - x, h: Math.ceil((b.y + b.h) * scaleY) - y };
+}
+
 // ───────────────────────── verificação ─────────────────────────
 
 const NUMERIC_KINDS: SensitiveKind[] = ["cpf", "cnpj", "phone", "cep", "rg", "card"];
@@ -602,14 +674,18 @@ function asArray(doc: PDFDocument, o: PDFObject | undefined): PDFArray | undefin
 function isJsAction(doc: PDFDocument, a: PDFDict | undefined): boolean {
   if (!a) return false;
   const s = a.get(N("S"));
-  if (s instanceof PDFName && ["JavaScript", "Launch", "ImportData", "Rendition"].includes(s.decodeText()))
+  if (
+    s instanceof PDFName &&
+    ["JavaScript", "Launch", "ImportData", "Rendition"].includes(s.decodeText())
+  )
     return true;
   // cadeia /Next
   const next = a.get(N("Next"));
   const nd = asDict(doc, next);
   if (nd) return isJsAction(doc, nd);
   const na = asArray(doc, next);
-  if (na) for (let i = 0; i < na.size(); i++) if (isJsAction(doc, asDict(doc, na.get(i)))) return true;
+  if (na)
+    for (let i = 0; i < na.size(); i++) if (isJsAction(doc, asDict(doc, na.get(i)))) return true;
   return false;
 }
 
@@ -753,7 +829,8 @@ export async function applyRedaction(
   for (const [i, r] of byIndex) {
     throwIfAborted(opts.signal);
     const page = out.getPage(i);
-    for (const k of ["CropBox", "BleedBox", "TrimBox", "ArtBox", "UserUnit"]) page.node.delete(N(k));
+    for (const k of ["CropBox", "BleedBox", "TrimBox", "ArtBox", "UserUnit"])
+      page.node.delete(N(k));
     page.node.set(N("MediaBox"), out.context.obj([0, 0, r.width, r.height]));
     page.setRotation(degrees(0));
     const img = r.format === "png" ? await out.embedPng(r.image) : await out.embedJpg(r.image);

@@ -4,7 +4,7 @@ const content: ToolContent = {
   title: "OCR em PDF online grátis — PDF escaneado pesquisável",
   metaDescription:
     "Transforme PDF escaneado em PDF pesquisável e copiável com OCR em português. Grátis, sem cadastro e sem enviar o arquivo: o reconhecimento roda no navegador.",
-  h1: "OCR em PDF",
+  h1: "Fazer OCR em PDF",
   lead: "Reconheça o texto de PDFs digitalizados para pesquisar, selecionar e copiar — a aparência das páginas continua exatamente a mesma.",
   howTo: [
     "Toque em “Escolher arquivos” e selecione o PDF escaneado (até 5 de uma vez).",

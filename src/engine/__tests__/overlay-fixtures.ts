@@ -10,7 +10,11 @@ function crc32(buf: Uint8Array): number {
 }
 
 /** PNG RGBA real (pdf-lib decodifica o PNG ao incorporar). */
-export function rgbaPng(w: number, h: number, px: (x: number, y: number) => [number, number, number, number]): Uint8Array {
+export function rgbaPng(
+  w: number,
+  h: number,
+  px: (x: number, y: number) => [number, number, number, number],
+): Uint8Array {
   const raw = new Uint8Array((w * 4 + 1) * h);
   for (let y = 0; y < h; y++) {
     raw[y * (w * 4 + 1)] = 0;
@@ -45,4 +49,3 @@ export function rgbaPng(w: number, h: number, px: (x: number, y: number) => [num
   }
   return png;
 }
-

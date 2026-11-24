@@ -538,10 +538,11 @@ async function drawObject(
       });
       if (arrow) {
         const [t, l, r] = arrow.head;
-        page.drawSvgPath(
-          `M${r2(t.x)} ${r2(t.y)} L${r2(l.x)} ${r2(l.y)} L${r2(r.x)} ${r2(r.y)} Z`,
-          { x: 0, y: H, color },
-        );
+        page.drawSvgPath(`M${r2(t.x)} ${r2(t.y)} L${r2(l.x)} ${r2(l.y)} L${r2(r.x)} ${r2(r.y)} Z`, {
+          x: 0,
+          y: H,
+          color,
+        });
       }
       return;
     }
@@ -583,7 +584,10 @@ export async function applyOverlay(
     total++;
   }
   if (total === 0)
-    throw new UserError("Nada foi adicionado ao PDF ainda. Inclua pelo menos um item.", "EMPTY_EDIT");
+    throw new UserError(
+      "Nada foi adicionado ao PDF ainda. Inclua pelo menos um item.",
+      "EMPTY_EDIT",
+    );
 
   const fonts = new FontSet(doc);
   const embedded = new Map<string, Promise<PDFImage>>();

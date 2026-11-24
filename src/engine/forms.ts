@@ -33,12 +33,7 @@ import { UserError, throwIfAborted } from "@/lib/errors";
  * Isomórfico (navegador e Node).
  */
 
-export type FormFieldType =
-  | "text"
-  | "checkbox"
-  | "radio"
-  | "dropdown"
-  | "optionlist";
+export type FormFieldType = "text" | "checkbox" | "radio" | "dropdown" | "optionlist";
 
 export interface FormFieldInfo {
   /** nome completo (identificador) */
@@ -319,7 +314,9 @@ export async function fillForm(
       else continue;
       changed++;
     } else if (f instanceof PDFDropdown || f instanceof PDFOptionList) {
-      const list = (Array.isArray(value) ? value : typeof value === "string" && value ? [value] : [])
+      const list = (
+        Array.isArray(value) ? value : typeof value === "string" && value ? [value] : []
+      )
         .map((s) => s.trim())
         .filter(Boolean);
       const allowed = f.getOptions();
@@ -385,7 +382,10 @@ function resolveAppearance(doc: PDFDocument, widget: PDFWidgetAnnotation): PDFRe
 }
 
 /** Matriz que encaixa a aparência (BBox × Matrix) no /Rect do widget (PDF 32000, 12.5.5). */
-function appearanceMatrix(stream: PDFStream, rect: { x: number; y: number; width: number; height: number }): Matrix | null {
+function appearanceMatrix(
+  stream: PDFStream,
+  rect: { x: number; y: number; width: number; height: number },
+): Matrix | null {
   const bbox = numArray(stream.dict.lookup(PDFName.of("BBox")));
   if (!bbox || bbox.length !== 4) return null;
   const m = (numArray(stream.dict.lookup(PDFName.of("Matrix"))) ?? [1, 0, 0, 1, 0, 0]) as Matrix;

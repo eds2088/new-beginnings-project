@@ -44,9 +44,7 @@ function ProtectOptions({ files, value, onChange, disabled }: OptionsProps<Optio
   const [advanced, setAdvanced] = useState(false);
   const set = <K extends keyof Options>(k: K, v: Options[K]) => onChange({ ...value, [k]: v });
   const mismatch =
-    value.confirm.length > 0 && value.password !== value.confirm
-      ? "As senhas não conferem."
-      : null;
+    value.confirm.length > 0 && value.password !== value.confirm ? "As senhas não conferem." : null;
   const ownerError =
     value.ownerPassword && value.ownerPassword === value.password
       ? "Use uma senha diferente da senha de abertura (ou deixe em branco)."
@@ -221,9 +219,7 @@ const mod: ToolModule<Options> = {
       ];
     });
     const restricted = blocked(o);
-    const warnings = [
-      "Guarde a senha: sem ela o arquivo não abre e não há como recuperá-la.",
-    ];
+    const warnings = ["Guarde a senha: sem ela o arquivo não abre e não há como recuperá-la."];
     if (ownerGenerated)
       warnings.push(
         "Como você restringiu permissões sem definir uma senha de proprietário, criamos uma aleatória que não fica guardada. Para mudar as permissões depois, use Desbloquear PDF com a senha de abertura e proteja de novo.",
@@ -234,7 +230,9 @@ const mod: ToolModule<Options> = {
       );
     return {
       message:
-        files.length === 1 ? "PDF protegido com senha" : `${files.length} PDFs protegidos com senha`,
+        files.length === 1
+          ? "PDF protegido com senha"
+          : `${files.length} PDFs protegidos com senha`,
       files: out,
       stats: [
         { label: "Criptografia", value: "AES-256", tone: "good" },

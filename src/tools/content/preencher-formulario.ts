@@ -3,7 +3,7 @@ import type { ToolContent } from "@/tools/types";
 const content: ToolContent = {
   title: "Preencher formulário PDF online grátis — sem imprimir",
   metaDescription:
-    "Preencha formulários PDF com campos (fichas, requerimentos, cadastros) pelo celular ou computador e, se quiser, trave as respostas. Grátis e sem enviar o arquivo.",
+    "Preencha formulários PDF com campos (fichas, requerimentos, cadastros) pelo celular ou computador e, se quiser, trave as respostas. Grátis e sem enviar arquivo.",
   h1: "Preencher formulário PDF",
   lead: "Abra o PDF, responda os campos em um formulário fácil de usar no celular e baixe o documento preenchido — sem imprimir, sem escanear e sem cadastro.",
   howTo: [

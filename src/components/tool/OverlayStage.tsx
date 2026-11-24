@@ -301,14 +301,7 @@ export function ObjectShape({
       const img = images[o.imageId];
       if (!img) return null;
       return (
-        <image
-          href={img.url}
-          x={o.x}
-          y={o.y}
-          width={o.w}
-          height={o.h}
-          preserveAspectRatio="none"
-        />
+        <image href={img.url} x={o.x} y={o.y} width={o.w} height={o.h} preserveAspectRatio="none" />
       );
     }
   }
@@ -441,7 +434,14 @@ export function OverlayStage({
       };
     } else {
       const wasSelected = selectedId === o.id;
-      drag.current = { kind: "move", id: o.id, start, orig: o, moved: false, pointerId: e.pointerId };
+      drag.current = {
+        kind: "move",
+        id: o.id,
+        start,
+        orig: o,
+        moved: false,
+        pointerId: e.pointerId,
+      };
       if (!wasSelected) onSelect?.(o.id);
       else (drag.current as { reactivate?: boolean }).reactivate = true;
     }
@@ -640,7 +640,11 @@ export function PageNav({
         >
           <ChevronLeft className="h-5 w-5" aria-hidden="true" />
         </button>
-        <span className="min-w-28 text-center text-sm tabular-nums" aria-live="polite" data-testid="page-indicator">
+        <span
+          className="min-w-28 text-center text-sm tabular-nums"
+          aria-live="polite"
+          data-testid="page-indicator"
+        >
           Página {index + 1} de {count}
         </span>
         <button

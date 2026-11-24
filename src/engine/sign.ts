@@ -101,7 +101,11 @@ export function defaultRubricaPlacement(aspect: number, page: PageSize): Relativ
   };
 }
 
-export function clampRelative(p: RelativePlacement, aspect: number, page: PageSize): RelativePlacement {
+export function clampRelative(
+  p: RelativePlacement,
+  aspect: number,
+  page: PageSize,
+): RelativePlacement {
   const rw = Math.min(0.9, Math.max(0.02, p.rw));
   const rh = (rw * page.width) / Math.max(0.05, aspect) / page.height;
   return {
