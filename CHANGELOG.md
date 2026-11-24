@@ -2,12 +2,12 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Datas no fuso de Brasília.
 
-## [2.0.0] — 2026-11-17 — PDF Agora vira MolezaPDF
+## [2.0.0] — 2026-11-17 — PDF Agora vira BoraPDF
 
 Reconstrução completa sobre o template Lovable TanStack Start (React 19, Vite 7, Tailwind 4, Cloudflare Workers), aproveitando e corrigindo o código do PDF Agora.
 
 ### Adicionado
-- **Marca provisória MolezaPDF**: configuração central (`src/config/brand.ts`), símbolo, wordmark, paleta acessível, favicon, ícones PWA, imagem Open Graph (`scripts/brand-assets.mts`) e modo escuro.
+- **Marca provisória BoraPDF**: configuração central (`src/config/brand.ts`), símbolo, wordmark, paleta acessível, favicon, ícones PWA, imagem Open Graph (`scripts/brand-assets.mts`) e modo escuro.
 - **Catálogo de 39 ferramentas** com página própria, conteúdo de SEO, FAQ e limitações honestas (ver `FERRAMENTAS_IMPLEMENTADAS.md`).
 - **Processamento local**: pdf-lib, pdf.js, qpdf (WebAssembly, AES-256, reparo e otimização), Tesseract (OCR por/eng/spa), docx, ExcelJS, PptxGenJS, mammoth e pdfmake, todos servidos pelo próprio site.
 - **Fluxo unificado** de ferramenta (enviar → configurar → processar → resultado → continuar): detecção do tipo real do arquivo, lote com ZIP, renomear saídas, Compartilhar (Web Share), "Continuar com…" sem novo upload.

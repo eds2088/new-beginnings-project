@@ -38,13 +38,13 @@ npx wrangler deploy --config dist/server/wrangler.json
 npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY   # repita para cada segredo
 ```
 
-Ajuste `name` em `wrangler.jsonc` (ex.: `molezapdf`) antes do primeiro deploy. Variáveis `VITE_*` são embutidas **no build**: defina-as no ambiente de build (CI ou `.env.production`), não como secrets do Worker.
+Ajuste `name` em `wrangler.jsonc` (ex.: `borapdf`) antes do primeiro deploy. Variáveis `VITE_*` são embutidas **no build**: defina-as no ambiente de build (CI ou `.env.production`), não como secrets do Worker.
 
 ## Variáveis de ambiente
 
 | Variável | Onde | Obrigatória? | Para quê |
 |---|---|---|---|
-| `VITE_SITE_URL` | build | Recomendado | `https://molezapdf.com.br` (canonical, OG, sitemap) |
+| `VITE_SITE_URL` | build | Recomendado | `https://borapdf.com.br` (canonical, OG, sitemap) |
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | build | Para contas | Login no navegador |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Worker (secret) | Para contas, IA e pagamentos | Validação de token, créditos, assinaturas |
 | `AI_PROVIDER` + `LOVABLE_API_KEY` (e `AI_MODEL`) / `ANTHROPIC_API_KEY` (e `ANTHROPIC_MODEL`, `ANTHROPIC_EFFORT`) / `OPENAI_API_KEY` + `OPENAI_MODEL` | Worker | Para IA | Ver `INTEGRACOES.md` |
@@ -59,10 +59,10 @@ Ajuste `name` em `wrangler.jsonc` (ex.: `molezapdf`) antes do primeiro deploy. V
 
 1. **Verifique e registre** os domínios: `node scripts/check-domains.mjs molezapdf` e depois Registro.br (`.com.br`) e um registrador `.com`. Ver `MARCA_E_DOMINIOS.md`.
 2. Adicione as duas zonas na Cloudflare (troque os nameservers no Registro.br e no registrador do `.com`).
-3. Em *Workers → seu Worker → Domains & Routes*, adicione **Custom Domains**: `molezapdf.com.br`, `www.molezapdf.com.br`, `molezapdf.com` e `www.molezapdf.com`.
-4. O próprio Worker devolve **301** de `.com` e `www` para `https://molezapdf.com.br` (mesmo caminho e query). Teste:
+3. Em *Workers → seu Worker → Domains & Routes*, adicione **Custom Domains**: `borapdf.com.br`, `www.borapdf.com.br`, `borapdf.com` e `www.borapdf.com`.
+4. O próprio Worker devolve **301** de `.com` e `www` para `https://borapdf.com.br` (mesmo caminho e query). Teste:
    ```bash
-   curl -sI https://molezapdf.com/juntar-pdf | grep -i location   # → https://molezapdf.com.br/juntar-pdf
+   curl -sI https://borapdf.com/juntar-pdf | grep -i location   # → https://borapdf.com.br/juntar-pdf
    ```
 5. Ative *Always Use HTTPS* e HSTS (o Worker já envia o cabeçalho).
 6. E-mail: configure MX e SPF/DKIM/DMARC para `contato@`, `privacidade@` e `financeiro@` (e o SMTP do Supabase Auth).
@@ -70,7 +70,7 @@ Ajuste `name` em `wrangler.jsonc` (ex.: `molezapdf`) antes do primeiro deploy. V
 ## Supabase
 
 1. Aplique as migrações (`supabase db push` ou SQL Editor, em ordem).
-2. *Auth → URL Configuration*: Site URL `https://molezapdf.com.br`; Redirect URLs `https://molezapdf.com.br/conta`.
+2. *Auth → URL Configuration*: Site URL `https://borapdf.com.br`; Redirect URLs `https://borapdf.com.br/conta`.
 3. *Auth → Providers*: e-mail (com confirmação) e Google (opcional).
 4. *Auth → SMTP*: remetente do domínio.
 5. Confirme que `purge_expired_data` foi agendada (`select * from cron.job`) ou agende externamente.

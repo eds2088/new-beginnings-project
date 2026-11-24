@@ -1,20 +1,22 @@
 # Marca e domínios
 
-> **Situação: marca PROVISÓRIA. Os dois domínios NÃO foram verificados.** O ambiente de desenvolvimento não tinha acesso de rede a `registro.br`, `rdap.registro.br`, `rdap.verisign.com` nem `busca.inpi.gov.br`: as conexões foram recusadas pelo proxy, e um pedido de liberação de rede foi negado durante a sessão. Por isso, nenhum domínio foi apresentado como disponível. A triagem abaixo usa busca na web: um site indexado prova que o domínio está registrado, mas a ausência de resultado **não** prova que está livre.
+> **Situação: marca BoraPDF escolhida pelo cliente. Os dois domínios NÃO foram verificados.** O ambiente de desenvolvimento não tinha acesso de rede a `registro.br`, `rdap.registro.br`, `rdap.verisign.com` nem `busca.inpi.gov.br`: as conexões foram recusadas pelo proxy, e um pedido de liberação de rede foi negado durante a sessão. Por isso, nenhum domínio foi apresentado como disponível. A triagem abaixo usa busca na web: um site indexado prova que o domínio está registrado, mas a ausência de resultado **não** prova que está livre.
 >
-> **Antes de registrar, rode no seu computador:** `node scripts/check-domains.mjs` (consulta o RDAP da Verisign para `.com` e a API de disponibilidade do Registro.br para `.com.br`, e imprime uma tabela com data e fonte).
+> **Antes de registrar, rode no seu computador:** `node scripts/check-domains.mjs borapdf` (consulta o RDAP da Verisign para `.com` e a API de disponibilidade do Registro.br para `.com.br`, e imprime uma tabela com data e fonte).
 
-## Marca escolhida (provisória): **MolezaPDF**
+## Marca escolhida: **BoraPDF** (decisão do cliente em 24/11/2026)
 
-- **Domínio principal:** `molezapdf.com.br`. **Complementar:** `molezapdf.com`, com redirecionamento 301 para o `.com.br`, já implementado em `src/server/middleware.ts` e testado.
-- **Conceito:** "É moleza" é uma expressão usada no Brasil inteiro para dizer que algo é fácil. É exatamente a promessa do produto: resolver a papelada em PDF sem esforço. Escreve-se como se fala, não tem acento nem cedilha, não é regional e soa simpático sem ser infantil.
-- **Slogan:** *PDF é moleza.*
-- **Por que venceu:** maior pontuação no ranking (62/80). Nenhum produto, app ou perfil "MolezaPDF" foi encontrado, e não há semelhança com iLovePDF, Smallpdf, PDF24, Sejda, PDF2Go ou Adobe.
-- **Riscos identificados:**
-  1. Existe o **Moleza App** (molezaapp.com.br), marketplace de serviços de outro setor. Faça a busca de **MOLEZA** e **MOLEZAPDF** no INPI, classes **9** (software) e **42** (SaaS), antes de investir em marca.
-  2. Sentidos secundários leves: "moleza" também significa preguiça, e existe a brincadeira "quer moleza? senta no pudim". O risco é baixo em contexto, mas o tom de comunicação deve reforçar facilidade, não preguiça.
-  3. A disponibilidade dos domínios não foi confirmada (ver aviso acima).
-- **Trocar a marca** exige editar `src/config/brand.ts` (nome, wordmark, domínios, e-mails e cores), rodar `node --experimental-strip-types scripts/brand-assets.mts` (gera favicon, ícones e OG) e revisar textos que citam "moleza" (`HomePage.tsx`, `brand-assets.mts`). Todo o resto lê a configuração central.
+A pesquisa colocou o MolezaPDF em 1º (62 pontos). Em 24/11/2026 o cliente escolheu o **BoraPDF**, 3º colocado (60 pontos, empatado com MassaPDF), e a marca foi trocada em todo o produto.
+
+- **Domínio principal:** `borapdf.com.br`. **Complementar:** `borapdf.com`, com 301 para o `.com.br`, implementado em `src/server/middleware.ts` e testado.
+- **Conceito:** "Bora!" é a forma brasileira, informal e nacional, de dizer "vamos". Passa ação, rapidez e energia, e rende chamadas naturais: "Bora juntar seu PDF", "Bora comprimir". Curto (4 letras + PDF), sem acento, fácil de falar e de digitar.
+- **Slogan:** *Bora resolver seu PDF.*
+- **Riscos identificados pela pesquisa** (ver tabela abaixo e `docs/pesquisa-marca-e-concorrentes.json`):
+  1. **Várias marcas brasileiras já usam BORA** em outros setores: a plataforma de recompensas BORA (Core/Wibx), o app BORA+ (E4 Sistemas), Bora Pride e outros. Por ser palavra comum, a proteção no INPI tende a ser **fraca** no termo isolado, e a marca mista (nome + logotipo) é a mais defensável. Busque **BORA**, **BORAPDF** e **BORA PDF** no INPI, classes **9** e **42**, antes de investir.
+  2. **borbpdf.com**, de uma biblioteca de PDF, está a uma letra de distância (risco de digitação e confusão).
+  3. Diferenciação 6/10 na pesquisa: é gíria comum, então a identidade visual e o tom precisam carregar a distinção.
+  4. **Disponibilidade dos domínios não confirmada** (ver aviso no topo). Busca na web: nenhum site indexado em borapdf.com nem em borapdf.com.br foi encontrado, mas isso **não prova** que estão livres.
+- **Plano B:** se `borapdf.com.br` ou `borapdf.com` estiver registrado, os melhores candidatos com risco baixo são **MolezaPDF** (1º) e **MassaPDF** (2º). A troca leva minutos: editar `src/config/brand.ts` e rodar `scripts/brand-assets.mts`.
 
 ## As 5 melhores candidatas
 
@@ -70,21 +72,21 @@ Pesquisa feita em 17/11/2026 por busca na web (resultados indexados, lojas de ap
 
 ## Procedimento de registro (quando os domínios forem confirmados)
 
-1. Rode `node scripts/check-domains.mjs molezapdf` no seu computador e guarde a saída (data e fonte).
-2. Registre `molezapdf.com.br` no [Registro.br](https://registro.br) (exige CPF/CNPJ) e `molezapdf.com` em um registrador de `.com`. Ative a renovação automática e o bloqueio de transferência.
-3. Faça a busca no INPI (pePI → Marcas): MOLEZA e MOLEZAPDF, classes 9 e 42. Se estiver livre, deposite a marca (nominativa e mista, com o logotipo de `public/brand`).
-4. Reserve `@molezapdf` nas redes (Instagram, TikTok, X, YouTube, LinkedIn) e preencha `BRAND.social` em `src/config/brand.ts`, que alimenta o `sameAs` do schema.org.
+1. Rode `node scripts/check-domains.mjs borapdf` no seu computador e guarde a saída (data e fonte).
+2. Registre `borapdf.com.br` no [Registro.br](https://registro.br) (exige CPF/CNPJ) e `borapdf.com` em um registrador de `.com`. Ative a renovação automática e o bloqueio de transferência.
+3. Faça a busca no INPI (pePI → Marcas): BORA, BORAPDF e BORA PDF, classes 9 e 42. Se estiver livre, deposite a marca (nominativa e mista, com o logotipo de `public/brand`).
+4. Reserve `@borapdf` nas redes (Instagram, TikTok, X, YouTube, LinkedIn) e preencha `BRAND.social` em `src/config/brand.ts`, que alimenta o `sameAs` do schema.org.
 
 ## Configuração de domínio principal e redirecionamento
 
-- **Canônico:** `https://molezapdf.com.br` (`VITE_SITE_URL`). As tags canonical, Open Graph, o sitemap e o robots usam essa URL.
-- **Redirecionamento 301** de `molezapdf.com`, `www.molezapdf.com` e `www.molezapdf.com.br` para `https://molezapdf.com.br` (mesmo caminho e query), feito no Worker (`src/start.ts` → `canonicalRedirect`). Basta apontar os 4 hostnames para o mesmo Worker na Cloudflare (ver `DEPLOY.md`). Para desativar, use `CANONICAL_REDIRECT=false`.
+- **Canônico:** `https://borapdf.com.br` (`VITE_SITE_URL`). As tags canonical, Open Graph, o sitemap e o robots usam essa URL.
+- **Redirecionamento 301** de `borapdf.com`, `www.borapdf.com` e `www.borapdf.com.br` para `https://borapdf.com.br` (mesmo caminho e query), feito no Worker (`src/start.ts` → `canonicalRedirect`). Basta apontar os 4 hostnames para o mesmo Worker na Cloudflare (ver `DEPLOY.md`). Para desativar, use `CANONICAL_REDIRECT=false`.
 - Um único site e um único idioma publicado (pt-BR) evitam conteúdo duplicado.
 
 ## Identidade visual
 
-- **Símbolo:** folha de documento branca com canto dobrado em amarelo-ipê, sobre um quadrado verde-mata arredondado, e um rosto tranquilo de olhos fechados ("de boa", porque é moleza). Funciona em 16 px e em tamanhos grandes. Arquivos: `public/brand/favicon.svg`, `logo-512.png`, `icon-192.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `public/favicon.ico` e `logo-horizontal.svg`. Componente: `src/components/brand/Logo.tsx`.
-- **Wordmark:** "moleza" em azul-noite e "pdf" em verde, em minúsculas, na fonte Bricolage Grotesque ExtraBold.
+- **Símbolo:** folha de documento branca com canto dobrado em amarelo-ipê, sobre um quadrado verde-mata arredondado, com uma **seta para a frente** em azul-noite: "bora!", o PDF resolvido sem enrolação. Funciona em 16 px e em tamanhos grandes. Arquivos: `public/brand/favicon.svg`, `logo-512.png`, `icon-192.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `public/favicon.ico` e `logo-horizontal.svg`. Componente: `src/components/brand/Logo.tsx`.
+- **Wordmark:** "bora" em azul-noite e "pdf" em verde, em minúsculas, na fonte Bricolage Grotesque ExtraBold.
 - **Paleta** (contraste WCAG medido):
 
 | Cor | Hex | Uso | Contraste |
@@ -104,13 +106,13 @@ Pesquisa feita em 17/11/2026 por busca na web (resultados indexados, lojas de ap
 
 ## Tom de voz
 
-- Português do Brasil, próximo e direto, com "você". Simpático sem gírias forçadas: "é moleza", "prontinho" e "de boa" são usados com moderação, em momentos de sucesso.
+- Português do Brasil, próximo e direto, com "você". Animado sem forçar a gíria: "bora" aparece em chamadas para ação ("Bora juntar?", "Bora de novo") e em momentos de sucesso, com moderação.
 - Honesto sobre limitações: cada ferramenta tem uma seção "Limitações". Nunca prometer "sem perder qualidade" quando há perda, nem "validade jurídica" para assinatura visual.
 - Erros explicam o que aconteceu e o que fazer ("Este PDF está protegido por senha. Use Desbloquear PDF…").
 
 ## Conceito de comunicação
 
-- **Ideia central:** *PDF é moleza.* A burocracia brasileira é chata, mas o arquivo não precisa ser.
+- **Ideia central:** *Bora resolver seu PDF.* A burocracia brasileira é chata; o PDF não precisa travar ninguém.
 - **Mensagens de apoio:** "Seu arquivo não sai do seu aparelho (teste no modo avião)", "Diga o que precisa: 'PDF grande demais para o WhatsApp'", "Tarja que apaga de verdade".
 - **Situações para anúncios e conteúdo:** inscrição em concurso com limite de 2 MB; contrato para assinar e rubricar no celular; fatura de cartão com senha; RG fotografado que vira PDF.
 

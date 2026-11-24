@@ -49,7 +49,7 @@ Prova verificável para o usuário em `/sobre`: o teste do modo avião e a aba R
   - `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`, `Permissions-Policy`, `COOP`, HSTS (em HTTPS);
   - CSP com `frame-ancestors 'none'; base-uri 'self'; object-src 'none'`;
   - **CSP completa em modo report-only** (inclui `'wasm-unsafe-eval'`, necessário ao pdf.js, qpdf e Tesseract). Passe para modo de bloqueio depois de observar a produção.
-- **Domínio canônico:** 301 para `molezapdf.com.br` (evita conteúdo duplicado e hosts não oficiais).
+- **Domínio canônico:** 301 para `borapdf.com.br` (evita conteúdo duplicado e hosts não oficiais).
 
 ## 4. Navegador
 

@@ -5,7 +5,7 @@
  * usado na construção do projeto não tinha acesso de rede a esses serviços):
  *
  *   node scripts/check-domains.mjs                 # candidatos padrão
- *   node scripts/check-domains.mjs molezapdf boraPDF
+ *   node scripts/check-domains.mjs borapdf molezapdf
  *
  * Interpretação:
  *   .com    → RDAP HTTP 404 = não registrado; 200 = registrado.
@@ -14,7 +14,7 @@
  * Sempre confirme no site oficial antes de comprar: https://registro.br e um registrador .com.
  */
 const DEFAULT = [
-  "molezapdf", "ligeiropdf", "pdfzinho", "joinhapdf", "borapdf", "uaipdf", "oxepdf", "papumpdf",
+  "borapdf", "molezapdf", "ligeiropdf", "pdfzinho", "joinhapdf", "uaipdf", "oxepdf", "papumpdf",
   "sussapdf", "belezapdf", "pdfeito", "pdfnamao", "jeitopdf", "amopdf", "pdfarretado", "meupdf",
   "barbadapdf", "cafezinhopdf", "prontinhopdf", "tranquilopdf", "xodopdf", "tchepdf", "massapdf", "amomuitopdf",
 ];

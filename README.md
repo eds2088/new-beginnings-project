@@ -1,8 +1,8 @@
-# MolezaPDF — PDF é moleza.
+# BoraPDF — Bora resolver seu PDF.
 
 Plataforma brasileira de ferramentas de PDF: juntar, dividir, organizar, comprimir, converter, editar, assinar, proteger, tarjar dados, OCR e inteligência artificial, em português e pensada primeiro para o celular. **A maioria das ferramentas roda no navegador: o arquivo não sai do aparelho.**
 
-> Evolução completa do antigo **PDF Agora** (ver `AUDITORIA_INICIAL.md`). A marca **MolezaPDF é provisória**: os domínios `.com.br` e `.com` ainda não foram verificados (ver `MARCA_E_DOMINIOS.md`). Trocar a marca = editar `src/config/brand.ts`.
+> Evolução completa do antigo **PDF Agora** (ver `AUDITORIA_INICIAL.md`). Marca definida: **BoraPDF** (escolha do cliente, 3º no ranking da pesquisa). Os domínios `.com.br` e `.com` ainda **não** foram verificados (ver `MARCA_E_DOMINIOS.md`). Trocar a marca = editar `src/config/brand.ts`.
 
 ## Destaques
 

@@ -587,7 +587,7 @@ export function docModelToDocument(
     },
   };
   return new Document({
-    creator: opts.creator ?? "MolezaPDF",
+    creator: opts.creator ?? "BoraPDF",
     title: opts.title,
     styles,
     sections: model.sections.map((s, i) => {

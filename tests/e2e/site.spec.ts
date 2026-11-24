@@ -50,7 +50,7 @@ test.describe("SEO", () => {
       expect(res.status(), t.id).toBe(200);
       const html = await res.text();
       expect(html, t.id).toMatch(/<title>[^<]{10,}<\/title>/);
-      expect(html, t.id).toContain(`<link rel="canonical" href="https://molezapdf.com.br/${t.id}"/>`);
+      expect(html, t.id).toContain(`<link rel="canonical" href="https://borapdf.com.br/${t.id}"/>`);
       expect(html, t.id).toMatch(/<meta name="description" content="[^"]{40,}"/);
       expect(html.match(/<h1[\s>]/g)?.length, t.id).toBe(1);
       expect(html, t.id).toContain('"@type":"BreadcrumbList"');
@@ -60,11 +60,11 @@ test.describe("SEO", () => {
 
   test("sitemap lista todas as ferramentas e não lista páginas privadas; robots aponta o sitemap", async ({ request }) => {
     const xml = await (await request.get("/sitemap.xml")).text();
-    for (const t of TOOLS) expect(xml).toContain(`<loc>https://molezapdf.com.br/${t.id}</loc>`);
-    expect(xml).not.toContain("<loc>https://molezapdf.com.br/conta</loc>");
+    for (const t of TOOLS) expect(xml).toContain(`<loc>https://borapdf.com.br/${t.id}</loc>`);
+    expect(xml).not.toContain("<loc>https://borapdf.com.br/conta</loc>");
     expect(xml).not.toContain("/api/");
     const robots = await (await request.get("/robots.txt")).text();
-    expect(robots).toContain("Sitemap: https://molezapdf.com.br/sitemap.xml");
+    expect(robots).toContain("Sitemap: https://borapdf.com.br/sitemap.xml");
   });
 
   test("404 real e 301 das URLs antigas do PDF Agora", async ({ request }) => {

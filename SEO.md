@@ -5,7 +5,7 @@
 - **SSR com TanStack Start.** O HTML chega pronto, com `<title>`, `meta description`, canonical, Open Graph, Twitter Cards, JSON-LD e todo o conteúdo editorial (H1, passo a passo, seções, FAQ, limitações, ferramentas relacionadas). Só a área interativa da ferramenta é hidratada no cliente (`ClientOnly`). O original era uma SPA que injetava meta tags via `useEffect`.
 - **Uma URL por intenção de busca**, com slug em português na raiz: `/juntar-pdf`, `/comprimir-pdf`, `/pdf-para-word`, `/jpg-para-pdf`, `/ocr-pdf`, `/resumir-pdf`, `/assinar-pdf`, `/proteger-pdf`, `/pdf-para-texto` etc. São 39 páginas de ferramenta, cada uma com função real.
 - **Sinônimos sem duplicar conteúdo:** `/png-para-pdf`, `/unir-pdf`, `/compactar-pdf`, `/pdf-para-png`, `/chat-pdf` e outros respondem com **301** para a página canônica (`src/tools/redirects.ts`). As URLs antigas do PDF Agora (`/converter-pdf`, `/resumir-documento`, `/extrair-dados`) também têm 301.
-- **Canonical** absoluto em `https://molezapdf.com.br` (`VITE_SITE_URL`). `.com` e `www` respondem 301 para o domínio principal (middleware no Worker).
+- **Canonical** absoluto em `https://borapdf.com.br` (`VITE_SITE_URL`). `.com` e `www` respondem 301 para o domínio principal (middleware no Worker).
 - **hreflang:** só `pt-BR` e `x-default`, apontando para a própria página. Inglês e espanhol **não** são anunciados porque não existem. O original anunciava `/en/` e `/es/` inexistentes.
 - **404 real** (status 404 + página útil com links), sem soft-404.
 
@@ -64,9 +64,9 @@ Os detalhes e as limitações da medição estão em `TESTES_E_RESULTADOS.md`. O
 
 ## Checklist pós-deploy
 
-- [ ] Search Console: verificar o domínio (DNS), enviar `https://molezapdf.com.br/sitemap.xml` e acompanhar a cobertura.
+- [ ] Search Console: verificar o domínio (DNS), enviar `https://borapdf.com.br/sitemap.xml` e acompanhar a cobertura.
 - [ ] Bing Webmaster Tools: importar do Search Console.
-- [ ] Conferir que `molezapdf.com` responde 301 para o `.com.br` (em produção).
+- [ ] Conferir que `borapdf.com` responde 301 para o `.com.br` (em produção).
 - [ ] Testar resultados aprimorados (FAQ, HowTo, Breadcrumb).
 - [ ] Monitorar Core Web Vitals de campo (CrUX) após 28 dias de tráfego.
 

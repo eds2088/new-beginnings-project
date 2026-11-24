@@ -36,7 +36,7 @@ export interface PdfMakeLike {
   createPdf(docDefinition: PdfNode): PdfMakeDocument;
 }
 
-export const PDF_CREATOR = "MolezaPDF";
+export const PDF_CREATOR = "BoraPDF";
 
 /** Largura × altura em pontos, já na orientação pedida. */
 export function pageDimensions(size: DocPageSize, orientation: DocOrientation = "retrato") {

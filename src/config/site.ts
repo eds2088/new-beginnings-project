@@ -1,7 +1,7 @@
 import { BRAND } from "./brand";
 
 /**
- * URL canônica do site. Em produção defina VITE_SITE_URL (ex.: https://molezapdf.com.br).
+ * URL canônica do site. Em produção defina VITE_SITE_URL (ex.: https://borapdf.com.br).
  * O domínio .com deve redirecionar (301) para o .com.br — ver DEPLOY.md.
  */
 export const SITE_URL: string = (

@@ -2,8 +2,8 @@ import { BRAND } from "@/config/brand";
 import { cn } from "@/lib/utils";
 
 /**
- * Símbolo: uma folha de documento com canto dobrado (amarelo-ipê) e um rosto
- * tranquilo de olhos fechados — "de boa", porque PDF aqui é moleza.
+ * Símbolo: uma folha de documento com canto dobrado (amarelo-ipê) e uma seta
+ * para a frente — "bora!", o PDF resolvido sem enrolação.
  * Desenhado para funcionar em 16 px (favicon) e em tamanhos grandes.
  */
 export function LogoMark({ className, title }: { className?: string; title?: string }) {
@@ -21,21 +21,37 @@ export function LogoMark({ className, title }: { className?: string; title?: str
         fill="#FFFFFF"
       />
       <path d="M37.5 12v6.5a4 4 0 0 0 4 4H48z" fill={BRAND.colors.accent} />
-      <g fill="none" stroke={BRAND.colors.ink} strokeWidth="3.2" strokeLinecap="round">
-        <path d="M24 31.5q2.5-3 5 0" />
-        <path d="M36 31.5q2.5-3 5 0" />
-        <path d="M26 39q6.5 6 13 0" />
+      <g
+        fill="none"
+        stroke={BRAND.colors.ink}
+        strokeWidth="3.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M24 36h16" />
+        <path d="M34 29.5l6.5 6.5-6.5 6.5" />
       </g>
     </svg>
   );
 }
 
-export function Logo({ className, compact = false, srLabel }: { className?: string; compact?: boolean; srLabel?: string }) {
+export function Logo({
+  className,
+  compact = false,
+  srLabel,
+}: {
+  className?: string;
+  compact?: boolean;
+  srLabel?: string;
+}) {
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
       <LogoMark />
       {!compact && (
-        <span aria-hidden="true" className="font-display text-[1.35rem] font-extrabold leading-none tracking-tight">
+        <span
+          aria-hidden="true"
+          className="font-display text-[1.35rem] font-extrabold leading-none tracking-tight"
+        >
           <span className="text-foreground">{BRAND.wordmark.lead}</span>
           <span className="text-primary">{BRAND.wordmark.tail}</span>
         </span>

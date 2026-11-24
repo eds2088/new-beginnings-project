@@ -77,9 +77,8 @@ export function HomePage() {
             no seu aparelho
           </p>
           <h1 className="mt-5 text-balance font-display text-4xl font-extrabold leading-[1.05] sm:text-6xl">
-            PDF é{" "}
             <span className="relative whitespace-nowrap text-primary">
-              moleza
+              Bora
               <svg
                 aria-hidden="true"
                 viewBox="0 0 200 12"
@@ -93,8 +92,8 @@ export function HomePage() {
                   strokeLinecap="round"
                 />
               </svg>
-            </span>
-            .
+            </span>{" "}
+            resolver seu PDF.
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-balance text-base text-muted-foreground sm:text-lg">
             Junte, divida, comprima, converta, assine, proteja e reconheça texto em PDFs — em

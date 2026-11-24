@@ -17,8 +17,8 @@ export function markSvg(size = 64, rounded = true): string {
   <rect x="${rounded ? 2 : 0}" y="${rounded ? 2 : 0}" width="${rounded ? 60 : 64}" height="${rounded ? 60 : 64}" rx="${rounded ? 17 : 0}" fill="${C.primary}"/>
   <path d="M21 12h16.5L48 22.5V48a4 4 0 0 1-4 4H21a4 4 0 0 1-4-4V16a4 4 0 0 1 4-4z" fill="#FFFFFF"/>
   <path d="M37.5 12v6.5a4 4 0 0 0 4 4H48z" fill="${C.accent}"/>
-  <g fill="none" stroke="${C.ink}" stroke-width="3.2" stroke-linecap="round">
-    <path d="M24 31.5q2.5-3 5 0"/><path d="M36 31.5q2.5-3 5 0"/><path d="M26 39q6.5 6 13 0"/>
+  <g fill="none" stroke="${C.ink}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 36h16"/><path d="M34 29.5l6.5 6.5-6.5 6.5"/>
   </g>
 </svg>`;
 }
@@ -61,7 +61,7 @@ const pages: { file: string; w: number; h: number; html: string }[] = [
     html: `<div style="width:1200px;height:630px;box-sizing:border-box;padding:72px 80px;background:linear-gradient(135deg,#EEF7F2 0%,${C.paper} 55%,#FFF4D6 100%);display:flex;flex-direction:column;justify-content:space-between;font-family:I">
       <div style="display:flex;align-items:center;gap:20px">${markSvg(84)}${wordmark(64)}</div>
       <div>
-        <div style="font-family:B;font-weight:800;font-size:92px;line-height:1.02;color:${C.ink};letter-spacing:-0.03em">PDF é <span style="color:${C.primary}">moleza</span>.</div>
+        <div style="font-family:B;font-weight:800;font-size:84px;line-height:1.02;color:${C.ink};letter-spacing:-0.03em"><span style="color:${C.primary}">Bora</span> resolver seu PDF.</div>
         <div style="margin-top:22px;font-size:34px;color:#4A5568">Juntar, comprimir, converter, assinar e OCR — grátis, em português e no seu aparelho.</div>
       </div>
       <div style="display:flex;gap:14px;font-size:24px;color:${C.ink}">
