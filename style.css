@@ -113,8 +113,9 @@ body.lock{overflow:hidden}
 /* como funciona, avisos, trajeto */
 .subtop{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:-4px 0 10px}
 .subtop .icon-btn{min-height:36px;padding:4px 12px;font-size:14px}
-#alerts{position:sticky;top:0;z-index:7}
-.alertbar{background:var(--warn);border:2px solid var(--brand);border-radius:var(--radius);padding:10px 12px;margin:0 0 10px;box-shadow:0 6px 16px rgba(0,0,0,.15)}
+#alerts{position:fixed;left:0;right:0;bottom:calc(64px + var(--lift) + 100px + env(safe-area-inset-bottom));max-width:720px;margin:auto;padding:0 14px;z-index:8;pointer-events:none} /* flutua: não empurra a lista na hora do toque */
+#alerts .alertbar{pointer-events:auto}
+.alertbar{background:var(--warn);border:2px solid var(--brand);border-radius:var(--radius);padding:10px 12px;margin:0;box-shadow:0 6px 16px rgba(0,0,0,.15)}
 .alertbar div:not(.row){font-weight:600;margin:2px 0}
 .alertbar .row{margin:8px 0 0}
 .item.isnew{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 30%,transparent)}
@@ -148,3 +149,11 @@ body.fam .toast{bottom:24px}
 .status .big2{font-size:19px;display:block;margin-bottom:6px}
 .status .progress{margin:2px 0 6px}
 .status .mine{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+/* comentário por item */
+.item .pen{width:40px;min-height:40px;padding:0;flex:none;font-size:17px;background:transparent;border-color:transparent;opacity:.55}
+.item .pen.has{opacity:1;background:var(--warn);border-color:var(--line)}
+.item .txt small.note{color:var(--ink);font-style:italic;margin-top:2px}
+.noteedit{display:flex;gap:6px;padding:0 8px 8px 8px}
+.noteedit input{flex:1;min-width:0;min-height:46px}
+.status .notes{margin-top:6px}
+.status .notes div{margin:3px 0;background:var(--warn);border-radius:10px;padding:6px 10px}

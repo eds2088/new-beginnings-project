@@ -49,6 +49,7 @@ function renderStatus() {
   } else h += '<b class="big2">⏳ A feira ainda não começou</b>';
   if (me) h += `<div class="mine"><b>Seus itens:</b> ${me.bought} de ${me.total} comprados${me.missing.length ? ` · não achou: ${esc(me.missing.join(', '))}` : ''}${d.state === 'shopping' && me.pending.length ? ` · falta: ${esc(me.pending.join(', '))}` : ''}</div>`;
   else if (d.state !== 'done' && st.sent.length) h += '<div class="mine mute">Seu pedido ainda não apareceu na lista (chega quando o app de quem compra estiver aberto).</div>';
+  if (me && me.notes && Object.keys(me.notes).length) h += '<div class="notes">' + Object.entries(me.notes).map(([n, t]) => `<div>💬 <b>${esc(n)}:</b> ${esc(t)}</div>`).join('') + '</div>';
   el.innerHTML = h + '</div>';
 }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { /* ok */ } };

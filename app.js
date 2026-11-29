@@ -69,6 +69,7 @@ function normalize(o) {
   const fix = (i) => {
     i.id = i.id || uid();
     i.who = Array.isArray(i.who) ? i.who : [];
+    i.note = typeof i.note === 'string' ? i.note.slice(0, 140) : '';
     i.qty = num(i.qty) || 1;
     i.unit = i.unit || 'un';
     i.price = i.price === '' || i.price == null ? '' : num(i.price);
@@ -90,7 +91,7 @@ let meta = { rev: null, dirty: false };
 try { meta = { ...meta, ...JSON.parse(store.get(META)) }; } catch { /* ok */ }
 let { rev, dirty } = meta;
 let tab = 'Lista', catFilter = 'Todos', search = '', hideDone = false, openId = null, draft = null, shareText = '';
-let famReady = false, busy = false, timer = null, notice = '', sheetOpen = false, sheetMode = 'falta', whoFilter = '', carryOver = true, alerts = [], newIds = new Set(), everSynced = false;
+let noteId = null, famReady = false, busy = false, timer = null, notice = '', sheetOpen = false, sheetMode = 'falta', whoFilter = '', carryOver = true, alerts = [], newIds = new Set(), everSynced = false;
 
 const app = $('#app');
 
@@ -160,15 +161,15 @@ function detectChanges(before) { // o que outra pessoa pôs na lista enquanto eu
   }
   if (!msgs.length) return;
   alerts.push(...msgs);
-  toast(msgs[0] + (msgs.length > 1 ? ` e mais ${msgs.length - 1}` : ''));
   if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
 }
 /* ---- resumo do andamento para a família (sem lista completa, preços ou histórico) ---- */
 function statusOf(list, state) {
   const people = {};
   for (const i of list) for (const w of i.who) {
-    const p = people[w] || (people[w] = { total: 0, bought: 0, missing: [], pending: [] });
+    const p = people[w] || (people[w] = { total: 0, bought: 0, missing: [], pending: [], notes: {} });
     p.total++;
+    if (i.note) p.notes[i.name] = i.note;
     if (i.status === 1) p.bought++; else if (i.status === 2) p.missing.push(i.name); else p.pending.push(i.name);
   }
   const bought = list.filter((i) => i.status === 1).length, missing = list.filter((i) => i.status === 2).length;
@@ -203,7 +204,6 @@ async function takeInbox() { // pedidos que a família enviou pelo link de pedid
   }
   for (const i of s.list) if (!before.has(i.id) || num(i.qty) > before.get(i.id) + 0.001) newIds.add(i.id);
   save(); // grava já: a caixa foi esvaziada no servidor
-  toast(alerts[alerts.length - 1]);
   if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
   rerender();
 }
@@ -414,10 +414,10 @@ function addItems(items, who = '') {
 
 /* ================= Mensagens para a família ================= */
 function itemLine(i) {
-  const q = `${fq(i.qty)} ${i.unit}`;
-  if (i.status === 1) return `✅ ${i.name} — ${q}` + (i.price !== '' ? ` — ${money(i.price)}/${i.unit}` : '');
-  if (i.status === 2) return `❌ ${i.name} — não encontrei`;
-  return `⬜ ${i.name} — ${q}`;
+  const q = `${fq(i.qty)} ${i.unit}`, n = i.note ? ` · 💬 ${i.note}` : '';
+  if (i.status === 1) return `✅ ${i.name} — ${q}` + (i.price !== '' ? ` — ${money(i.price)}/${i.unit}` : '') + n;
+  if (i.status === 2) return `❌ ${i.name} — não encontrei` + n;
+  return `⬜ ${i.name} — ${q}` + n;
 }
 const sub = (items) => items.reduce((v, i) => v + (i.status === 1 ? num(i.qty) * num(i.price || 0) : 0), 0);
 function messageFor(items, title) {
@@ -439,9 +439,11 @@ function itemHTML(i) {
   return `<div class="item st${i.status}${newIds.has(i.id) ? ' isnew' : ''}" data-id="${i.id}">
   <div class="line">
     <button class="chk" data-a="toggle:${i.id}" aria-label="${i.status === 1 ? 'Desmarcar' : 'Marcar como comprado'}: ${esc(i.name)}">${['○', '✓', '✕'][i.status]}</button>
-    <div class="txt" data-a="open:${i.id}"><b>${esc(i.name)}${newIds.has(i.id) ? ' <span class="badge new">novo</span>' : ''}</b><small>${esc(meta)}</small></div>
+    <div class="txt" data-a="open:${i.id}"><b>${esc(i.name)}${newIds.has(i.id) ? ' <span class="badge new">novo</span>' : ''}</b><small>${esc(meta)}</small>${i.note ? `<small class="note">💬 ${esc(i.note)}</small>` : ''}</div>
+    <button class="pen${i.note ? ' has' : ''}" data-a="note:${i.id}" aria-label="Comentário sobre ${esc(i.name)}">✏️</button>
     <div class="step"><button data-a="dec:${i.id}" aria-label="Menos">−</button><span>${fq(i.qty)}</span><button data-a="inc:${i.id}" aria-label="Mais">+</button></div>
   </div>
+  ${noteId === i.id ? `<form class="noteedit" data-form="note"><input data-n="${i.id}" maxlength="140" enterkeyhint="done" autocomplete="off" placeholder="Ex.: tá caro · tá feio, não vou comprar" value="${esc(i.note)}"><button class="primary">OK</button>${i.note ? btn('Apagar', 'noteDel:' + i.id, 'ghost') : ''}</form>` : ''}
   ${open ? `<div class="panel"><div class="row">
     <label>Quantidade<input data-f="qty" data-id="${i.id}" inputmode="decimal" value="${esc(String(i.qty).replace('.', ','))}"></label>
     <label>Unidade<select data-f="unit" data-id="${i.id}">${UNITS.map((u) => `<option ${i.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select></label>
@@ -613,7 +615,7 @@ function renderSheet() { // painel "Falta muito?"/"Como funciona?"/"Finalizar"
 }
 function rerender() {
   const a = document.activeElement;
-  if (a && app.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) { renderBar(); renderSheet(); renderAlerts(); return; } // não atrapalha quem está digitando
+  if (noteId || (a && app.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) { renderBar(); renderSheet(); renderAlerts(); return; } // não atrapalha quem está digitando
   render();
 }
 function render() {
@@ -636,6 +638,8 @@ function fromAction(a, v) {
     case 'cat': catFilter = v; break;
     case 'open': openId = openId === v ? null : v; break;
     case 'hideDone': hideDone = !hideDone; break;
+    case 'note': noteId = v; return false; // abre (o cursor entra no campo logo após o desenho, no próprio toque)
+    case 'noteDel': { const i = find(v); if (i) i.note = ''; noteId = null; break; }
     case 'faltaMuito': sheetMode = 'falta'; sheetOpen = true; return false;
     case 'como': sheetMode = 'como'; sheetOpen = true; return false;
     case 'who': whoFilter = v; return false;
@@ -667,7 +671,7 @@ function fromAction(a, v) {
     case 'load': case 'repeat': {
       if (s.list.length && !confirm('Substituir a lista atual?')) return false;
       const src = (a === 'load' ? s.saved[+v] : s.history[+v]).items;
-      s.list = src.map((i) => ({ ...structuredClone(i), id: uid(), status: 0, price: '' })); s.trip = emptyTrip(); go('Lista'); break;
+      s.list = src.map((i) => ({ ...structuredClone(i), id: uid(), status: 0, price: '', note: '' })); s.trip = emptyTrip(); go('Lista'); break;
     }
     case 'delSaved': if (!confirm('Excluir lista salva?')) return false; s.saved.splice(+v, 1); break;
     case 'delHist': if (!confirm('Excluir esta feira do histórico?')) return false; s.history.splice(+v, 1); break;
@@ -682,7 +686,7 @@ function fromAction(a, v) {
         s.specs[k] = { unit: i.unit, qty: num(i.qty) || 1, price: i.price !== '' ? num(i.price) : (old.unit === i.unit && old.price != null ? old.price : ''), date: Date.now() };
       }
       s.lastDone = { ...statusOf(s.list, 'done'), finishedAt: Date.now() }; // a família vê "terminou, está voltando"
-      s.list = keep.map((i) => ({ ...structuredClone(i), id: uid(), status: 0, price: '' }));
+      s.list = keep.map((i) => ({ ...structuredClone(i), id: uid(), status: 0, price: '', note: '' }));
       s.trip = emptyTrip(); sheetOpen = false; alerts = []; newIds.clear(); go('Histórico');
       toast(keep.length ? `Feira guardada 🎉 · ${keep.length} itens ficaram para a próxima` : 'Feira guardada 🎉'); break;
     }
@@ -744,16 +748,19 @@ document.addEventListener('click', (e) => {
   const i = b.dataset.a.indexOf(':');
   const a = i < 0 ? b.dataset.a : b.dataset.a.slice(0, i), v = i < 0 ? '' : b.dataset.a.slice(i + 1);
   notice = '';
+  if (a !== 'note') noteId = null; // tocar em outra coisa fecha o comentário (o texto já foi salvo)
   if (a === 'famWa' || a === 'famCopy' || a === 'fullCopy') { famShare(a); return; }
   const persist = fromAction(a, v);
   if (persist) save();
   render();
+  if (a === 'note') { const el = app.querySelector(`[data-n="${v}"]`); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheetOpen) { sheetOpen = false; renderSheet(); } });
 document.addEventListener('submit', (e) => {
   const f = e.target.dataset.form;
   if (!f) return;
   e.preventDefault();
+  if (f === 'note') { noteId = null; render(); return; }
   if (f === 'quick') {
     const el = $('#quick'), items = parseOrder(el.value);
     if (!items.length) return;
@@ -769,6 +776,7 @@ document.addEventListener('submit', (e) => {
 });
 document.addEventListener('input', (e) => {
   const t = e.target;
+  if (t.dataset.n) { const i = find(t.dataset.n); if (i) { i.note = t.value.slice(0, 140); save(); } return; }
   if (t.dataset.sp) { const i = find(t.dataset.sp); if (i) { i.price = t.value.trim() === '' ? '' : (num(t.value) || ''); save(); } return; }
   if (t.id === 'search') { search = t.value; render(); const q = $('#search'); q.focus(); q.setSelectionRange(search.length, search.length); return; }
   if (t.dataset.f) { // editando item da lista sem perder o foco
