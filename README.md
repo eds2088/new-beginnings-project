@@ -10,16 +10,13 @@ App (PWA) para a feira do Ceagesp: recebe o pedido da família pelo WhatsApp, or
 4. **Finalizar feira** guarda no **Histórico**; o app passa a sugerir preço médio e a última unidade usada em cada produto.
 Funciona sem internet (os dados ficam no aparelho e sincronizam quando o sinal voltar).
 
-## Publicar (≈ 10 minutos)
-### 1. Supabase (sincronizar entre celulares)
-1. Crie um projeto em <https://supabase.com>.
-2. **SQL Editor → New query**, cole todo o `supabase.sql` e clique **Run**.
-3. **Project Settings → API**: copie a **Project URL** e a chave **anon / publishable** (nunca a `service_role`).
+## Publicar
+### 1. Supabase — já feito
+Projeto `minha-feira` (São Paulo) criado, `supabase.sql` aplicado e URL/chave anon gravadas em `config.js`. Para recriar em outro projeto: rode o `supabase.sql` no SQL Editor e troque a URL e a chave em `config.js` (chave **anon**, nunca a `service_role`).
 
 ### 2. Vercel
-1. <https://vercel.com/new> → importe este repositório. Framework: **Other** (o `vercel.json` já define tudo).
-2. Em **Environment Variables** crie `SUPABASE_URL` (Project URL) e `SUPABASE_ANON_KEY` (chave anon) e faça **Deploy**. O `build.mjs` gera o `config.js` a partir delas e recusa a chave `service_role`.
-   - Alternativa sem variáveis: preencha `config.js` e faça commit (a chave anon é pública por natureza).
+1. <https://vercel.com/new> → importe este repositório (branch de produção = `main`). Framework: **Other**; o `vercel.json` já define o resto. Não precisa de variáveis de ambiente.
+2. Clique **Deploy**. A cada push na `main`, a Vercel publica sozinha.
 
 ### 3. Família
 Abra o site, toque em **👥 Família** e envie o link para quem for usar. O link contém um código aleatório que funciona como senha: **quem tiver o link lê e edita tudo** — não publique. Depois, instale: Android: Chrome → menu → *Instalar app*; iPhone: Safari → Compartilhar → *Adicionar à Tela de Início*. (Abra o link da família *antes* de instalar.)
