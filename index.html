@@ -14,7 +14,7 @@
 <title>Minha Feira</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="locked">
 <header class="top">
   <h1>🧺 Minha Feira</h1>
   <button class="icon-btn" data-a="share" aria-label="Compartilhar acesso com a família">👥 Família</button>
@@ -25,6 +25,16 @@
 <div id="bar" class="bar" hidden></div>
 <nav id="nav" class="tabs" aria-label="Seções"></nav>
 <div id="sheet" class="sheet" hidden></div>
+<div id="login" class="login" hidden>
+  <form class="loginbox">
+    <div class="logo">🧺</div><h1>Minha Feira</h1><p class="mute" style="margin:0">Entre para ver a sua lista.</p>
+    <input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Login" required>
+    <input name="senha" type="password" autocomplete="current-password" placeholder="Senha" required>
+    <label class="row" style="margin:2px 0"><input type="checkbox" name="lembrar" checked style="width:22px;height:22px"> Manter conectado neste aparelho</label>
+    <div class="err" role="alert"></div>
+    <button class="primary" style="min-height:52px;font-size:18px">Entrar</button>
+  </form>
+</div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <datalist id="names"></datalist>
 <script src="config.js"></script>

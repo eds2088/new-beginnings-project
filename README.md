@@ -3,13 +3,19 @@
 App (PWA) para a feira do Ceagesp: recebe o pedido da família pelo WhatsApp, organiza a lista por seção, calcula o gasto e avisa a família do que foi comprado. Site estático — sem build, sem framework.
 
 ## Como usar na feira (toque em **❓ Como funciona?** no app)
-1. **Família faz a lista e envia**: por mensagem no WhatsApp, ou abrindo o link da família (👥) e adicionando direto.
-2. **Você junta os pedidos** na aba **Pedidos**: cole cada mensagem (pode colar várias de uma vez) e informe quem pediu. O app separa itens e quantidades (`2 kg de banana`, `banana x3`, `meio kilo de cebola`), corrige erros de digitação e **soma os itens repetidos de listas diferentes numa lista só**. Na Lista, filtre por pessoa pelos botões no topo. No Android, com o app instalado, também dá para usar **Compartilhar → Minha Feira** direto no WhatsApp.
-3. **▶ Iniciar trajeto**: o relógio começa a contar.
-4. **Comprando**: itens agrupados por seção; toque no círculo ao comprar (✓) ou marque “Não encontrei” (✕); **⏱ Falta muito?** mostra progresso, o que falta e o tempo estimado. Se alguém adicionar um item (ou aumentar a quantidade) enquanto você compra, aparece um **aviso amarelo no topo** e o item fica marcado como “novo”.
-5. **Finalizar**: a tela pede os preços que faltam, e você escolhe se os itens não comprados ficam na lista da próxima feira.
-6. **Fica salvo** no Histórico: preços, horários e duração. A próxima compra já vem com a **unidade, quantidade e último preço** de cada produto, e há o botão **↺ Repetir a última feira**.
+**Entrada:** o app do comprador pede login e senha (ver “Login” abaixo). A família **não** passa por essa tela: ela usa só o link de pedido.
+
+1. **Família monta o pedido** no **link de pedido** (👥 Família → *Enviar no WhatsApp*). Cada pessoa abre o link, escreve o nome, monta o pedido (toque nos produtos ou digite `2 kg tomate, banana`) e envia. Ela só consegue enviar: **não vê nem edita a sua lista**.
+2. **O pedido chega ao seu celular** na hora, com um **aviso amarelo no topo** (“📥 Maria enviou 4 itens”), o nome de quem pediu e os itens marcados como “novo”. Pedidos que chegam por WhatsApp também valem: na aba **Pedidos**, cole a mensagem e informe quem pediu (no Android, com o app instalado, dá para usar **Compartilhar → Minha Feira**).
+3. **Vários pedidos viram uma lista só**: itens repetidos são somados e mostram quem pediu. Na Lista, filtre por pessoa pelos botões do topo.
+4. **▶ Iniciar trajeto**: o relógio começa a contar.
+5. **Comprando**: itens por seção; toque no círculo ao comprar (✓) ou marque “Não encontrei” (✕); **⏱ Falta muito?** mostra progresso, o que falta e o tempo estimado. Se chegar item novo (ou a quantidade subir) enquanto você compra, o aviso aparece de novo.
+6. **Finalizar**: a tela pede os preços que faltam, e você escolhe se os itens não comprados ficam para a próxima feira.
+7. **Fica salvo** no Histórico: preços, horários e duração. A próxima compra já vem com **unidade, quantidade e último preço** de cada produto, e há o botão **↺ Repetir a última feira**.
 Funciona sem internet (os dados ficam no aparelho e sincronizam quando o sinal voltar).
+
+## Login
+A senha **não** está no código: só um código embaralhado (hash) em `AUTH_HASH`, no `app.js`. Para trocar: `node hash.mjs <login> <senha>`, cole o resultado em `AUTH_HASH` e publique. **Atenção:** é uma trava de tela. Ela impede o acesso casual (ex.: alguém pega o seu celular), mas não é segurança forte: como o repositório é público, quem quiser consegue descobrir uma senha simples testando palavras. Escolha uma senha longa e única, e lembre que a lista em si só pode ser lida por quem tem o link secreto da sala.
 
 ## Publicar
 ### 1. Supabase — já feito
@@ -20,7 +26,7 @@ Projeto `minha-feira` (São Paulo) criado, `supabase.sql` aplicado e URL/chave a
 2. Clique **Deploy**. A cada push na `main`, a Vercel publica sozinha.
 
 ### 3. Família
-Abra o site, toque em **👥 Família** e envie o link para quem for usar. O link contém um código aleatório que funciona como senha: **quem tiver o link lê e edita tudo** — não publique. Depois, instale: Android: Chrome → menu → *Instalar app*; iPhone: Safari → Compartilhar → *Adicionar à Tela de Início*. (Abra o link da família *antes* de instalar.)
+Abra o app, toque em **👥 Família → Enviar no WhatsApp** e mande o link de pedido. Ele só permite enviar pedidos. O botão *Copiar link de acesso total* serve só para abrir a lista em outro celular **seu** (e pede login); esse link dá acesso total, não envie para a família. Depois, instale: Android: Chrome → menu → *Instalar app*; iPhone: Safari → Compartilhar → *Adicionar à Tela de Início*. (Abra o link da família *antes* de instalar.)
 
 ## Como a previsão de tempo funciona
 Cada vez que você marca um item (comprado ou “não achei”), o app registra o horário e a seção. O tempo entre duas marcações vira uma amostra do seu ritmo; pausas acima de 10 min (café, fila) e marcações em rajada (< 3 s) são ignoradas. A previsão soma, para cada item pendente, o ritmo médio da **seção dele** (frutas, verduras…), combinando as feiras anteriores com o ritmo de hoje (que pesa o dobro). Com menos de 3 amostras usa 1m30s por item. O log fica no Histórico de cada feira e sincroniza com a família.

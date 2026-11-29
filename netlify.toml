@@ -1,6 +1,6 @@
 # Site estático: o "build" só copia os arquivos para dist/client (pasta que o Netlify já tinha salva para este site).
 [build]
-  command = "mkdir -p dist/client && cp index.html style.css app.js config.js sw.js manifest.json icon.png icon512.png dist/client/"
+  command = "mkdir -p dist/client && cp index.html pedido.html pedido.js style.css app.js config.js sw.js manifest.json icon.png icon512.png dist/client/"
   publish = "dist/client"
 
 [[headers]]

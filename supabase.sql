@@ -37,3 +37,57 @@ revoke all on function public.feira_read(uuid) from public;
 revoke all on function public.feira_write(uuid, bigint, jsonb) from public;
 grant execute on function public.feira_read(uuid) to anon, authenticated;
 grant execute on function public.feira_write(uuid, bigint, jsonb) to anon, authenticated;
+
+-- ===== Caixa de pedidos da família (link de pedido) =====
+-- A família só consegue ENVIAR, usando o código do link dela. Quem lê/retira os pedidos é o app do comprador (conhece a sala secreta).
+create table if not exists public.feira_codes (
+  code uuid primary key,
+  room uuid not null
+);
+create table if not exists public.feira_inbox (
+  id         bigint generated always as identity primary key,
+  room       uuid not null,
+  who        text not null,
+  items      jsonb not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists feira_inbox_room_idx on public.feira_inbox(room);
+alter table public.feira_codes enable row level security;
+alter table public.feira_inbox enable row level security;
+revoke all on public.feira_codes from anon, authenticated;
+revoke all on public.feira_inbox from anon, authenticated;
+
+create or replace function public.feira_register_code(p_room uuid, p_code uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if (select count(*) from public.feira_codes where room = p_room) >= 20 then raise exception 'Limite de links'; end if;
+  insert into public.feira_codes(code, room) values (p_code, p_room) on conflict (code) do nothing;
+end $$;
+
+create or replace function public.feira_pedido_send(p_code uuid, p_who text, p_items jsonb)
+returns bigint language plpgsql security definer set search_path = '' as $$
+declare r uuid; n bigint;
+begin
+  select room into r from public.feira_codes where code = p_code;
+  if r is null then raise exception 'Link inválido'; end if;
+  if p_who is null or length(trim(p_who)) not between 1 and 40 then raise exception 'Nome inválido'; end if;
+  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) not between 1 and 100 then raise exception 'Pedido inválido'; end if;
+  if octet_length(p_items::text) > 20000 then raise exception 'Pedido grande demais'; end if;
+  if (select count(*) from public.feira_inbox where room = r) >= 50 then raise exception 'Caixa de pedidos cheia'; end if;
+  insert into public.feira_inbox(room, who, items) values (r, trim(p_who), p_items) returning id into n;
+  return n;
+end $$;
+
+-- Retira (lê e apaga de uma vez): dois celulares do comprador nunca importam o mesmo pedido duas vezes.
+create or replace function public.feira_inbox_take(p_room uuid)
+returns jsonb language sql security definer set search_path = '' as $$
+  with t as (delete from public.feira_inbox where room = p_room returning id, who, items, created_at)
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'who', who, 'items', items, 'at', created_at) order by id), '[]'::jsonb) from t
+$$;
+
+revoke all on function public.feira_register_code(uuid, uuid) from public;
+revoke all on function public.feira_pedido_send(uuid, text, jsonb) from public;
+revoke all on function public.feira_inbox_take(uuid) from public;
+grant execute on function public.feira_register_code(uuid, uuid) to anon, authenticated;
+grant execute on function public.feira_pedido_send(uuid, text, jsonb) to anon, authenticated;
+grant execute on function public.feira_inbox_take(uuid) to anon, authenticated;

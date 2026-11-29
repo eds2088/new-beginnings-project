@@ -78,6 +78,7 @@ function normalize(o) {
   o.list.forEach(fix);
   o.history.forEach((h) => (h.items || []).forEach(fix));
   o.saved.forEach((l) => (l.items || []).forEach(fix));
+  if (o.familyCode && !/^[a-f0-9-]{36}$/.test(o.familyCode)) delete o.familyCode;
   if (!o.specs || typeof o.specs !== 'object' || Array.isArray(o.specs)) o.specs = {};
   if (!o.trip || typeof o.trip !== 'object' || !Array.isArray(o.trip.marks)) o.trip = emptyTrip();
   o.history.forEach((h) => { if (h.trip && !Array.isArray(h.trip.marks)) h.trip.marks = []; });
@@ -123,6 +124,7 @@ function merge(remote, local) {
   const tk = new Set(out.trip.marks.map((m) => m.id + '|' + m.t));
   remote.trip.marks.forEach((m) => { if (!tk.has(m.id + '|' + m.t)) out.trip.marks.push(m); });
   out.trip.start = [out.trip.start, remote.trip.start].filter((x) => x != null).sort((a, b) => a - b)[0] ?? null;
+  out.familyCode = out.familyCode || remote.familyCode;
   Object.entries(remote.specs).forEach(([k, v]) => { if (!out.specs[k] || (v.date || 0) > (out.specs[k].date || 0)) out.specs[k] = v; });
   return normalize(out);
 }
@@ -142,6 +144,7 @@ async function pull() {
     }
     everSynced = true;
     status(dirty ? '● Online · enviando…' : '● Online · sincronizado');
+    await takeInbox();
   } catch { status('Sem conexão · usando dados do aparelho', true); }
   finally { busy = false; }
   if (dirty) push();
@@ -157,6 +160,26 @@ function detectChanges(before) { // o que outra pessoa pôs na lista enquanto eu
   alerts.push(...msgs);
   toast(msgs[0] + (msgs.length > 1 ? ` e mais ${msgs.length - 1}` : ''));
   if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
+}
+async function takeInbox() { // pedidos que a família enviou pelo link de pedido
+  let got;
+  try { got = await rpc('feira_inbox_take', { p_room: room }); } catch { return; }
+  if (!Array.isArray(got) || !got.length) return;
+  const before = new Map(s.list.map((i) => [i.id, num(i.qty)]));
+  for (const p of got) {
+    const who = String(p.who || '').slice(0, 40);
+    const items = (Array.isArray(p.items) ? p.items : []).slice(0, 100)
+      .map((x) => ({ typed: cap(String(x.name || '').trim().slice(0, 60)), qty: num(x.qty) || 1, qtyGiven: true, unit: UNITS.includes(x.unit) ? x.unit : null, who }))
+      .filter((x) => x.typed);
+    if (!items.length) continue;
+    addItems(items);
+    alerts.push(`📥 ${who} enviou ${items.length} ${items.length === 1 ? 'item' : 'itens'}: ${items.slice(0, 4).map((x) => x.typed).join(', ')}${items.length > 4 ? '…' : ''}`);
+  }
+  for (const i of s.list) if (!before.has(i.id) || num(i.qty) > before.get(i.id) + 0.001) newIds.add(i.id);
+  save(); // grava já: a caixa foi esvaziada no servidor
+  toast(alerts[alerts.length - 1]);
+  if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
+  rerender();
 }
 async function push() {
   if (!SYNC || busy || !dirty) return;
@@ -481,9 +504,9 @@ function renderBar() {
   bar.innerHTML = `<div class="nums"><div>Gasto<b>${money(t.spent)}</b></div><div>Previsão<b>${money(t.est)}</b>${t.noPrice ? `<small>${t.noPrice} sem preço</small>` : ''}</div><button class="primary" data-a="faltaMuito">⏱ Falta muito?<small>${t.pending} ${t.pending === 1 ? 'item' : 'itens'}</small></button></div><progress max="${s.list.length}" value="${t.bought + t.missing}"></progress>`;
 }
 const HOW = [
-  ['👪', 'Família faz a lista', 'no WhatsApp ou direto no link'],
-  ['📤', 'Envia pra você', 'mensagem ou link da família'],
-  ['📥', 'Você junta os pedidos', 'cole em Pedidos · várias listas viram uma só'],
+  ['👪', 'Família monta o pedido', 'no link que você mandou (ou no WhatsApp)'],
+  ['📤', 'Envia', 'chega aqui com aviso e o nome de quem pediu'],
+  ['📥', 'Você junta os pedidos', 'vários pedidos viram uma lista só'],
   ['▶', 'Inicia o trajeto', 'o relógio começa a contar'],
   ['🛒', 'Compra', '✓ comprado · ✕ não achei · ⏱ Falta muito?', '➕ Chegou item novo? Aviso na hora, mesmo comprando'],
   ['✔', 'Finaliza', 'confere e registra os preços'],
@@ -511,6 +534,14 @@ function finishHTML() {
   if (left.length) h += `<label class="card row" style="cursor:pointer"><input type="checkbox" data-s="carry" ${carryOver ? 'checked' : ''} style="width:24px;height:24px"><span class="grow">Manter na lista os ${left.length} que não comprei, para a próxima feira</span></label>`;
   return h + `<div class="row">${btn('💾 Salvar feira', 'confirmFinish', 'primary grow')}</div></div>`;
 }
+function shareHTML() {
+  return `<div class="backdrop" data-a="closeSheet"></div><div class="sheetbox" role="dialog" aria-modal="true" aria-label="Família">
+  <div class="row"><b class="grow" style="font-size:20px">👥 Família</b>${btn('Fechar ✕', 'closeSheet', 'ghost')}</div>
+  <div class="card"><b>📝 Link de pedido</b><p class="mute" style="margin:4px 0 8px">Cada pessoa abre, escreve o nome e monta o pedido. Ele chega aqui com aviso. Ela <b>não vê nem edita</b> a sua lista.</p>
+  ${SYNC ? `<div class="row">${btn('📤 Enviar no WhatsApp', 'famWa', 'primary grow')}${btn('Copiar link', 'famCopy')}</div>` : '<p class="mute">Precisa da sincronização com o Supabase.</p>'}</div>
+  <div class="card"><b>📱 Outro celular seu</b><p class="mute" style="margin:4px 0 8px">Abre esta mesma lista (pede login). <b>Não envie para a família.</b></p><div class="row">${btn('Copiar link de acesso total', 'fullCopy')}</div></div>
+  <div class="row">${btn('🔒 Sair deste aparelho', 'logout', 'danger')}</div></div>`;
+}
 function renderAlerts() { // aviso de itens que outras pessoas adicionaram
   const el = $('#alerts');
   if (!alerts.length) { el.innerHTML = ''; return; }
@@ -524,6 +555,7 @@ function renderSheet() { // painel "Falta muito?"/"Como funciona?"/"Finalizar"
   if (el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return; // não atrapalha quem está digitando preço
   if (sheetMode === 'como') return void (el.innerHTML = comoHTML());
   if (sheetMode === 'finish') return void (el.innerHTML = finishHTML());
+  if (sheetMode === 'share') return void (el.innerHTML = shareHTML());
   const t = totals(), e = estimate(), total = s.list.length, done = t.bought + t.missing, pct = total ? Math.round((done / total) * 100) : 0;
   const now = Date.now(), started = s.trip.start;
   let h = `<div class="backdrop" data-a="closeSheet"></div><div class="sheetbox" role="dialog" aria-modal="true" aria-label="Falta muito?">
@@ -649,17 +681,22 @@ function fromAction(a, v) {
       a2.href = URL.createObjectURL(new Blob([JSON.stringify(s)], { type: 'application/json' }));
       a2.download = 'minha-feira-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a2.click(); return false;
     }
-    case 'share': {
-      const url = location.origin + location.pathname + '#feira=' + room;
-      if (!SYNC) { alert('A sincronização ainda não está configurada. Veja o README (Supabase).'); return false; }
-      if (!confirm('Este link dá acesso total à lista da família. Envie só para quem você confia.')) return false;
-      if (navigator.share) navigator.share({ title: 'Minha Feira', text: 'Nossa lista de feira:', url }).catch(() => {});
-      else navigator.clipboard?.writeText(url).then(() => toast('Link copiado'), () => prompt('Copie o link', url));
-      return false;
-    }
+    case 'share': sheetMode = 'share'; sheetOpen = true; return false;
+    case 'logout': try { localStorage.removeItem('feira-auth'); sessionStorage.removeItem('feira-auth'); } catch { /* ok */ } location.reload(); return false;
     default: return false;
   }
   return true;
+}
+const copyText = (t, msg) => (navigator.clipboard ? navigator.clipboard.writeText(t).then(() => toast(msg), () => prompt('Copie o link', t)) : prompt('Copie o link', t));
+async function famShare(a) {
+  if (a === 'fullCopy') { copyText(location.origin + location.pathname + '#feira=' + room, 'Link de acesso total copiado'); return; }
+  try {
+    if (!s.familyCode) { s.familyCode = uuid(); save(); }
+    await rpc('feira_register_code', { p_room: room, p_code: s.familyCode }); // ativa o link no servidor
+  } catch { toast('Sem conexão: não consegui ativar o link'); return; }
+  const u = new URL('pedido.html', location.href); u.search = ''; u.hash = s.familyCode;
+  if (a === 'famWa') wa('Oi! Monte seu pedido da feira por aqui: ' + u.href);
+  else copyText(u.href, 'Link de pedido copiado');
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]');
@@ -667,6 +704,7 @@ document.addEventListener('click', (e) => {
   const i = b.dataset.a.indexOf(':');
   const a = i < 0 ? b.dataset.a : b.dataset.a.slice(0, i), v = i < 0 ? '' : b.dataset.a.slice(i + 1);
   notice = '';
+  if (a === 'famWa' || a === 'famCopy' || a === 'fullCopy') { famShare(a); return; }
   const persist = fromAction(a, v);
   if (persist) save();
   render();
@@ -732,8 +770,29 @@ async function keepAwake() {
 document.addEventListener('visibilitychange', () => { keepAwake(); if (document.visibilityState === 'visible') pull(); });
 window.addEventListener('online', () => { pull(); });
 
+/* ================= Login (trava de entrada) ================= */
+// Só o código (hash) da senha fica no repositório. É uma trava de tela: impede o acesso casual,
+// mas quem conhece o código-fonte consegue contorná-la; os dados em si são protegidos pelo link secreto da sala.
+const AUTH_HASH = 'bdc33f74b0069c833b527f50c84b9b29fa59eb58a56d81ebf89c286f7833764b'; // gere outro com: node hash.mjs <login> <senha>
+const sha = async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+const authed = () => { try { return localStorage.getItem('feira-auth') === AUTH_HASH || sessionStorage.getItem('feira-auth') === AUTH_HASH; } catch { return false; } };
+function showLogin(onOk) {
+  const el = $('#login'), f = el.querySelector('form'), err = el.querySelector('.err');
+  el.hidden = false; document.body.classList.add('locked');
+  f.onsubmit = async (e) => {
+    e.preventDefault(); err.textContent = '';
+    let h = '';
+    try { h = await sha(`feira-v1|${f.login.value.trim().toLowerCase()}|${f.senha.value}`); } catch { err.textContent = 'Este navegador não suporta o login (use o endereço https).'; return; }
+    if (h === AUTH_HASH) {
+      try { (f.lembrar.checked ? localStorage : sessionStorage).setItem('feira-auth', h); } catch { /* ok */ }
+      el.hidden = true; document.body.classList.remove('locked'); onOk();
+    } else { await new Promise((r) => setTimeout(r, 1000)); err.textContent = 'Login ou senha incorretos.'; f.senha.value = ''; f.senha.focus(); }
+  };
+  f.login.focus();
+}
+
 /* ================= Início ================= */
-(function boot() {
+function boot() {
   if (params.get('feira')) history.replaceState(null, '', location.pathname + location.search); // não deixa o link secreto à vista
   const q = new URLSearchParams(location.search), shared = [q.get('title'), q.get('text'), q.get('url')].filter(Boolean).join('\n');
   if (shared) { // veio do "Compartilhar" do WhatsApp
@@ -750,5 +809,6 @@ window.addEventListener('online', () => { pull(); });
   if (SYNC) { pull(); setInterval(() => { if (document.visibilityState === 'visible') pull(); }, 4000); }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
   window.Feira = { parseOrder, resolve, get state() { return s; } }; // útil para testes
-})();
+}
+if (authed()) { document.body.classList.remove('locked'); boot(); } else showLogin(boot);
 })();
