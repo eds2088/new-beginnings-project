@@ -116,3 +116,34 @@ revoke all on function public.feira_status_set(uuid, jsonb) from public;
 revoke all on function public.feira_status_get(uuid) from public;
 grant execute on function public.feira_status_set(uuid, jsonb) to anon, authenticated;
 grant execute on function public.feira_status_get(uuid) to anon, authenticated;
+
+-- ===== Cópias de segurança automáticas =====
+-- Toda gravação de uma lista guarda uma cópia (no máx. 1 a cada 10 min, e sempre que o nº de feiras muda). Ficam as 300 mais recentes.
+create table if not exists public.feira_backups (
+  id bigint generated always as identity primary key, room uuid not null, rev bigint, data jsonb not null, created_at timestamptz not null default now());
+create index if not exists feira_backups_room_idx on public.feira_backups(room, created_at desc);
+alter table public.feira_backups enable row level security;
+revoke all on public.feira_backups from anon, authenticated;
+create or replace function public.feira_backup_trigger() returns trigger language plpgsql security definer set search_path = '' as $$
+declare last_at timestamptz; last_hist int;
+begin
+  select b.created_at, jsonb_array_length(coalesce(b.data->'history','[]'::jsonb)) into last_at, last_hist
+    from public.feira_backups b where b.room = new.id order by b.created_at desc limit 1;
+  if last_at is null or last_at < now() - interval '10 minutes'
+     or last_hist is distinct from jsonb_array_length(coalesce(new.data->'history','[]'::jsonb)) then
+    insert into public.feira_backups(room, rev, data) values (new.id, new.rev, new.data);
+    delete from public.feira_backups where room = new.id and id not in
+      (select id from public.feira_backups where room = new.id order by created_at desc limit 300);
+  end if;
+  return new;
+end $$;
+revoke all on function public.feira_backup_trigger() from public, anon, authenticated;
+drop trigger if exists feira_backup on public.feira_rooms;
+create trigger feira_backup after insert or update on public.feira_rooms for each row execute function public.feira_backup_trigger();
+-- Restaurar a versão de uma lista (pelo SQL Editor):
+--   update public.feira_rooms set data = (select data from public.feira_backups where id = <ID_DO_BACKUP>), rev = rev + 1 where id = '<SALA>';
+
+-- ===== Cache de preços de referência (Edge Function "precos", em supabase/functions/precos) =====
+create table if not exists public.feira_precos (term text primary key, data jsonb, fetched_at timestamptz not null default now());
+alter table public.feira_precos enable row level security;
+revoke all on public.feira_precos from anon, authenticated;

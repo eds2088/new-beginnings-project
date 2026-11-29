@@ -70,6 +70,7 @@ function normalize(o) {
     i.id = i.id || uid();
     i.who = Array.isArray(i.who) ? i.who : [];
     i.note = typeof i.note === 'string' ? i.note.slice(0, 140) : '';
+    if (i.ref && typeof i.ref !== 'object') delete i.ref;
     i.qty = num(i.qty) || 1;
     i.unit = i.unit || 'un';
     i.price = i.price === '' || i.price == null ? '' : num(i.price);
@@ -80,6 +81,7 @@ function normalize(o) {
   o.history.forEach((h) => (h.items || []).forEach(fix));
   o.saved.forEach((l) => (l.items || []).forEach(fix));
   if (o.familyCode && !/^[a-f0-9-]{36}$/.test(o.familyCode)) delete o.familyCode;
+  if (!Array.isArray(o.names)) o.names = [];
   if (!o.specs || typeof o.specs !== 'object' || Array.isArray(o.specs)) o.specs = {};
   if (!o.trip || typeof o.trip !== 'object' || !Array.isArray(o.trip.marks)) o.trip = emptyTrip();
   o.history.forEach((h) => { if (h.trip && !Array.isArray(h.trip.marks)) h.trip.marks = []; });
@@ -91,7 +93,7 @@ let meta = { rev: null, dirty: false };
 try { meta = { ...meta, ...JSON.parse(store.get(META)) }; } catch { /* ok */ }
 let { rev, dirty } = meta;
 let tab = 'Lista', catFilter = 'Todos', search = '', hideDone = false, openId = null, draft = null, shareText = '';
-let noteId = null, famReady = false, busy = false, timer = null, notice = '', sheetOpen = false, sheetMode = 'falta', whoFilter = '', carryOver = true, alerts = [], newIds = new Set(), everSynced = false;
+let noteId = null, refEditId = null, feiraIdx = 0, assignFor = [], famReady = false, busy = false, timer = null, notice = '', sheetOpen = false, sheetMode = 'falta', whoFilter = '', carryOver = true, alerts = [], newIds = new Set(), everSynced = false;
 
 const app = $('#app');
 
@@ -163,6 +165,115 @@ function detectChanges(before) { // o que outra pessoa pôs na lista enquanto eu
   alerts.push(...msgs);
   if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
 }
+/* ================= Economia vs Oba e alocação por pessoa ================= */
+const ME = 'Eu';
+const PRICE_FN = SYNC ? cfg.url.replace(/\/$/, '') + '/functions/v1/precos' : null;
+const r2 = (x) => Math.round(x * 100) / 100;
+const perKg = (r) => (r.mu === 'kg' ? r.price : r.wkg ? r.price / r.wkg : null);
+const perPiece = (r) => (r.mu === 'kg' ? r.price * (r.mult || 1) : r.price);
+function defaultConv(r, unit) { // como comparar a minha unidade com a da loja (dá para ajustar)
+  const kg = perKg(r), piece = r.mu === 'kg'; // piece: a loja vende a granel e informa o peso médio de 1 unidade
+  if (unit === 'kg') return kg != null ? { basis: 'kg', factor: 1, guess: false } : { basis: 'un', factor: 1, guess: true };
+  if (unit === 'g') return kg != null ? { basis: 'kg', factor: 0.001, guess: false } : { basis: 'un', factor: 1, guess: true };
+  if (unit === 'dúzia') return { basis: 'un', factor: 12, guess: !piece };
+  if (unit === 'un') return { basis: 'un', factor: 1, guess: !piece && !!r.wkg }; // 1 unidade × 1 embalagem com peso: provável diferença
+  return { basis: 'un', factor: 1, guess: true }; // saco, caixa, bandeja, maço: a quantidade varia
+}
+function refUnit(i) { // preço da loja convertido para a MINHA unidade
+  const r = i.ref;
+  if (!r || r.none || r.off || !r.price) return null;
+  const base = r.basis === 'kg' ? perKg(r) : perPiece(r);
+  return base == null ? null : base * (num(r.factor) || 0);
+}
+const paid = (i) => (i.status === 1 && i.price !== '' ? num(i.qty) * num(i.price) : 0);
+function saving(i) { const u = refUnit(i); return paid(i) && u ? (u - num(i.price)) * num(i.qty) : null; }
+const owners = (i) => (i.who.length ? i.who : [ME]);
+function summary(items) { // total pago, quanto sairia na loja e economia — no geral e por pessoa (itens divididos igualmente)
+  const per = {}; let total = 0, ref = 0, save = 0, compared = 0, bought = 0;
+  for (const i of items) {
+    const p = paid(i); if (!p) continue;
+    const sv = saving(i); total += p; bought++;
+    if (sv != null) { ref += p + sv; save += sv; compared++; }
+    const os = owners(i);
+    for (const o of os) { const x = per[o] || (per[o] = { total: 0, save: 0, ref: 0 }); x.total += p / os.length; if (sv != null) { x.save += sv / os.length; x.ref += (p + sv) / os.length; } }
+  }
+  return { total, ref, save, compared, bought, per };
+}
+const findAny = (id) => s.list.find((i) => i.id === id) || s.history.flatMap((h) => h.items).find((i) => i.id === id);
+const feiraOf = (id) => s.history.find((h) => h.items.some((i) => i.id === id));
+function afterHistEdit(i) { // mexeu numa feira já fechada: recalcula o total e o resumo que a família vê
+  const h = feiraOf(i.id); if (!h) return;
+  h.total = summary(h.items).total;
+  if (h === s.history[0]) {
+    const fin = (s.lastDone && s.lastDone.finishedAt) || (h.trip && h.trip.end) || Date.now();
+    const start = (s.lastDone && s.lastDone.start) || (h.trip && h.trip.start) || null;
+    s.lastDone = { ...statusOf(h.items, 'done'), start, finishedAt: fin };
+  }
+}
+function attachRef(i, r) {
+  if (!r) { i.ref = { none: true, at: Date.now() }; return; }
+  const keep = i.ref && i.ref.manual && i.ref.name === r.name ? { basis: i.ref.basis, factor: i.ref.factor, manual: true } : defaultConv(r, i.unit);
+  i.ref = { ...r, ...keep, at: Date.now() };
+}
+const refBusy = new Set();
+async function fetchRefs(items, force = false) { // busca preços no Oba (pela função do Supabase, com cache de 3 dias)
+  if (!PRICE_FN) return 0;
+  const need = items.filter((i) => (force || !i.ref) && !refBusy.has(i.id));
+  if (!need.length) return 0;
+  need.forEach((i) => refBusy.add(i.id));
+  try {
+    const r = await fetch(PRICE_FN, { method: 'POST', headers: { apikey: cfg.key, Authorization: 'Bearer ' + cfg.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ names: [...new Set(need.map((i) => i.name))] }) });
+    if (!r.ok) throw Error(await r.text());
+    const { results } = await r.json();
+    for (const old of need) {
+      const i = findAny(old.id); // a lista pode ter sido sincronizada enquanto buscava
+      if (i && old.name in results) { attachRef(i, results[old.name]); afterHistEdit(i); }
+    }
+    save(); rerender(); return need.length;
+  } catch (e) { console.warn('preços:', e.message); return 0; }
+  finally { need.forEach((i) => refBusy.delete(i.id)); }
+}
+let refQueue = [], refTimer = null;
+function queueRef(i) { if (!PRICE_FN || i.ref) return; refQueue.push(i); clearTimeout(refTimer); refTimer = setTimeout(() => { const q = refQueue; refQueue = []; fetchRefs(q); }, 1500); }
+function allNames() {
+  const set = new Set([ME]);
+  for (const i of [...s.list, ...s.history.flatMap((h) => h.items)]) i.who.forEach((w) => set.add(w));
+  s.names.forEach((n) => set.add(n));
+  return [...set];
+}
+function toggleOwner(i, n) {
+  if (!i.who.length && n !== ME) { i.who = [n]; return; } // era só "Eu": passa para a pessoa (para dividir, toque em "Eu" também)
+  let w = i.who.length ? [...i.who] : [ME];
+  w = w.includes(n) ? w.filter((x) => x !== n) : [...w, n];
+  i.who = !w.length || (w.length === 1 && w[0] === ME) ? [] : w;
+}
+function whoChips(i) {
+  return `<div class="whochips"><small>Para quem:</small>${allNames().map((n) => { const on = n === ME ? !i.who.length || i.who.includes(ME) : i.who.includes(n);
+    return `<button class="chip ${on ? 'on' : ''}" data-a="assign:${i.id}:${esc(n)}">${n === ME ? '🙋 Eu' : esc(n)}</button>`; }).join('')}<button class="chip" data-a="assignNew:${i.id}">＋ nome</button></div>`;
+}
+const refPriceLabel = (r) => (r.mu === 'kg' ? `${money(r.price)}/kg · 1 unid. ≈ ${fq(r.mult)} kg` : `${money(r.price)} a embalagem${r.wkg ? ` de ${fq(r.wkg >= 1 ? r.wkg : r.wkg * 1000)} ${r.wkg >= 1 ? 'kg' : 'g'}` : ''}`);
+function refHTML(i) {
+  const r = i.ref, edit = refEditId === i.id;
+  if (!r) return PRICE_FN ? `<div class="ref">${btn('🔎 Comparar com o Oba', 'refGet:' + i.id, 'ghost')}</div>` : '';
+  if (r.none) return `<div class="ref mute">Sem produto parecido no Oba. ${btn('Tentar de novo', 'refGet:' + i.id, 'ghost')}</div>`;
+  const u = refUnit(i), sv = saving(i);
+  let h = `<div class="ref"><div><b>${esc(r.store)}:</b> <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a>${r.exact ? '' : ' <span class="badge new">parecido</span>'}${r.guess && !r.manual && !r.off ? ' <span class="badge new">⚠️ confira a unidade</span>' : ''}</div>`;
+  if (r.off) h += '<div class="mute">Não entra na comparação.</div>';
+  else h += `<div>${u ? `lá: <b>${money(u)}</b> por ${esc(i.unit)}` : 'ajuste a unidade para comparar'} <small class="mute">(${refPriceLabel(r)})</small>${sv != null ? (sv >= 0 ? ` · 💰 economizou <b>${money(sv)}</b>` : ` · pagou <b>${money(-sv)}</b> a mais`) : ''}</div>`;
+  if (edit) {
+    const kgOk = perKg(r) != null;
+    h += `<div class="conv">1 ${esc(i.unit)} = <input data-cf="${i.id}" inputmode="decimal" value="${esc(String(r.factor).replace('.', ','))}" aria-label="Quantidade equivalente">
+      <select data-cb="${i.id}" aria-label="Unidade da loja">${kgOk ? `<option value="kg" ${r.basis === 'kg' ? 'selected' : ''}>kg</option>` : ''}<option value="un" ${r.basis === 'un' ? 'selected' : ''}>${r.mu === 'kg' ? 'unidade(s)' : 'embalagem(ns)'}</option></select> da loja</div>`;
+    if (r.alts && r.alts.length) h += `<div class="row"><small>Trocar por:</small>${r.alts.map((a, k) => btn(esc(a.name) + ' · ' + money(a.price) + (a.mu === 'kg' ? '/kg' : ''), `refAlt:${i.id}:${k}`, 'chip')).join('')}</div>`;
+    h += `<div class="row">${btn(r.off ? 'Voltar a comparar' : 'Não comparar este item', 'refOff:' + i.id, 'ghost')}${btn('🔄 Buscar de novo', 'refGet:' + i.id, 'ghost')}${btn('Pronto', 'refEdit:', 'primary')}</div>`;
+  } else h += btn('ajustar', 'refEdit:' + i.id, 'ghost small');
+  return h + '</div>';
+}
+function moneyLine(sm, who) { // "gastou R$ X · economizou R$ Y"
+  const x = who ? sm.per[who] : sm; if (!x) return '';
+  return `gastou <b>${money(x.total)}</b>${x.ref ? (x.save >= 0 ? ` · 💰 economizou <b>${money(x.save)}</b>` : ` · pagou <b>${money(-x.save)}</b> a mais`) + ' vs Oba' : ''}`;
+}
+
 /* ---- resumo do andamento para a família (sem lista completa, preços ou histórico) ---- */
 function statusOf(list, state) {
   const people = {};
@@ -172,6 +283,8 @@ function statusOf(list, state) {
     if (i.note) p.notes[i.name] = i.note;
     if (i.status === 1) p.bought++; else if (i.status === 2) p.missing.push(i.name); else p.pending.push(i.name);
   }
+  const sm = summary(list);
+  for (const [w, p] of Object.entries(people)) { const x = sm.per[w]; if (x) { p.spent = r2(x.total); p.saved = x.ref ? r2(x.save) : null; } }
   const bought = list.filter((i) => i.status === 1).length, missing = list.filter((i) => i.status === 2).length;
   return { v: 1, state, start: s.trip.start, total: list.length, bought, missing, pending: list.length - bought - missing, people, updatedAt: Date.now() };
 }
@@ -269,6 +382,7 @@ function setStatus(i, st) {
     if (s.trip.start == null) s.trip.start = t;
     s.trip.marks.push({ id: i.id, t, cat: catOf(i.name) });
   }
+  if (st === 1) queueRef(i);
 }
 function intervals(trip) { // tempo entre uma marcação e a anterior, com a seção do item marcado
   const out = [];
@@ -420,9 +534,11 @@ function itemLine(i) {
   return `⬜ ${i.name} — ${q}` + n;
 }
 const sub = (items) => items.reduce((v, i) => v + (i.status === 1 ? num(i.qty) * num(i.price || 0) : 0), 0);
-function messageFor(items, title) {
-  const total = sub(items);
-  return `🧺 ${title}\n` + items.map(itemLine).join('\n') + (total ? `\nTotal: ${money(total)}` : '');
+function messageFor(items, title, who) {
+  const sm = summary(items), x = who ? sm.per[who] : sm;
+  let end = '';
+  if (x && x.total) end = `\nTotal: ${money(x.total)}` + (x.ref ? `\nEconomia vs Oba Hortifruti: ${money(x.save)}` : '');
+  return `🧺 ${title}\n` + items.map(itemLine).join('\n') + end;
 }
 const people = () => [...new Set(s.list.flatMap((i) => i.who))];
 const wa = (text) => window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
@@ -452,7 +568,7 @@ function itemHTML(i) {
     ${btn(i.status === 2 ? '↩ Voltar à lista' : '✕ Não encontrei', 'missing:' + i.id)}
     ${btn(s.fav.includes(i.name) ? '★ Favorito' : '☆ Favoritar', 'fav:' + i.name)}
     ${btn('🗑 Remover', 'remove:' + i.id, 'danger')}
-  </div></div>` : ''}
+  </div>${whoChips(i)}${refHTML(i)}</div>` : ''}
 </div>`;
 }
 function listView() {
@@ -461,6 +577,12 @@ function listView() {
   if (favs.length) h += `<div class="chips" aria-label="Favoritos">${favs.map((f) => `<button class="chip" data-a="add:${esc(f)}">＋ ${esc(f)}</button>`).join('')}</div>`;
   if (!s.list.length) {
     return h + `<div class="empty"><big>🛒</big>Lista vazia.<br>Toque num favorito acima, digite um produto,<br>ou cole o pedido da família na aba <b>Pedidos</b>.</div>${s.history.length ? `<div class="row">${btn('↺ Repetir a última feira (' + s.history[0].items.length + ' itens)', 'repeat:0', 'primary wide')}</div>` : ''}${savedHTML()}`;
+  }
+  assignFor = assignFor.filter((id) => s.list.some((i) => i.id === id));
+  if (assignFor.length && allNames().length > 1) {
+    const its = s.list.filter((i) => assignFor.includes(i.id)), first = its[0];
+    h += `<div class="card assign"><b>Para quem é ${esc(its.map((i) => i.name).join(', '))}?</b><div class="whochips">${allNames().map((n) => { const on = n === ME ? !first.who.length || first.who.includes(ME) : first.who.includes(n);
+      return `<button class="chip ${on ? 'on' : ''}" data-a="assignAll:${esc(n)}">${n === ME ? '🙋 Eu' : esc(n)}</button>`; }).join('')}<button class="chip" data-a="assignAllNew">＋ nome</button>${btn('Pronto', 'assignDone', 'primary')}</div></div>`;
   }
   if (whoFilter && !people().includes(whoFilter)) whoFilter = '';
   h += s.trip.start ? `<div class="trip">🚶 Trajeto em andamento desde ${clock(s.trip.start)}</div>` : `<div class="row">${btn('▶ Iniciar trajeto', 'startTrip', 'primary wide')}</div>`;
@@ -521,7 +643,14 @@ function historyView() {
     h += `<div class="card"><b>⏱ Seu tempo na feira</b><br>Duração média: <b>${fmtDur(timed.reduce((v, x) => v + (x.trip.end - x.trip.start) / 1000, 0) / timed.length)}</b>${e.avg !== null ? ` · ritmo: <b>${fmtPace(e.avg)}</b> por item` : ''}<br><small>Baseado em ${timed.length} ${timed.length === 1 ? 'feira' : 'feiras'} com horários registrados.</small></div>`;
   }
   const dur = (x) => (x.trip && x.trip.start && x.trip.end > x.trip.start ? ` · ⏱ ${fmtDur((x.trip.end - x.trip.start) / 1000)}` : '');
-  h += s.history.map((x, k) => `<div class="card hist"><b>${esc(x.date)} — ${money(x.total)}${dur(x)}</b>${x.items.map((i) => `<p>${['○', '✓', '✕'][i.status]} ${esc(i.name)} · ${fq(i.qty)} ${esc(i.unit)} · ${i.price === '' ? 'sem preço' : money(i.price) + '/' + esc(i.unit)}</p>`).join('')}<div class="row">${btn('Repetir esta lista', 'repeat:' + k, 'primary')}${btn('Excluir', 'delHist:' + k, 'danger')}</div></div>`).join('') || '<div class="empty"><big>🧾</big>Nenhuma feira finalizada ainda.</div>';
+  const all = summary(s.history.flatMap((x) => x.items));
+  if (all.ref) h += `<div class="card savebox"><b>💰 Economia total vs Oba Hortifruti: ${money(all.save)}</b><br><small>Comparando ${all.compared} de ${all.bought} itens comprados (no Oba sairia ${money(all.ref)}; você pagou ${money(all.ref - all.save)}).</small></div>`;
+  setTimeout(() => s.history.slice(0, 3).forEach((x) => fetchRefs(x.items.filter((i) => i.status === 1))), 0); // compara automaticamente as últimas feiras
+  h += s.history.map((x, k) => { const sm = summary(x.items), ps = Object.keys(sm.per);
+    return `<div class="card hist"><b>${esc(x.date)} — ${money(x.total)}${dur(x)}</b>
+    <p>${sm.ref ? `No Oba sairia <b>${money(sm.ref)}</b> pelos ${sm.compared} itens comparados · 💰 economia <b>${money(sm.save)}</b>` : PRICE_FN ? '<span class="mute">Comparando preços com o Oba…</span>' : ''}</p>
+    ${ps.length ? '<div class="per">' + ps.map((w) => `<div><b>${w === ME ? '🙋 Eu' : esc(w)}:</b> ${moneyLine(sm, w)}</div>`).join('') + '</div>' : ''}
+    <div class="row">${btn('Ver e editar itens', 'feira:' + k, 'primary')}${btn('Repetir esta lista', 'repeat:' + k)}${btn('Excluir', 'delHist:' + k, 'danger')}</div></div>`; }).join('') || '<div class="empty"><big>🧾</big>Nenhuma feira finalizada ainda.</div>';
   h += `<h2>Backup</h2><div class="row">${btn('Baixar backup', 'backup')}<label class="card" style="margin:0;padding:8px 12px">Restaurar arquivo <input id="restoreFile" type="file" accept="application/json"></label></div>`;
   return h;
 }
@@ -530,7 +659,8 @@ function renderBar() {
   if (tab !== 'Lista' || !s.list.length) { bar.hidden = true; return; }
   const t = totals();
   bar.hidden = false;
-  bar.innerHTML = `<div class="nums"><div>Gasto<b>${money(t.spent)}</b></div><div>Previsão<b>${money(t.est)}</b>${t.noPrice ? `<small>${t.noPrice} sem preço</small>` : ''}</div><button class="primary" data-a="faltaMuito">⏱ Falta muito?<small>${t.pending} ${t.pending === 1 ? 'item' : 'itens'}</small></button></div><progress max="${s.list.length}" value="${t.bought + t.missing}"></progress>`;
+  const sm = summary(s.list);
+  bar.innerHTML = `<div class="nums"><div>Gasto<b>${money(t.spent)}</b>${sm.ref ? `<small class="save">💰 ${sm.save >= 0 ? money(sm.save) + ' vs Oba' : money(-sm.save) + ' a mais'}</small>` : ''}</div><div>Previsão<b>${money(t.est)}</b>${t.noPrice ? `<small>${t.noPrice} sem preço</small>` : ''}</div><button class="primary" data-a="faltaMuito">⏱ Falta muito?<small>${t.pending} ${t.pending === 1 ? 'item' : 'itens'}</small></button></div><progress max="${s.list.length}" value="${t.bought + t.missing}"></progress>`;
 }
 const HOW = [
   ['👪', 'Família monta o pedido', 'no link que você mandou (ou no WhatsApp)'],
@@ -571,6 +701,22 @@ function shareHTML() {
   <div class="card"><b>📱 Outro celular seu</b><p class="mute" style="margin:4px 0 8px">Abre esta mesma lista (pede login). <b>Não envie para a família.</b></p><div class="row">${btn('Copiar link de acesso total', 'fullCopy')}</div></div>
   <div class="row">${btn('🔒 Sair deste aparelho', 'logout', 'danger')}</div></div>`;
 }
+function feiraHTML() {
+  const x = s.history[feiraIdx];
+  if (!x) return '<div class="backdrop" data-a="closeSheet"></div><div class="sheetbox"><div class="empty">Feira não encontrada.</div></div>';
+  const sm = summary(x.items), ps = Object.keys(sm.per);
+  const bought = x.items.filter((i) => i.status === 1), other = x.items.filter((i) => i.status !== 1);
+  let h = `<div class="backdrop" data-a="closeSheet"></div><div class="sheetbox" role="dialog" aria-modal="true" aria-label="Feira">
+  <div class="row"><b class="grow" style="font-size:20px">🧾 Feira de ${esc(x.date.split(',')[0])}</b>${btn('Fechar ✕', 'closeSheet', 'ghost')}</div>
+  <div class="card savebox"><div>Você pagou <b>${money(sm.total)}</b> em ${sm.bought} itens</div>${sm.ref ? `<div>💰 Economia vs Oba: <b>${money(sm.save)}</b> <small>(${sm.compared} itens comparados; lá sairia ${money(sm.ref)})</small></div>` : ''}${(() => { const n = x.items.filter((i) => i.status === 1 && i.ref && !i.ref.off && !i.ref.none && ((i.ref.guess && !i.ref.manual) || !i.ref.exact)).length; return n ? `<div>⚠️ <b>${n}</b> ${n === 1 ? 'item' : 'itens'} com produto “parecido” ou unidade a conferir: toque em “ajustar” ou “Não comparar”.</div>` : ''; })()}
+  ${ps.length ? '<div class="per">' + ps.map((w) => `<div><b>${w === ME ? '🙋 Eu' : esc(w)}:</b> ${moneyLine(sm, w)}</div>`).join('') + '</div>' : ''}</div>
+  <div class="row">${btn('🔄 Atualizar preços do Oba', 'refAll:' + feiraIdx, 'ghost')}</div>
+  <p class="mute" style="margin:4px 0">Mude preço, “para quem” e a comparação de cada item: os totais de cada pessoa se atualizam${feiraIdx === 0 ? ' e a família vê no link dela' : ''}.</p>`;
+  h += bought.map((i) => `<div class="hitem"><div class="row" style="margin:0"><b class="grow">${esc(i.name)}</b><small>${fq(i.qty)} ${esc(i.unit)} ×</small><input class="price" data-hp="${i.id}" inputmode="decimal" aria-label="Preço de ${esc(i.name)}" value="${i.price === '' ? '' : esc(String(r2(num(i.price))).replace('.', ','))}" placeholder="R$"></div>
+    ${i.note ? `<small class="note">💬 ${esc(i.note)}</small>` : ''}${whoChips(i)}${refHTML(i)}</div>`).join('');
+  if (other.length) h += `<h2>Não comprados <span>${other.length}</span></h2>` + other.map((i) => `<div class="hitem mute">${['○', '✓', '✕'][i.status]} ${esc(i.name)} · ${fq(i.qty)} ${esc(i.unit)}${i.note ? ` · 💬 ${esc(i.note)}` : ''}</div>`).join('');
+  return h + '</div>';
+}
 function renderAlerts() { // aviso de itens que outras pessoas adicionaram
   const el = $('#alerts');
   if (!alerts.length) { el.innerHTML = ''; return; }
@@ -585,6 +731,7 @@ function renderSheet() { // painel "Falta muito?"/"Como funciona?"/"Finalizar"
   if (sheetMode === 'como') return void (el.innerHTML = comoHTML());
   if (sheetMode === 'finish') return void (el.innerHTML = finishHTML());
   if (sheetMode === 'share') return void (el.innerHTML = shareHTML());
+  if (sheetMode === 'feira') { const box = el.querySelector('.sheetbox'), y = box ? box.scrollTop : 0; el.innerHTML = feiraHTML(); const nb = el.querySelector('.sheetbox'); if (nb) nb.scrollTop = y; return; }
   const t = totals(), e = estimate(), total = s.list.length, done = t.bought + t.missing, pct = total ? Math.round((done / total) * 100) : 0;
   const now = Date.now(), started = s.trip.start;
   let h = `<div class="backdrop" data-a="closeSheet"></div><div class="sheetbox" role="dialog" aria-modal="true" aria-label="Falta muito?">
@@ -638,6 +785,26 @@ function fromAction(a, v) {
     case 'cat': catFilter = v; break;
     case 'open': openId = openId === v ? null : v; break;
     case 'hideDone': hideDone = !hideDone; break;
+    case 'feira': feiraIdx = +v; refEditId = null; sheetMode = 'feira'; sheetOpen = true; fetchRefs(s.history[+v].items.filter((i) => i.status === 1)); return false;
+    case 'assign': { const j = v.indexOf(':'), i = findAny(v.slice(0, j)); if (!i) return false; toggleOwner(i, v.slice(j + 1)); afterHistEdit(i); break; }
+    case 'assignNew': { const n = (prompt('Nome da pessoa') || '').trim().slice(0, 40); const i = findAny(v); if (!n || !i) return false; if (!s.names.includes(n)) s.names.push(n); toggleOwner(i, n); afterHistEdit(i); break; }
+    case 'assignAll': case 'assignAllNew': {
+      let n = v; if (a === 'assignAllNew') { n = (prompt('Nome da pessoa') || '').trim().slice(0, 40); if (!n) return false; if (!s.names.includes(n)) s.names.push(n); }
+      const its = s.list.filter((i) => assignFor.includes(i.id)); if (!its.length) return false;
+      const on = n === ME ? !its[0].who.length || its[0].who.includes(ME) : its[0].who.includes(n);
+      its.forEach((i) => { const has = n === ME ? !i.who.length || i.who.includes(ME) : i.who.includes(n); if (has === on) toggleOwner(i, n); }); break;
+    }
+    case 'assignDone': assignFor = []; return false;
+    case 'refEdit': {
+      if (!v && refEditId) { const i = findAny(refEditId); refEditId = null; if (i && i.ref) { i.ref.manual = true; afterHistEdit(i); } break; } // "Pronto" = conferido
+      refEditId = v || null; return false;
+    }
+    case 'refGet': { const i = findAny(v); if (i) fetchRefs([i], true); return false; }
+    case 'refAll': fetchRefs(s.history[+v].items.filter((i) => i.status === 1), true); return false;
+    case 'refOff': { const i = findAny(v); if (!i || !i.ref) return false; i.ref.off = !i.ref.off; afterHistEdit(i); break; }
+    case 'refAlt': { const [id, k] = v.split(':'), i = findAny(id); if (!i || !i.ref || !i.ref.alts) return false;
+      const alt = i.ref.alts[+k], rest = [i.ref, ...i.ref.alts].filter((x) => x !== alt).map(({ alts, basis, factor, manual, off, at, ...x }) => x);
+      i.ref = { ...alt, exact: false, alts: rest.slice(0, 3), ...defaultConv(alt, i.unit), at: Date.now() }; afterHistEdit(i); break; }
     case 'note': noteId = v; return false; // abre (o cursor entra no campo logo após o desenho, no próprio toque)
     case 'noteDel': { const i = find(v); if (i) i.note = ''; noteId = null; break; }
     case 'faltaMuito': sheetMode = 'falta'; sheetOpen = true; return false;
@@ -688,6 +855,7 @@ function fromAction(a, v) {
       s.lastDone = { ...statusOf(s.list, 'done'), finishedAt: Date.now() }; // a família vê "terminou, está voltando"
       s.list = keep.map((i) => ({ ...structuredClone(i), id: uid(), status: 0, price: '', note: '' }));
       s.trip = emptyTrip(); sheetOpen = false; alerts = []; newIds.clear(); go('Histórico');
+      setTimeout(() => fetchRefs(s.history[0].items.filter((i) => i.status === 1)), 500);
       toast(keep.length ? `Feira guardada 🎉 · ${keep.length} itens ficaram para a próxima` : 'Feira guardada 🎉'); break;
     }
     case 'parse': {
@@ -707,7 +875,7 @@ function fromAction(a, v) {
       draft = null; shareText = ''; go('Lista'); toast(n + ' itens na lista'); break;
     }
     case 'waAll': wa(messageFor(s.list, 'Feira Ceagesp')); return false;
-    case 'waWho': wa(messageFor(s.list.filter((i) => i.who.includes(v)), 'Feira Ceagesp — pedido: ' + v)); return false;
+    case 'waWho': wa(messageFor(s.list.filter((i) => i.who.includes(v)), 'Feira Ceagesp — pedido: ' + v, v)); return false;
     case 'copyAll': navigator.clipboard?.writeText(messageFor(s.list, 'Feira Ceagesp')).then(() => toast('Copiado!'), () => toast('Não consegui copiar')); return false;
     case 'backup': {
       const a2 = document.createElement('a');
@@ -748,7 +916,8 @@ document.addEventListener('click', (e) => {
   const i = b.dataset.a.indexOf(':');
   const a = i < 0 ? b.dataset.a : b.dataset.a.slice(0, i), v = i < 0 ? '' : b.dataset.a.slice(i + 1);
   notice = '';
-  if (a !== 'note') noteId = null; // tocar em outra coisa fecha o comentário (o texto já foi salvo)
+  if (a !== 'note') noteId = null;
+  if (a === 'closeSheet') refEditId = null; // tocar em outra coisa fecha o comentário (o texto já foi salvo)
   if (a === 'famWa' || a === 'famCopy' || a === 'fullCopy') { famShare(a); return; }
   const persist = fromAction(a, v);
   if (persist) save();
@@ -764,7 +933,9 @@ document.addEventListener('submit', (e) => {
   if (f === 'quick') {
     const el = $('#quick'), items = parseOrder(el.value);
     if (!items.length) return;
+    const ids0 = new Set(s.list.map((i) => i.id));
     const n = addItems(items);
+    assignFor = s.list.filter((i) => !ids0.has(i.id)).map((i) => i.id);
     el.value = ''; save(); render(); toast(n + (n === 1 ? ' item adicionado' : ' itens adicionados')); $('#quick')?.focus();
   }
   if (f === 'create') {
@@ -776,12 +947,14 @@ document.addEventListener('submit', (e) => {
 });
 document.addEventListener('input', (e) => {
   const t = e.target;
+  if (t.dataset.hp) { const i = findAny(t.dataset.hp); if (i) { i.price = t.value.trim() === '' ? '' : (num(t.value) || ''); afterHistEdit(i); save(); } return; }
+  if (t.dataset.cf) { const i = findAny(t.dataset.cf); if (i && i.ref) { i.ref.factor = num(t.value); i.ref.manual = true; afterHistEdit(i); save(); renderBar(); } return; }
   if (t.dataset.n) { const i = find(t.dataset.n); if (i) { i.note = t.value.slice(0, 140); save(); } return; }
   if (t.dataset.sp) { const i = find(t.dataset.sp); if (i) { i.price = t.value.trim() === '' ? '' : (num(t.value) || ''); save(); } return; }
   if (t.id === 'search') { search = t.value; render(); const q = $('#search'); q.focus(); q.setSelectionRange(search.length, search.length); return; }
   if (t.dataset.f) { // editando item da lista sem perder o foco
     const i = find(t.dataset.id); if (!i) return;
-    if (t.dataset.f === 'unit') { i.unit = t.value; save(); render(); return; }
+    if (t.dataset.f === 'unit') { i.unit = t.value; if (i.ref && !i.ref.manual && !i.ref.none) Object.assign(i.ref, defaultConv(i.ref, i.unit)); save(); render(); return; }
     i[t.dataset.f] = t.dataset.f === 'price' && t.value.trim() === '' ? '' : (num(t.value) || (t.dataset.f === 'qty' ? 1 : ''));
     if (t.dataset.f === 'qty' && !num(t.value)) i.qty = 1;
     save(); renderBar();
@@ -795,6 +968,8 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.dataset.s === 'carry') carryOver = t.checked;
+  if (t.dataset.cb) { const i = findAny(t.dataset.cb); if (i && i.ref) { const old = i.ref.basis; i.ref.basis = t.value; i.ref.manual = true; if (old !== t.value) i.ref.factor = t.value === 'kg' ? (i.unit === 'g' ? 0.001 : 1) : (i.unit === 'dúzia' ? 12 : 1); afterHistEdit(i); save(); render(); } return; }
+  if (t.dataset.hp || t.dataset.cf) { renderSheet(); render(); return; }
   if (t.dataset.f && t.dataset.f !== 'unit') { // redesenha só o item editado, sem tirar o foco do próximo campo
     const i = find(t.dataset.id), el = app.querySelector(`.item[data-id="${t.dataset.id}"]`);
     if (i && el) el.outerHTML = itemHTML(i); else render();

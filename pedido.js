@@ -10,6 +10,7 @@ const norm = (x) => String(x ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toL
 const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
 const num = (x) => { const n = parseFloat(String(x).replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 const fq = (q) => Number(q).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+const money = (x) => Number(x).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const btn = (t, a, c = '') => `<button class="${c}" data-a="${esc(a)}">${t}</button>`;
 const UNITS = ['un', 'kg', 'g', 'maço', 'bandeja', 'caixa', 'dúzia', 'saco'];
 const ALIAS = { kg: 'kg', kgs: 'kg', kilo: 'kg', kilos: 'kg', quilo: 'kg', quilos: 'kg', g: 'g', gr: 'g', grama: 'g', gramas: 'g', un: 'un', und: 'un', unidade: 'un', unidades: 'un', maco: 'maço', macos: 'maço', bandeja: 'bandeja', bandejas: 'bandeja', caixa: 'caixa', caixas: 'caixa', cx: 'caixa', duzia: 'dúzia', duzias: 'dúzia', saco: 'saco', sacos: 'saco', pacote: 'saco', pacotes: 'saco' };
@@ -48,6 +49,7 @@ function renderStatus() {
     if (now - d.updatedAt > 10 * 60e3) h += `<small class="mute">Sem novidades há ${fmtMin(now - d.updatedAt)} (pode estar sem sinal).</small>`;
   } else h += '<b class="big2">⏳ A feira ainda não começou</b>';
   if (me) h += `<div class="mine"><b>Seus itens:</b> ${me.bought} de ${me.total} comprados${me.missing.length ? ` · não achou: ${esc(me.missing.join(', '))}` : ''}${d.state === 'shopping' && me.pending.length ? ` · falta: ${esc(me.pending.join(', '))}` : ''}</div>`;
+  if (me && me.spent) h += `<div class="mine">💵 Suas compras: <b>${money(me.spent)}</b>${me.saved != null ? (me.saved >= 0 ? ` · 💰 você economizou <b>${money(me.saved)}</b> em relação ao Oba Hortifruti` : ` · <b>${money(-me.saved)}</b> acima do Oba Hortifruti`) : ''}</div>`;
   else if (d.state !== 'done' && st.sent.length) h += '<div class="mine mute">Seu pedido ainda não apareceu na lista (chega quando o app de quem compra estiver aberto).</div>';
   if (me && me.notes && Object.keys(me.notes).length) h += '<div class="notes">' + Object.entries(me.notes).map(([n, t]) => `<div>💬 <b>${esc(n)}:</b> ${esc(t)}</div>`).join('') + '</div>';
   el.innerHTML = h + '</div>';

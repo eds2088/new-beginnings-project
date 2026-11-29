@@ -157,3 +157,21 @@ body.fam .toast{bottom:24px}
 .noteedit input{flex:1;min-width:0;min-height:46px}
 .status .notes{margin-top:6px}
 .status .notes div{margin:3px 0;background:var(--warn);border-radius:10px;padding:6px 10px}
+/* alocação por pessoa e economia */
+.whochips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 4px}
+.whochips small{color:var(--mute);margin-right:2px}
+.whochips .chip{min-height:36px;padding:6px 12px;font-size:14px}
+.ref{margin:6px 0 2px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--soft) 55%,var(--card));font-size:14px}
+.ref a{color:inherit}
+.ref button.small,.ref button.ghost{min-height:32px;padding:4px 10px;font-size:13px;margin-top:4px}
+.conv{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.conv input{width:80px;text-align:center;padding:6px}
+.conv select{padding:6px}
+.hitem{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px;margin:8px 0}
+.hitem input.price{width:96px;padding:6px 8px}
+.hitem small.note{display:block;font-style:italic;margin-top:4px}
+.savebox{background:var(--soft);border-color:transparent}
+.per{margin-top:6px;font-size:15px}
+.per div{margin:2px 0}
+.assign{border:2px solid var(--brand)}
+.bar small.save{display:block;color:var(--ok);font-weight:700}

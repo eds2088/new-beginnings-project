@@ -10,10 +10,22 @@ App (PWA) para a feira do Ceagesp: recebe o pedido da família pelo WhatsApp, or
 3. **Vários pedidos viram uma lista só**: itens repetidos são somados e mostram quem pediu. Na Lista, filtre por pessoa pelos botões do topo.
 4. **▶ Iniciar trajeto**: o relógio começa a contar.
 4b. **A família acompanha** no próprio link de pedido: se a feira já começou, quanto falta, a hora prevista de término e a situação dos itens dela (comprado / não achou). Quando você finaliza, aparece “✅ Terminou às 10:42 — está voltando!”. Ela vê só esse resumo, nunca a lista completa, preços ou histórico.
-5. **Comprando**: itens por seção; o **✏️** de cada item abre um comentário (ex.: “tá caro”, “tá feio, não vou comprar”), que a família vê no link dela e que vai junto no aviso pelo WhatsApp; toque no círculo ao comprar (✓) ou marque “Não encontrei” (✕); **⏱ Falta muito?** mostra progresso, o que falta e o tempo estimado. Se chegar item novo (ou a quantidade subir) enquanto você compra, o aviso aparece de novo.
+5. **Para quem**: ao adicionar um item, o app pergunta “Para quem é?” (🙋 Eu, as pessoas que pediram ou ＋ nome); dá para mudar depois no item (e na feira fechada). Se era só seu e você toca em outra pessoa, o item passa para ela; para dividir, marque as duas.
+5b. **Comprando**: itens por seção; o **✏️** de cada item abre um comentário (ex.: “tá caro”, “tá feio, não vou comprar”), que a família vê no link dela e que vai junto no aviso pelo WhatsApp; toque no círculo ao comprar (✓) ou marque “Não encontrei” (✕); **⏱ Falta muito?** mostra progresso, o que falta e o tempo estimado. Se chegar item novo (ou a quantidade subir) enquanto você compra, o aviso aparece de novo.
 6. **Finalizar**: a tela pede os preços que faltam, e você escolhe se os itens não comprados ficam para a próxima feira.
 7. **Fica salvo** no Histórico: preços, horários e duração. A próxima compra já vem com **unidade, quantidade e último preço** de cada produto, e há o botão **↺ Repetir a última feira**.
 Funciona sem internet (os dados ficam no aparelho e sincronizam quando o sinal voltar).
+
+## Economia vs Oba Hortifruti
+Cada item comprado é comparado com o produto mais parecido do **Oba Hortifruti** (Carrefour como reserva; o Pão de Açúcar bloqueia consultas automáticas). A busca roda na Edge Function `precos` do Supabase (`supabase/functions/precos`), que guarda os preços por 3 dias.
+- O app converte a unidade (ex.: banana em dúzia ↔ Oba vende por kg com peso médio de 0,13 kg/unidade). Quando a conversão é um palpite (saco, caixa, bandeja, maço, ou “unidade” × embalagem), aparece **⚠️ confira a unidade**; produto diferente aparece como **parecido**. Em **ajustar** dá para mudar “1 bandeja = X embalagens/kg da loja”, trocar por outro produto ou **não comparar**.
+- Economia aparece na barra da Lista (compra atual), no Histórico (geral, por feira e **por pessoa**) e para a família no link de pedido.
+- Em **Histórico → Ver e editar itens** dá para mudar preço e **para quem** foi cada item mesmo com a feira fechada; os totais por pessoa se recalculam e a família vê o valor atualizado.
+
+## Seus dados estão seguros
+- A lista fica no aparelho **e** no Supabase. Toda gravação guarda uma **cópia de segurança automática** no banco (tabela `feira_backups`, até 300 versões por lista); dá para voltar a qualquer versão.
+- Atualizações do site **não apagam** dados: campos novos são acrescentados e os antigos são mantidos.
+- Além disso, **Histórico → Baixar backup** gera um arquivo com tudo.
 
 ## Login
 A senha **não** está no código: só um código embaralhado (hash) em `AUTH_HASH`, no `app.js`. Para trocar: `node hash.mjs <login> <senha>`, cole o resultado em `AUTH_HASH` e publique. **Atenção:** é uma trava de tela. Ela impede o acesso casual (ex.: alguém pega o seu celular), mas não é segurança forte: como o repositório é público, quem quiser consegue descobrir uma senha simples testando palavras. Escolha uma senha longa e única, e lembre que a lista em si só pode ser lida por quem tem o link secreto da sala.
