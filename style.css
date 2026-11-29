@@ -175,3 +175,9 @@ body.fam .toast{bottom:24px}
 .per div{margin:2px 0}
 .assign{border:2px solid var(--brand)}
 .bar small.save{display:block;color:var(--ok);font-weight:700}
+/* divisão por quantidade */
+.split{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:4px 0 6px;padding:8px;border-radius:10px;background:color-mix(in srgb,var(--soft) 40%,var(--card))}
+.split>small{width:100%;color:var(--mute)}
+.split label{display:flex;align-items:center;gap:6px;font-size:14px}
+.split input{width:72px;padding:6px;text-align:center}
+.split .warn{color:var(--bad);width:100%}

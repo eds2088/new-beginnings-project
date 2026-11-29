@@ -71,6 +71,7 @@ function normalize(o) {
     i.who = Array.isArray(i.who) ? i.who : [];
     i.note = typeof i.note === 'string' ? i.note.slice(0, 140) : '';
     if (i.ref && typeof i.ref !== 'object') delete i.ref;
+    if (i.shares && (typeof i.shares !== 'object' || Array.isArray(i.shares))) delete i.shares;
     i.qty = num(i.qty) || 1;
     i.unit = i.unit || 'un';
     i.price = i.price === '' || i.price == null ? '' : num(i.price);
@@ -195,7 +196,8 @@ function summary(items) { // total pago, quanto sairia na loja e economia — no
     const sv = saving(i); total += p; bought++;
     if (sv != null) { ref += p + sv; save += sv; compared++; }
     const os = owners(i);
-    for (const o of os) { const x = per[o] || (per[o] = { total: 0, save: 0, ref: 0 }); x.total += p / os.length; if (sv != null) { x.save += sv / os.length; x.ref += (p + sv) / os.length; } }
+    const w = weights(i);
+    for (const o of os) { const x = per[o] || (per[o] = { total: 0, save: 0, ref: 0 }); x.total += p * w[o]; if (sv != null) { x.save += sv * w[o]; x.ref += (p + sv) * w[o]; } }
   }
   return { total, ref, save, compared, bought, per };
 }
@@ -242,14 +244,35 @@ function allNames() {
   return [...set];
 }
 function toggleOwner(i, n) {
-  if (!i.who.length && n !== ME) { i.who = [n]; return; } // era só "Eu": passa para a pessoa (para dividir, toque em "Eu" também)
+  if (!i.who.length && n !== ME) { i.who = [n]; delete i.shares; return; } // era só "Eu": passa para a pessoa (para dividir, toque em "Eu" também)
   let w = i.who.length ? [...i.who] : [ME];
   w = w.includes(n) ? w.filter((x) => x !== n) : [...w, n];
   i.who = !w.length || (w.length === 1 && w[0] === ME) ? [] : w;
+  if (i.shares) { // mantém só a quantidade de quem continua no item
+    const os = owners(i), keep = {};
+    for (const o of os) if (i.shares[o] != null) keep[o] = i.shares[o];
+    if (os.length < 2 || !Object.keys(keep).length) delete i.shares; else i.shares = keep;
+  }
 }
+function weights(i) { // parte de cada pessoa no item: pela quantidade informada, ou dividido igual
+  const os = owners(i), w = {};
+  const sh = i.shares && os.length > 1 ? os.map((o) => Math.max(0, num(i.shares[o]))) : null;
+  const sum = sh ? sh.reduce((a, b) => a + b, 0) : 0;
+  os.forEach((o, k) => { w[o] = sum > 0 ? sh[k] / sum : 1 / os.length; });
+  return w;
+}
+function shareOf(i, o) { const os = owners(i); return i.shares && i.shares[o] != null ? num(i.shares[o]) : r2(num(i.qty) / os.length); }
 function whoChips(i) {
-  return `<div class="whochips"><small>Para quem:</small>${allNames().map((n) => { const on = n === ME ? !i.who.length || i.who.includes(ME) : i.who.includes(n);
+  let h = `<div class="whochips"><small>Para quem:</small>${allNames().map((n) => { const on = n === ME ? !i.who.length || i.who.includes(ME) : i.who.includes(n);
     return `<button class="chip ${on ? 'on' : ''}" data-a="assign:${i.id}:${esc(n)}">${n === ME ? '🙋 Eu' : esc(n)}</button>`; }).join('')}<button class="chip" data-a="assignNew:${i.id}">＋ nome</button></div>`;
+  const os = owners(i);
+  if (os.length > 1) { // divisão por quantidade (ex.: 1,5 kg de tomate: 0,75 para cada)
+    const tot = os.reduce((a, o) => a + shareOf(i, o), 0), diff = r2(num(i.qty) - tot);
+    h += `<div class="split"><small>Quanto de cada um (${esc(i.unit)}):</small>${os.map((o) => `<label>${o === ME ? '🙋 Eu' : esc(o)}<input data-sh="${i.id}|${encodeURIComponent(o)}" inputmode="decimal" value="${esc(String(shareOf(i, o)).replace('.', ','))}"></label>`).join('')}
+      ${i.shares ? btn('Dividir igual', 'splitEq:' + i.id, 'ghost') : ''}
+      ${Math.abs(diff) > 0.001 ? `<small class="warn">${diff > 0 ? `Faltam ${fq(diff)} ${esc(i.unit)} para fechar ${fq(i.qty)}` : `Passou ${fq(-diff)} ${esc(i.unit)} de ${fq(i.qty)}`} (os valores ficam proporcionais)</small>` : ''}</div>`;
+  }
+  return h;
 }
 const refPriceLabel = (r) => (r.mu === 'kg' ? `${money(r.price)}/kg · 1 unid. ≈ ${fq(r.mult)} kg` : `${money(r.price)} a embalagem${r.wkg ? ` de ${fq(r.wkg >= 1 ? r.wkg : r.wkg * 1000)} ${r.wkg >= 1 ? 'kg' : 'g'}` : ''}`);
 function refHTML(i) {
@@ -795,6 +818,7 @@ function fromAction(a, v) {
       its.forEach((i) => { const has = n === ME ? !i.who.length || i.who.includes(ME) : i.who.includes(n); if (has === on) toggleOwner(i, n); }); break;
     }
     case 'assignDone': assignFor = []; return false;
+    case 'splitEq': { const i = findAny(v); if (!i) return false; delete i.shares; afterHistEdit(i); break; }
     case 'refEdit': {
       if (!v && refEditId) { const i = findAny(refEditId); refEditId = null; if (i && i.ref) { i.ref.manual = true; afterHistEdit(i); } break; } // "Pronto" = conferido
       refEditId = v || null; return false;
@@ -947,6 +971,11 @@ document.addEventListener('submit', (e) => {
 });
 document.addEventListener('input', (e) => {
   const t = e.target;
+  if (t.dataset.sh) { // quantidade de cada pessoa num item dividido
+    const [id, enc] = t.dataset.sh.split('|'), i = findAny(id), o = decodeURIComponent(enc || '');
+    if (i) { const os = owners(i); if (!i.shares) { i.shares = {}; os.forEach((x) => { i.shares[x] = r2(num(i.qty) / os.length); }); } i.shares[o] = Math.max(0, num(t.value)); afterHistEdit(i); save(); renderBar(); }
+    return;
+  }
   if (t.dataset.hp) { const i = findAny(t.dataset.hp); if (i) { i.price = t.value.trim() === '' ? '' : (num(t.value) || ''); afterHistEdit(i); save(); } return; }
   if (t.dataset.cf) { const i = findAny(t.dataset.cf); if (i && i.ref) { i.ref.factor = num(t.value); i.ref.manual = true; afterHistEdit(i); save(); renderBar(); } return; }
   if (t.dataset.n) { const i = find(t.dataset.n); if (i) { i.note = t.value.slice(0, 140); save(); } return; }
@@ -969,7 +998,7 @@ document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.dataset.s === 'carry') carryOver = t.checked;
   if (t.dataset.cb) { const i = findAny(t.dataset.cb); if (i && i.ref) { const old = i.ref.basis; i.ref.basis = t.value; i.ref.manual = true; if (old !== t.value) i.ref.factor = t.value === 'kg' ? (i.unit === 'g' ? 0.001 : 1) : (i.unit === 'dúzia' ? 12 : 1); afterHistEdit(i); save(); render(); } return; }
-  if (t.dataset.hp || t.dataset.cf) { renderSheet(); render(); return; }
+  if (t.dataset.hp || t.dataset.cf || t.dataset.sh) { renderSheet(); render(); return; }
   if (t.dataset.f && t.dataset.f !== 'unit') { // redesenha só o item editado, sem tirar o foco do próximo campo
     const i = find(t.dataset.id), el = app.querySelector(`.item[data-id="${t.dataset.id}"]`);
     if (i && el) el.outerHTML = itemHTML(i); else render();
