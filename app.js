@@ -90,7 +90,7 @@ let meta = { rev: null, dirty: false };
 try { meta = { ...meta, ...JSON.parse(store.get(META)) }; } catch { /* ok */ }
 let { rev, dirty } = meta;
 let tab = 'Lista', catFilter = 'Todos', search = '', hideDone = false, openId = null, draft = null, shareText = '';
-let busy = false, timer = null, notice = '', sheetOpen = false, sheetMode = 'falta', whoFilter = '', carryOver = true, alerts = [], newIds = new Set(), everSynced = false;
+let famReady = false, busy = false, timer = null, notice = '', sheetOpen = false, sheetMode = 'falta', whoFilter = '', carryOver = true, alerts = [], newIds = new Set(), everSynced = false;
 
 const app = $('#app');
 
@@ -106,8 +106,9 @@ async function rpc(name, args) {
     headers: { apikey: cfg.key, Authorization: 'Bearer ' + cfg.key, 'Content-Type': 'application/json' },
     body: JSON.stringify(args),
   });
-  if (!r.ok) throw Error(await r.text());
-  return r.json();
+  const t = await r.text();
+  if (!r.ok) throw Error(t);
+  return t ? JSON.parse(t) : null; // funções sem retorno respondem 204 sem corpo
 }
 function persistMeta() { store.set(META, JSON.stringify({ rev, dirty })); }
 function merge(remote, local) {
@@ -145,6 +146,7 @@ async function pull() {
     everSynced = true;
     status(dirty ? '● Online · enviando…' : '● Online · sincronizado');
     await takeInbox();
+    prepFamily();
   } catch { status('Sem conexão · usando dados do aparelho', true); }
   finally { busy = false; }
   if (dirty) push();
@@ -681,22 +683,33 @@ function fromAction(a, v) {
       a2.href = URL.createObjectURL(new Blob([JSON.stringify(s)], { type: 'application/json' }));
       a2.download = 'minha-feira-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a2.click(); return false;
     }
-    case 'share': sheetMode = 'share'; sheetOpen = true; return false;
+    case 'share': sheetMode = 'share'; sheetOpen = true; prepFamily(); return false;
     case 'logout': try { localStorage.removeItem('feira-auth'); sessionStorage.removeItem('feira-auth'); } catch { /* ok */ } location.reload(); return false;
     default: return false;
   }
   return true;
 }
 const copyText = (t, msg) => (navigator.clipboard ? navigator.clipboard.writeText(t).then(() => toast(msg), () => prompt('Copie o link', t)) : prompt('Copie o link', t));
-async function famShare(a) {
-  if (a === 'fullCopy') { copyText(location.origin + location.pathname + '#feira=' + room, 'Link de acesso total copiado'); return; }
+async function prepFamily() { // registra o link da família assim que conecta, para o toque no botão ser instantâneo
+  if (!SYNC || famReady) return famReady;
   try {
     if (!s.familyCode) { s.familyCode = uuid(); save(); }
-    await rpc('feira_register_code', { p_room: room, p_code: s.familyCode }); // ativa o link no servidor
-  } catch { toast('Sem conexão: não consegui ativar o link'); return; }
-  const u = new URL('pedido.html', location.href); u.search = ''; u.hash = s.familyCode;
-  if (a === 'famWa') wa('Oi! Monte seu pedido da feira por aqui: ' + u.href);
-  else copyText(u.href, 'Link de pedido copiado');
+    await rpc('feira_register_code', { p_room: room, p_code: s.familyCode });
+    famReady = true;
+  } catch (e) { console.warn('link da família:', e.message); }
+  return famReady;
+}
+const famLink = () => { const u = new URL('pedido.html', location.href); u.search = ''; u.hash = s.familyCode; return u.href; };
+async function famShare(a) {
+  if (a === 'fullCopy') { copyText(location.origin + location.pathname + '#feira=' + room, 'Link de acesso total copiado'); return; }
+  if (!SYNC) { toast('Precisa da sincronização com o Supabase'); return; }
+  const waited = !famReady;
+  if (waited && !(await prepFamily())) { toast('Sem conexão com o servidor: tente de novo em instantes'); return; }
+  const link = famLink();
+  if (a === 'famWa') {
+    const url = 'https://wa.me/?text=' + encodeURIComponent('Oi! Monte seu pedido da feira por aqui: ' + link);
+    if (waited) location.href = url; else window.open(url, '_blank'); // depois de esperar a rede, o navegador pode bloquear nova janela
+  } else copyText(link, 'Link de pedido copiado');
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]');
