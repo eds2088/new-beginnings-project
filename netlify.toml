@@ -1,7 +1,7 @@
-# Site estático: sem build. O build.mjs só sobrescreve o config.js se SUPABASE_URL e SUPABASE_ANON_KEY estiverem definidas.
+# Site estático: o "build" só copia os arquivos para dist/client (pasta que o Netlify já tinha salva para este site).
 [build]
-  command = "echo site estatico, sem build"
-  publish = "."
+  command = "mkdir -p dist/client && cp index.html style.css app.js config.js sw.js manifest.json icon.png icon512.png dist/client/"
+  publish = "dist/client"
 
 [[headers]]
   for = "/sw.js"
