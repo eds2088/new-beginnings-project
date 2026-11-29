@@ -57,9 +57,10 @@ if (!UUID_RE.test(room || '')) room = uuid();
 store.set('feira-room', room);
 const KEY = 'feira:' + room, META = 'feira-meta:' + room;
 
+const emptyTrip = () => ({ start: null, marks: [] }); // marks: [{id, t, cat}] = hora em que cada item foi marcado
 const fresh = () => ({
   catalog: Object.entries(GROUPS).flatMap(([cat, v]) => v.split('|').map((name) => ({ name, cat }))),
-  fav: [...FAVS], list: [], history: [], saved: [],
+  fav: [...FAVS], list: [], history: [], saved: [], trip: emptyTrip(),
 });
 function normalize(o) {
   const b = fresh();
@@ -77,6 +78,8 @@ function normalize(o) {
   o.list.forEach(fix);
   o.history.forEach((h) => (h.items || []).forEach(fix));
   o.saved.forEach((l) => (l.items || []).forEach(fix));
+  if (!o.trip || typeof o.trip !== 'object' || !Array.isArray(o.trip.marks)) o.trip = emptyTrip();
+  o.history.forEach((h) => { if (h.trip && !Array.isArray(h.trip.marks)) h.trip.marks = []; });
   return o;
 }
 let s;
@@ -85,7 +88,7 @@ let meta = { rev: null, dirty: false };
 try { meta = { ...meta, ...JSON.parse(store.get(META)) }; } catch { /* ok */ }
 let { rev, dirty } = meta;
 let tab = 'Lista', catFilter = 'Todos', search = '', hideDone = false, openId = null, draft = null, shareText = '';
-let busy = false, timer = null, notice = '';
+let busy = false, timer = null, notice = '', sheetOpen = false;
 
 const app = $('#app');
 
@@ -116,6 +119,9 @@ function merge(remote, local) {
   remote.history.forEach((h) => { if (!hk.has(h.date + '|' + h.total)) out.history.push(h); });
   const sk = new Set(out.saved.map((l) => l.name));
   remote.saved.forEach((l) => { if (!sk.has(l.name)) out.saved.push(l); });
+  const tk = new Set(out.trip.marks.map((m) => m.id + '|' + m.t));
+  remote.trip.marks.forEach((m) => { if (!tk.has(m.id + '|' + m.t)) out.trip.marks.push(m); });
+  out.trip.start = [out.trip.start, remote.trip.start].filter((x) => x != null).sort((a, b) => a - b)[0] ?? null;
   return normalize(out);
 }
 async function pull() {
@@ -183,6 +189,56 @@ function totals() {
   }
   return t;
 }
+
+/* ================= Tempo da feira: registro e previsão ================= */
+const DEFAULT_SEC = 90;        // sem histórico: 1m30s por item
+const PAUSE_MS = 10 * 60e3;    // intervalo maior que isso = pausa (café, fila...) e não conta no ritmo
+const MIN_MS = 3e3;            // intervalo menor que isso = marcou vários de uma vez, ignora
+function setStatus(i, st) {
+  s.trip.marks = s.trip.marks.filter((m) => m.id !== i.id);
+  i.status = st;
+  if (st !== 0) {
+    const t = Date.now();
+    if (s.trip.start == null) s.trip.start = t;
+    s.trip.marks.push({ id: i.id, t, cat: catOf(i.name) });
+  }
+}
+function intervals(trip) { // tempo entre uma marcação e a anterior, com a seção do item marcado
+  const out = [];
+  let prev = trip.start;
+  for (const m of [...trip.marks].sort((a, b) => a.t - b.t)) {
+    if (prev != null) { const d = m.t - prev; if (d >= MIN_MS && d <= PAUSE_MS) out.push({ cat: m.cat, sec: d / 1000 }); }
+    prev = m.t;
+  }
+  return out;
+}
+const wmean = (a) => a.reduce((v, x) => v + x.sec * x.w, 0) / a.reduce((v, x) => v + x.w, 0);
+function estimate() {
+  const cur = intervals(s.trip).map((x) => ({ ...x, w: 2 })); // o ritmo de hoje pesa o dobro
+  const hist = s.history.flatMap((h) => (h.trip ? intervals(h.trip) : [])).map((x) => ({ ...x, w: 1 }));
+  const all = [...hist, ...cur];
+  const global = all.length >= 3 ? wmean(all) : DEFAULT_SEC;
+  const byCat = {};
+  for (const c of CATS) { const a = all.filter((x) => x.cat === c); byCat[c] = a.length >= 3 ? wmean(a) : global; }
+  const pend = s.list.filter((i) => i.status === 0);
+  return {
+    sec: pend.reduce((v, i) => v + byCat[catOf(i.name)], 0),
+    today: cur.length >= 2 ? wmean(cur) : null,
+    avg: hist.length >= 3 ? wmean(hist) : null,
+    samples: all.length,
+    trips: s.history.filter((h) => h.trip && intervals(h.trip).length >= 3).length,
+    pend,
+  };
+}
+const pad2 = (n) => String(n).padStart(2, '0');
+const fmtDur = (sec) => {
+  sec = Math.round(sec);
+  if (sec < 45) return sec + ' s';
+  const m = Math.round(sec / 60);
+  return m < 60 ? m + ' min' : Math.floor(m / 60) + 'h' + pad2(m % 60);
+};
+const fmtPace = (sec) => (sec < 60 ? Math.round(sec) + 's' : Math.floor(sec / 60) + 'm' + pad2(Math.round(sec % 60)) + 's');
+const clock = (ms) => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
 /* ================= Leitura de listas do WhatsApp ================= */
 const SKIP = /^(oi|ola|bom dia|boa tarde|boa noite|segue|lista|obrigad|por favor|pf|pfv|valeu|beijo|abraco|feira|ceagesp|total|tudo bem|tchau|ok|blz|certo|compre|preciso|quero|traz|pode|mensagem|ligacao)\b/;
@@ -382,7 +438,13 @@ function catalogView() {
 function historyView() {
   const tot = s.history.reduce((v, x) => v + x.total, 0);
   let h = `<h2>${s.history.length} feiras <span>${money(tot)}</span></h2>`;
-  h += s.history.map((x, k) => `<div class="card hist"><b>${esc(x.date)} — ${money(x.total)}</b>${x.items.map((i) => `<p>${['○', '✓', '✕'][i.status]} ${esc(i.name)} · ${fq(i.qty)} ${esc(i.unit)} · ${i.price === '' ? 'sem preço' : money(i.price) + '/' + esc(i.unit)}</p>`).join('')}<div class="row">${btn('Repetir esta lista', 'repeat:' + k, 'primary')}${btn('Excluir', 'delHist:' + k, 'danger')}</div></div>`).join('') || '<div class="empty"><big>🧾</big>Nenhuma feira finalizada ainda.</div>';
+  const timed = s.history.filter((x) => x.trip && x.trip.start && x.trip.end > x.trip.start && intervals(x.trip).length >= 3);
+  if (timed.length) {
+    const e = estimate();
+    h += `<div class="card"><b>⏱ Seu tempo na feira</b><br>Duração média: <b>${fmtDur(timed.reduce((v, x) => v + (x.trip.end - x.trip.start) / 1000, 0) / timed.length)}</b>${e.avg !== null ? ` · ritmo: <b>${fmtPace(e.avg)}</b> por item` : ''}<br><small>Baseado em ${timed.length} ${timed.length === 1 ? 'feira' : 'feiras'} com horários registrados.</small></div>`;
+  }
+  const dur = (x) => (x.trip && x.trip.start && x.trip.end > x.trip.start ? ` · ⏱ ${fmtDur((x.trip.end - x.trip.start) / 1000)}` : '');
+  h += s.history.map((x, k) => `<div class="card hist"><b>${esc(x.date)} — ${money(x.total)}${dur(x)}</b>${x.items.map((i) => `<p>${['○', '✓', '✕'][i.status]} ${esc(i.name)} · ${fq(i.qty)} ${esc(i.unit)} · ${i.price === '' ? 'sem preço' : money(i.price) + '/' + esc(i.unit)}</p>`).join('')}<div class="row">${btn('Repetir esta lista', 'repeat:' + k, 'primary')}${btn('Excluir', 'delHist:' + k, 'danger')}</div></div>`).join('') || '<div class="empty"><big>🧾</big>Nenhuma feira finalizada ainda.</div>';
   h += `<h2>Backup</h2><div class="row">${btn('Baixar backup', 'backup')}<label class="card" style="margin:0;padding:8px 12px">Restaurar arquivo <input id="restoreFile" type="file" accept="application/json"></label></div>`;
   return h;
 }
@@ -391,11 +453,43 @@ function renderBar() {
   if (tab !== 'Lista' || !s.list.length) { bar.hidden = true; return; }
   const t = totals();
   bar.hidden = false;
-  bar.innerHTML = `<div class="nums"><div>Gasto<b>${money(t.spent)}</b></div><div>Previsão<b>${money(t.est)}</b>${t.noPrice ? `<small>${t.noPrice} sem preço</small>` : ''}</div><div style="text-align:right">Faltam<b>${t.pending}</b></div></div><progress max="${s.list.length}" value="${t.bought + t.missing}"></progress>`;
+  bar.innerHTML = `<div class="nums"><div>Gasto<b>${money(t.spent)}</b></div><div>Previsão<b>${money(t.est)}</b>${t.noPrice ? `<small>${t.noPrice} sem preço</small>` : ''}</div><button class="primary" data-a="faltaMuito">⏱ Falta muito?<small>${t.pending} ${t.pending === 1 ? 'item' : 'itens'}</small></button></div><progress max="${s.list.length}" value="${t.bought + t.missing}"></progress>`;
+}
+function renderSheet() { // painel "Falta muito?"
+  const el = $('#sheet');
+  el.hidden = !sheetOpen;
+  document.body.classList.toggle('lock', sheetOpen);
+  if (!sheetOpen) { el.innerHTML = ''; return; }
+  const t = totals(), e = estimate(), total = s.list.length, done = t.bought + t.missing, pct = total ? Math.round((done / total) * 100) : 0;
+  const now = Date.now(), started = s.trip.start;
+  let h = `<div class="backdrop" data-a="closeSheet"></div><div class="sheetbox" role="dialog" aria-modal="true" aria-label="Falta muito?">
+  <div class="row"><b class="grow" style="font-size:20px">⏱ Falta muito?</b>${btn('Fechar ✕', 'closeSheet', 'ghost')}</div>`;
+  if (!total) return void (el.innerHTML = h + '<div class="empty">A lista está vazia.</div></div>');
+  h += `<div class="big">${e.pend.length ? `Faltam <b>${e.pend.length}</b> de ${total}` : '🎉 Tudo resolvido!'}</div>
+  <progress class="progress" max="${total}" value="${done}"></progress>
+  <div class="row"><span class="grow">${pct}% · ${t.bought} comprados${t.missing ? ` · ${t.missing} não achei` : ''}</span><span>${money(t.spent)}</span></div>`;
+  if (e.pend.length) {
+    h += `<div class="eta"><div><small>Tempo estimado</small><b>≈ ${fmtDur(e.sec)}</b></div><div><small>Termina por volta de</small><b>${clock(now + e.sec * 1000)}</b></div></div>`;
+    const pace = [];
+    if (e.today !== null) pace.push(`Hoje: ${fmtPace(e.today)} por item`);
+    if (e.avg !== null) pace.push(`Sua média: ${fmtPace(e.avg)} por item (${e.trips} ${e.trips === 1 ? 'feira' : 'feiras'})`);
+    h += `<p class="mute" style="margin:6px 0">${pace.length ? pace.join('<br>') : `Ainda estou aprendendo seu ritmo: contando ${fmtPace(DEFAULT_SEC)} por item.`}<br>${e.samples >= 3 ? 'A previsão considera cada seção (frutas, verduras…).' : 'Ao finalizar cada feira, a previsão fica mais precisa.'}</p>`;
+  }
+  h += started ? `<p class="mute" style="margin:4px 0">Na feira há <b>${fmtDur((now - started) / 1000)}</b> (chegada às ${clock(started)}).</p>`
+    : `<div class="row">${btn('▶ Cheguei na feira', 'startTrip', 'primary grow')}</div><p class="mute" style="margin:0">Toque ao chegar para o tempo contar desde o primeiro item.</p>`;
+  if (s.trip.marks.length) h += `<div class="row">${btn('↩ Desfazer o último item marcado', 'undoLast', 'wide')}</div>`;
+  if (e.pend.length) {
+    h += '<h2>O que falta</h2>';
+    for (const c of CATS) {
+      const g = e.pend.filter((i) => catOf(i.name) === c);
+      if (g.length) h += `<div class="mute" style="margin:8px 0 2px;font-size:14px">${c} · ${g.length}</div>` + g.map((i) => `<div class="row sheetitem">${btn('○', 'toggle:' + i.id, 'chk', `aria-label="Marcar ${esc(i.name)} como comprado"`)}<span class="grow"><b>${esc(i.name)}</b> <small>${fq(i.qty)} ${esc(i.unit)}${i.who.length ? ' · ' + esc(i.who.join(', ')) : ''}</small></span></div>`).join('');
+    }
+  } else h += `<div class="row">${btn('✔ Finalizar feira', 'finish', 'primary grow')}</div>`;
+  el.innerHTML = h + '</div>';
 }
 function rerender() {
   const a = document.activeElement;
-  if (a && app.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) { renderBar(); return; } // não atrapalha quem está digitando
+  if (a && app.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) { renderBar(); renderSheet(); return; } // não atrapalha quem está digitando
   render();
 }
 function render() {
@@ -405,6 +499,7 @@ function render() {
   $('#names').innerHTML = s.catalog.map((c) => `<option value="${esc(c.name)}">`).join('');
   app.innerHTML = (notice ? `<div class="card">${esc(notice)}</div>` : '') + ({ Lista: listView, Pedidos: ordersView, Catálogo: catalogView, Histórico: historyView }[tab])();
   renderBar();
+  renderSheet();
 }
 
 /* ================= Eventos ================= */
@@ -416,8 +511,16 @@ function fromAction(a, v) {
     case 'cat': catFilter = v; break;
     case 'open': openId = openId === v ? null : v; break;
     case 'hideDone': hideDone = !hideDone; break;
-    case 'toggle': { const i = find(v); if (i) { i.status = i.status === 1 ? 0 : 1; if (i.status === 1 && navigator.vibrate) navigator.vibrate(15); if (i.status === 1 && openId === v) openId = null; } break; }
-    case 'missing': { const i = find(v); if (i) { i.status = i.status === 2 ? 0 : 2; openId = null; } break; }
+    case 'faltaMuito': sheetOpen = true; return false;
+    case 'closeSheet': sheetOpen = false; return false;
+    case 'startTrip': s.trip.start = Date.now(); break;
+    case 'undoLast': {
+      const last = [...s.trip.marks].sort((a, b) => b.t - a.t).map((m) => find(m.id)).find(Boolean);
+      if (!last) return false;
+      setStatus(last, 0); toast('Desfeito: ' + last.name); break;
+    }
+    case 'toggle': { const i = find(v); if (i) { setStatus(i, i.status === 1 ? 0 : 1); if (i.status === 1 && navigator.vibrate) navigator.vibrate(15); if (i.status === 1 && openId === v) openId = null; } break; }
+    case 'missing': { const i = find(v); if (i) { setStatus(i, i.status === 2 ? 0 : 2); openId = null; } break; }
     case 'inc': case 'dec': {
       const i = find(v); if (!i) break;
       const st = stepOf(i.unit);
@@ -430,12 +533,12 @@ function fromAction(a, v) {
     case 'delCat': if (!confirm('Excluir "' + v + '" do catálogo?')) return false; s.catalog = s.catalog.filter((i) => i.name !== v); s.fav = s.fav.filter((i) => i !== v); break;
     case 'new': if (s.list.length && !confirm('Começar uma lista nova? A atual será guardada em "Listas salvas".')) return false;
       if (s.list.length) s.saved.push({ name: 'Rascunho ' + new Date().toLocaleString('pt-BR'), items: structuredClone(s.list) });
-      s.list = []; break;
+      s.list = []; s.trip = emptyTrip(); break;
     case 'saveList': { const n = prompt('Nome da lista', 'Feira ' + new Date().toLocaleDateString('pt-BR')); if (!n) return false; s.saved.push({ name: n, items: structuredClone(s.list) }); toast('Lista salva'); break; }
     case 'load': case 'repeat': {
       if (s.list.length && !confirm('Substituir a lista atual?')) return false;
       const src = (a === 'load' ? s.saved[+v] : s.history[+v]).items;
-      s.list = src.map((i) => ({ ...structuredClone(i), id: uid(), status: 0, price: '' })); go('Lista'); break;
+      s.list = src.map((i) => ({ ...structuredClone(i), id: uid(), status: 0, price: '' })); s.trip = emptyTrip(); go('Lista'); break;
     }
     case 'delSaved': if (!confirm('Excluir lista salva?')) return false; s.saved.splice(+v, 1); break;
     case 'delHist': if (!confirm('Excluir esta feira do histórico?')) return false; s.history.splice(+v, 1); break;
@@ -443,8 +546,8 @@ function fromAction(a, v) {
       const t = totals();
       if (!s.list.length) return false;
       if (!confirm(t.pending ? `Ainda faltam ${t.pending} itens. Finalizar mesmo assim?` : 'Finalizar e guardar esta feira no histórico?')) return false;
-      s.history.unshift({ date: new Date().toLocaleString('pt-BR'), total: t.spent, items: structuredClone(s.list) });
-      s.list = []; go('Histórico'); toast('Feira guardada 🎉'); break;
+      s.history.unshift({ date: new Date().toLocaleString('pt-BR'), total: t.spent, items: structuredClone(s.list), trip: { start: s.trip.start, end: Date.now(), marks: s.trip.marks } });
+      s.list = []; s.trip = emptyTrip(); sheetOpen = false; go('Histórico'); toast('Feira guardada 🎉'); break;
     }
     case 'parse': {
       const text = $('#paste').value, who = $('#who').value.trim();
@@ -492,6 +595,7 @@ document.addEventListener('click', (e) => {
   if (persist) save();
   render();
 });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheetOpen) { sheetOpen = false; renderSheet(); } });
 document.addEventListener('submit', (e) => {
   const f = e.target.dataset.form;
   if (!f) return;
@@ -563,6 +667,7 @@ window.addEventListener('online', () => { pull(); });
   render();
   status(SYNC ? 'Conectando…' : 'Modo local · só neste aparelho');
   keepAwake();
+  setInterval(() => { if (sheetOpen) renderSheet(); }, 30000); // atualiza tempo decorrido e previsão
   if (SYNC) { pull(); setInterval(() => { if (document.visibilityState === 'visible') pull(); }, 4000); }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
   window.Feira = { parseOrder, resolve, get state() { return s; } }; // útil para testes

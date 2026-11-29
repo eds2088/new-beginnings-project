@@ -89,3 +89,22 @@ textarea{width:100%;min-height:130px;resize:vertical}
 .hist p{margin:3px 0;font-size:15px}
 .seg{display:flex;gap:6px;margin:6px 0}.seg button{flex:1}
 [hidden]{display:none!important}
+
+/* botão "Falta muito?" e painel */
+.bar{display:block}
+.bar .nums{align-items:center}
+.bar .nums button{min-height:48px;padding:6px 14px;line-height:1.15;text-align:center;font-size:16px}
+button small{color:inherit;opacity:.85;display:block;font-weight:400;font-size:12px}
+body.lock{overflow:hidden}
+.sheet{position:fixed;inset:0;z-index:20}
+.sheet .backdrop{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.sheetbox{position:absolute;left:0;right:0;bottom:0;max-width:720px;margin:auto;max-height:88vh;overflow:auto;background:var(--bg);
+  border-radius:20px 20px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(0,0,0,.25)}
+.sheet .big{font-size:26px;margin:4px 0 6px}
+.sheet .big b{font-size:34px;color:var(--brand)}
+.eta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.eta>div{background:var(--soft);border-radius:var(--radius);padding:10px 12px}
+.eta small{display:block;color:var(--mute);font-size:13px}
+.eta b{font-size:24px}
+.sheetitem{margin:4px 0}
+.sheetitem .chk{width:44px;height:44px;font-size:20px}
