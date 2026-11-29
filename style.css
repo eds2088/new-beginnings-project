@@ -109,3 +109,23 @@ body.lock{overflow:hidden}
 .eta b{font-size:24px}
 .sheetitem{margin:4px 0}
 .sheetitem .chk{width:44px;height:44px;font-size:20px}
+
+/* como funciona, avisos, trajeto */
+.subtop{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:-4px 0 10px}
+.subtop .icon-btn{min-height:36px;padding:4px 12px;font-size:14px}
+#alerts{position:sticky;top:0;z-index:7}
+.alertbar{background:var(--warn);border:2px solid var(--brand);border-radius:var(--radius);padding:10px 12px;margin:0 0 10px;box-shadow:0 6px 16px rgba(0,0,0,.15)}
+.alertbar div:not(.row){font-weight:600;margin:2px 0}
+.alertbar .row{margin:8px 0 0}
+.item.isnew{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 30%,transparent)}
+.trip{background:var(--soft);border-radius:var(--radius);padding:10px 12px;margin:8px 0;font-weight:600}
+.flow{list-style:none;margin:10px 0;padding:0}
+.flow li{position:relative;margin:0 0 22px}
+.flow li:not(:last-child)::after{content:'▼';position:absolute;left:0;right:0;bottom:-19px;text-align:center;color:var(--brand);font-size:14px;line-height:16px}
+.flow .step-box{display:flex;gap:12px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);padding:10px 12px}
+.flow .ic{font-size:26px;width:36px;text-align:center;flex:none}
+.flow b{display:block}
+.flow small{display:block;color:var(--mute)}
+.flow .side{margin:6px 0 0 24px;border:2px dashed var(--brand);border-radius:12px;padding:8px 12px;background:var(--warn);font-size:15px;font-weight:600}
+.flow .loop{text-align:center;border:2px dashed var(--line);border-radius:999px;padding:8px 12px;color:var(--mute);margin-bottom:12px}
+.sheetitem input.price{width:120px}

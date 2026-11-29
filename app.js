@@ -60,7 +60,7 @@ const KEY = 'feira:' + room, META = 'feira-meta:' + room;
 const emptyTrip = () => ({ start: null, marks: [] }); // marks: [{id, t, cat}] = hora em que cada item foi marcado
 const fresh = () => ({
   catalog: Object.entries(GROUPS).flatMap(([cat, v]) => v.split('|').map((name) => ({ name, cat }))),
-  fav: [...FAVS], list: [], history: [], saved: [], trip: emptyTrip(),
+  fav: [...FAVS], list: [], history: [], saved: [], trip: emptyTrip(), specs: {},
 });
 function normalize(o) {
   const b = fresh();
@@ -78,6 +78,7 @@ function normalize(o) {
   o.list.forEach(fix);
   o.history.forEach((h) => (h.items || []).forEach(fix));
   o.saved.forEach((l) => (l.items || []).forEach(fix));
+  if (!o.specs || typeof o.specs !== 'object' || Array.isArray(o.specs)) o.specs = {};
   if (!o.trip || typeof o.trip !== 'object' || !Array.isArray(o.trip.marks)) o.trip = emptyTrip();
   o.history.forEach((h) => { if (h.trip && !Array.isArray(h.trip.marks)) h.trip.marks = []; });
   return o;
@@ -88,7 +89,7 @@ let meta = { rev: null, dirty: false };
 try { meta = { ...meta, ...JSON.parse(store.get(META)) }; } catch { /* ok */ }
 let { rev, dirty } = meta;
 let tab = 'Lista', catFilter = 'Todos', search = '', hideDone = false, openId = null, draft = null, shareText = '';
-let busy = false, timer = null, notice = '', sheetOpen = false;
+let busy = false, timer = null, notice = '', sheetOpen = false, sheetMode = 'falta', whoFilter = '', carryOver = true, alerts = [], newIds = new Set(), everSynced = false;
 
 const app = $('#app');
 
@@ -122,6 +123,7 @@ function merge(remote, local) {
   const tk = new Set(out.trip.marks.map((m) => m.id + '|' + m.t));
   remote.trip.marks.forEach((m) => { if (!tk.has(m.id + '|' + m.t)) out.trip.marks.push(m); });
   out.trip.start = [out.trip.start, remote.trip.start].filter((x) => x != null).sort((a, b) => a - b)[0] ?? null;
+  Object.entries(remote.specs).forEach(([k, v]) => { if (!out.specs[k] || (v.date || 0) > (out.specs[k].date || 0)) out.specs[k] = v; });
   return normalize(out);
 }
 async function pull() {
@@ -132,15 +134,29 @@ async function pull() {
     if (!r) {
       if (rev === null) { dirty = true; persistMeta(); }
     } else if (r.rev !== rev) {
-      const remote = normalize(r.data);
+      const remote = normalize(r.data), before = new Map(s.list.map((i) => [i.id, num(i.qty)]));
       if (dirty) { s = merge(remote, s); store.set(KEY, JSON.stringify(s)); } else { s = remote; store.set(KEY, JSON.stringify(s)); }
       rev = r.rev; persistMeta();
+      if (everSynced) detectChanges(before);
       rerender();
     }
+    everSynced = true;
     status(dirty ? '● Online · enviando…' : '● Online · sincronizado');
   } catch { status('Sem conexão · usando dados do aparelho', true); }
   finally { busy = false; }
   if (dirty) push();
+}
+function detectChanges(before) { // o que outra pessoa pôs na lista enquanto eu comprava
+  const msgs = [];
+  for (const i of s.list) {
+    const who = i.who.length ? ' (' + i.who.join(', ') + ')' : '';
+    if (!before.has(i.id)) { msgs.push(`➕ ${i.name} — ${fq(i.qty)} ${i.unit}${who}`); newIds.add(i.id); }
+    else if (num(i.qty) > before.get(i.id) + 0.001) { msgs.push(`⬆ ${i.name}: agora ${fq(i.qty)} ${i.unit}${who}`); newIds.add(i.id); }
+  }
+  if (!msgs.length) return;
+  alerts.push(...msgs);
+  toast(msgs[0] + (msgs.length > 1 ? ` e mais ${msgs.length - 1}` : ''));
+  if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
 }
 async function push() {
   if (!SYNC || busy || !dirty) return;
@@ -170,6 +186,7 @@ function save() {
 const catOf = (name) => (s.catalog.find((c) => norm(c.name) === norm(name)) || {}).cat || 'Outros';
 function defaultUnit(name) {
   const n = norm(name);
+  if (s.specs[n] && s.specs[n].unit) return s.specs[n].unit;
   for (const h of s.history) { const f = h.items.find((i) => norm(i.name) === n); if (f) return f.unit; }
   if (MACO.includes(n)) return 'maço';
   if (BANDEJA.includes(n)) return 'bandeja';
@@ -274,7 +291,7 @@ function parsePiece(raw) {
   }
   const name = cap(tokens.join(' ').replace(/[\s\-–:,]+$/, '').trim());
   if (!name || /\d/.test(name) && !/[a-zà-ú]/i.test(name)) return null;
-  return { typed: name, qty: q || 1, unit };
+  return { typed: name, qty: q || 1, qtyGiven: q != null, unit };
 }
 function parseOrder(text) {
   const out = []; let sender = '';
@@ -321,21 +338,24 @@ function resolve(it) {
   const name = hit ? hit.name : it.typed;
   let cat = hit ? hit.cat : null;
   if (!cat) { const first = s.catalog.find((c) => key(c.name).split(' ')[0] === k.split(' ')[0]); cat = first ? first.cat : 'Outros'; }
-  return { name, cat, known: !!hit, unit: it.unit || defaultUnit(name) };
+  const sp = s.specs[norm(name)];
+  return { name, cat, known: !!hit, unit: it.unit || defaultUnit(name), specQty: (sp && sp.qty) || null };
 }
+const draftQty = (x) => (x.qtyGiven === false && x.specQty ? x.specQty : x.qty || 1); // sem quantidade escrita: usa a da última compra
 function addItems(items, who = '') {
   let added = 0;
   for (const it of items) {
     const r = resolve(it);
     if (!r.known && !s.catalog.some((c) => norm(c.name) === norm(r.name))) s.catalog.push({ name: r.name, cat: r.cat });
     const names = [...new Set([...(it.who ? [it.who] : []), ...(who ? [who] : [])])];
+    const q = it.qtyGiven === false && r.specQty ? r.specQty : (num(it.qty) || 1);
     const ex = s.list.find((i) => norm(i.name) === norm(r.name) && i.unit === r.unit);
     if (ex) {
-      ex.qty = Math.round((num(ex.qty) + num(it.qty || 1)) * 100) / 100;
+      ex.qty = Math.round((num(ex.qty) + q) * 100) / 100;
       if (ex.status === 2) ex.status = 0;
       names.forEach((n) => { if (!ex.who.includes(n)) ex.who.push(n); });
     } else {
-      s.list.push({ id: uid(), name: r.name, qty: num(it.qty) || 1, unit: r.unit, price: '', status: 0, who: names });
+      s.list.push({ id: uid(), name: r.name, qty: q, unit: r.unit, price: '', status: 0, who: names });
     }
     added++;
   }
@@ -364,17 +384,18 @@ function toast(t) {
 }
 function itemHTML(i) {
   const p = i.price === '' ? null : num(i.price), a = avg(i), open = openId === i.id;
-  const meta = [`${fq(i.qty)} ${i.unit}`, p !== null ? `${money(p)}/${i.unit}` : a !== null ? `média ${money(a)}/${i.unit}` : '', i.who.length ? '👤 ' + i.who.join(', ') : ''].filter(Boolean).join(' · ');
-  return `<div class="item st${i.status}" data-id="${i.id}">
+  const sp = s.specs[norm(i.name)], last = sp && sp.price !== '' && sp.price != null && sp.unit === i.unit ? sp.price : null;
+  const meta = [`${fq(i.qty)} ${i.unit}`, p !== null ? `${money(p)}/${i.unit}` : last !== null ? `última ${money(last)}/${i.unit}` : a !== null ? `média ${money(a)}/${i.unit}` : '', i.who.length ? '👤 ' + i.who.join(', ') : ''].filter(Boolean).join(' · ');
+  return `<div class="item st${i.status}${newIds.has(i.id) ? ' isnew' : ''}" data-id="${i.id}">
   <div class="line">
     <button class="chk" data-a="toggle:${i.id}" aria-label="${i.status === 1 ? 'Desmarcar' : 'Marcar como comprado'}: ${esc(i.name)}">${['○', '✓', '✕'][i.status]}</button>
-    <div class="txt" data-a="open:${i.id}"><b>${esc(i.name)}</b><small>${esc(meta)}</small></div>
+    <div class="txt" data-a="open:${i.id}"><b>${esc(i.name)}${newIds.has(i.id) ? ' <span class="badge new">novo</span>' : ''}</b><small>${esc(meta)}</small></div>
     <div class="step"><button data-a="dec:${i.id}" aria-label="Menos">−</button><span>${fq(i.qty)}</span><button data-a="inc:${i.id}" aria-label="Mais">+</button></div>
   </div>
   ${open ? `<div class="panel"><div class="row">
     <label>Quantidade<input data-f="qty" data-id="${i.id}" inputmode="decimal" value="${esc(String(i.qty).replace('.', ','))}"></label>
     <label>Unidade<select data-f="unit" data-id="${i.id}">${UNITS.map((u) => `<option ${i.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select></label>
-    <label>Preço por ${esc(i.unit)} (R$)<input data-f="price" data-id="${i.id}" inputmode="decimal" placeholder="${a !== null ? 'média ' + a.toFixed(2).replace('.', ',') : '0,00'}" value="${i.price === '' ? '' : esc(String(i.price).replace('.', ','))}"></label>
+    <label>Preço por ${esc(i.unit)} (R$)<input data-f="price" data-id="${i.id}" inputmode="decimal" placeholder="${last !== null ? 'última ' + num(last).toFixed(2).replace('.', ',') : a !== null ? 'média ' + a.toFixed(2).replace('.', ',') : '0,00'}" value="${i.price === '' ? '' : esc(String(i.price).replace('.', ','))}"></label>
   </div><div class="row">
     ${btn(i.status === 2 ? '↩ Voltar à lista' : '✕ Não encontrei', 'missing:' + i.id)}
     ${btn(s.fav.includes(i.name) ? '★ Favorito' : '☆ Favoritar', 'fav:' + i.name)}
@@ -387,18 +408,22 @@ function listView() {
   const favs = s.fav.filter((f) => !s.list.some((i) => norm(i.name) === norm(f)));
   if (favs.length) h += `<div class="chips" aria-label="Favoritos">${favs.map((f) => `<button class="chip" data-a="add:${esc(f)}">＋ ${esc(f)}</button>`).join('')}</div>`;
   if (!s.list.length) {
-    return h + `<div class="empty"><big>🛒</big>Lista vazia.<br>Toque num favorito acima, digite um produto,<br>ou cole o pedido da família na aba <b>Pedidos</b>.</div>${savedHTML()}`;
+    return h + `<div class="empty"><big>🛒</big>Lista vazia.<br>Toque num favorito acima, digite um produto,<br>ou cole o pedido da família na aba <b>Pedidos</b>.</div>${s.history.length ? `<div class="row">${btn('↺ Repetir a última feira (' + s.history[0].items.length + ' itens)', 'repeat:0', 'primary wide')}</div>` : ''}${savedHTML()}`;
   }
-  const t = totals();
+  if (whoFilter && !people().includes(whoFilter)) whoFilter = '';
+  h += s.trip.start ? `<div class="trip">🚶 Trajeto em andamento desde ${clock(s.trip.start)}</div>` : `<div class="row">${btn('▶ Iniciar trajeto', 'startTrip', 'primary wide')}</div>`;
+  const ps = people();
+  if (ps.length >= 2) h += `<div class="chips" aria-label="Filtrar por pessoa">${btn('Todos (' + s.list.length + ')', 'who:', 'chip' + (!whoFilter ? ' on' : ''))}${ps.map((q) => `<button class="chip ${whoFilter === q ? 'on' : ''}" data-a="who:${esc(q)}">${esc(q)} (${s.list.filter((i) => i.who.includes(q)).length})</button>`).join('')}</div>`;
+  const t = totals(), vis = s.list.filter((i) => !whoFilter || i.who.includes(whoFilter));
   h += `<div class="row"><small class="grow">${t.bought} de ${s.list.length} comprados${t.missing ? ` · ${t.missing} não achei` : ''}</small>${btn(hideDone ? 'Mostrar comprados' : 'Ocultar comprados', 'hideDone', 'ghost')}</div>`;
-  const pend = s.list.filter((i) => i.status === 0);
+  const pend = vis.filter((i) => i.status === 0);
   for (const c of CATS) {
     const g = pend.filter((i) => catOf(i.name) === c);
     if (g.length) h += `<h2>${c} <span>${g.length}</span></h2>` + g.map(itemHTML).join('');
   }
-  const miss = s.list.filter((i) => i.status === 2);
+  const miss = vis.filter((i) => i.status === 2);
   if (miss.length) h += `<h2>Não encontrados <span>${miss.length}</span></h2>` + miss.map(itemHTML).join('');
-  const done = s.list.filter((i) => i.status === 1);
+  const done = vis.filter((i) => i.status === 1);
   if (done.length && !hideDone) h += `<h2>Comprados <span>${done.length}</span></h2>` + done.map(itemHTML).join('');
   if (!pend.length && !miss.length) h += `<div class="empty"><big>🎉</big>Tudo comprado!</div>`;
   h += `<div class="row">${btn('✔ Finalizar feira', 'finish', 'primary grow')}</div><div class="row">${btn('Salvar lista', 'saveList')}${btn('Nova lista', 'new')}</div>`;
@@ -455,11 +480,50 @@ function renderBar() {
   bar.hidden = false;
   bar.innerHTML = `<div class="nums"><div>Gasto<b>${money(t.spent)}</b></div><div>Previsão<b>${money(t.est)}</b>${t.noPrice ? `<small>${t.noPrice} sem preço</small>` : ''}</div><button class="primary" data-a="faltaMuito">⏱ Falta muito?<small>${t.pending} ${t.pending === 1 ? 'item' : 'itens'}</small></button></div><progress max="${s.list.length}" value="${t.bought + t.missing}"></progress>`;
 }
-function renderSheet() { // painel "Falta muito?"
+const HOW = [
+  ['👪', 'Família faz a lista', 'no WhatsApp ou direto no link'],
+  ['📤', 'Envia pra você', 'mensagem ou link da família'],
+  ['📥', 'Você junta os pedidos', 'cole em Pedidos · várias listas viram uma só'],
+  ['▶', 'Inicia o trajeto', 'o relógio começa a contar'],
+  ['🛒', 'Compra', '✓ comprado · ✕ não achei · ⏱ Falta muito?', '➕ Chegou item novo? Aviso na hora, mesmo comprando'],
+  ['✔', 'Finaliza', 'confere e registra os preços'],
+  ['💾', 'Fica salvo', 'horários, preços, unidades e quantidades'],
+];
+function comoHTML() {
+  return `<div class="backdrop" data-a="closeSheet"></div><div class="sheetbox" role="dialog" aria-modal="true" aria-label="Como funciona?">
+  <div class="row"><b class="grow" style="font-size:20px">❓ Como funciona?</b>${btn('Fechar ✕', 'closeSheet', 'ghost')}</div>
+  <ol class="flow">${HOW.map(([ic, t, d, note]) => `<li><div class="step-box"><span class="ic">${ic}</span><div><b>${t}</b><small>${d}</small></div></div>${note ? `<div class="side">${note}</div>` : ''}</li>`).join('')}
+  <li class="loop">↺ Próxima feira já vem com unidade, quantidade e último preço</li></ol>
+  <div class="row">${btn('Entendi', 'closeSheet', 'primary grow')}</div></div>`;
+}
+function finishHTML() {
+  const t = totals(), now = Date.now(), started = s.trip.start;
+  const noPrice = s.list.filter((i) => i.status === 1 && i.price === ''), left = s.list.filter((i) => i.status !== 1);
+  let h = `<div class="backdrop" data-a="closeSheet"></div><div class="sheetbox" role="dialog" aria-modal="true" aria-label="Finalizar feira">
+  <div class="row"><b class="grow" style="font-size:20px">✔ Finalizar feira</b>${btn('Voltar ✕', 'closeSheet', 'ghost')}</div>
+  <div class="eta"><div><small>Gasto</small><b>${money(t.spent)}</b></div><div><small>Tempo</small><b>${started ? fmtDur((now - started) / 1000) : '—'}</b></div></div>
+  <p class="mute" style="margin:4px 0">${t.bought} comprados${t.missing ? ` · ${t.missing} não achei` : ''}${t.pending ? ` · ${t.pending} não comprados` : ''}${started ? ` · ${clock(started)} → ${clock(now)}` : ''}</p>`;
+  if (noPrice.length) {
+    h += `<h2>Registrar preços <span>${noPrice.length}</span></h2><small class="mute">Preço por unidade. Pode deixar em branco.</small>`;
+    h += noPrice.map((i) => { const sp = s.specs[norm(i.name)], last = sp && sp.price !== '' && sp.price != null && sp.unit === i.unit ? sp.price : null;
+      return `<div class="row sheetitem"><span class="grow"><b>${esc(i.name)}</b> <small>${fq(i.qty)} ${esc(i.unit)}</small></span><input class="price" data-sp="${i.id}" inputmode="decimal" aria-label="Preço de ${esc(i.name)}" placeholder="${last !== null ? 'última ' + num(last).toFixed(2).replace('.', ',') : 'R$ / ' + esc(i.unit)}"></div>`; }).join('');
+  }
+  if (left.length) h += `<label class="card row" style="cursor:pointer"><input type="checkbox" data-s="carry" ${carryOver ? 'checked' : ''} style="width:24px;height:24px"><span class="grow">Manter na lista os ${left.length} que não comprei, para a próxima feira</span></label>`;
+  return h + `<div class="row">${btn('💾 Salvar feira', 'confirmFinish', 'primary grow')}</div></div>`;
+}
+function renderAlerts() { // aviso de itens que outras pessoas adicionaram
+  const el = $('#alerts');
+  if (!alerts.length) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="alertbar" role="alert">${alerts.slice(-4).map((a) => `<div>${esc(a)}</div>`).join('')}${alerts.length > 4 ? `<small>+ ${alerts.length - 4} mais</small>` : ''}<div class="row">${btn('Ver na lista', 'seeAlerts', 'primary')}${btn('Ok, vi', 'clearAlerts')}</div></div>`;
+}
+function renderSheet() { // painel "Falta muito?"/"Como funciona?"/"Finalizar"
   const el = $('#sheet');
   el.hidden = !sheetOpen;
   document.body.classList.toggle('lock', sheetOpen);
   if (!sheetOpen) { el.innerHTML = ''; return; }
+  if (el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return; // não atrapalha quem está digitando preço
+  if (sheetMode === 'como') return void (el.innerHTML = comoHTML());
+  if (sheetMode === 'finish') return void (el.innerHTML = finishHTML());
   const t = totals(), e = estimate(), total = s.list.length, done = t.bought + t.missing, pct = total ? Math.round((done / total) * 100) : 0;
   const now = Date.now(), started = s.trip.start;
   let h = `<div class="backdrop" data-a="closeSheet"></div><div class="sheetbox" role="dialog" aria-modal="true" aria-label="Falta muito?">
@@ -476,7 +540,7 @@ function renderSheet() { // painel "Falta muito?"
     h += `<p class="mute" style="margin:6px 0">${pace.length ? pace.join('<br>') : `Ainda estou aprendendo seu ritmo: contando ${fmtPace(DEFAULT_SEC)} por item.`}<br>${e.samples >= 3 ? 'A previsão considera cada seção (frutas, verduras…).' : 'Ao finalizar cada feira, a previsão fica mais precisa.'}</p>`;
   }
   h += started ? `<p class="mute" style="margin:4px 0">Na feira há <b>${fmtDur((now - started) / 1000)}</b> (chegada às ${clock(started)}).</p>`
-    : `<div class="row">${btn('▶ Cheguei na feira', 'startTrip', 'primary grow')}</div><p class="mute" style="margin:0">Toque ao chegar para o tempo contar desde o primeiro item.</p>`;
+    : `<div class="row">${btn('▶ Iniciar trajeto', 'startTrip', 'primary grow')}</div><p class="mute" style="margin:0">Toque ao começar para o tempo contar desde o primeiro item.</p>`;
   if (s.trip.marks.length) h += `<div class="row">${btn('↩ Desfazer o último item marcado', 'undoLast', 'wide')}</div>`;
   if (e.pend.length) {
     h += '<h2>O que falta</h2>';
@@ -489,7 +553,7 @@ function renderSheet() { // painel "Falta muito?"
 }
 function rerender() {
   const a = document.activeElement;
-  if (a && app.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) { renderBar(); renderSheet(); return; } // não atrapalha quem está digitando
+  if (a && app.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) { renderBar(); renderSheet(); renderAlerts(); return; } // não atrapalha quem está digitando
   render();
 }
 function render() {
@@ -500,6 +564,7 @@ function render() {
   app.innerHTML = (notice ? `<div class="card">${esc(notice)}</div>` : '') + ({ Lista: listView, Pedidos: ordersView, Catálogo: catalogView, Histórico: historyView }[tab])();
   renderBar();
   renderSheet();
+  renderAlerts();
 }
 
 /* ================= Eventos ================= */
@@ -511,7 +576,11 @@ function fromAction(a, v) {
     case 'cat': catFilter = v; break;
     case 'open': openId = openId === v ? null : v; break;
     case 'hideDone': hideDone = !hideDone; break;
-    case 'faltaMuito': sheetOpen = true; return false;
+    case 'faltaMuito': sheetMode = 'falta'; sheetOpen = true; return false;
+    case 'como': sheetMode = 'como'; sheetOpen = true; return false;
+    case 'who': whoFilter = v; return false;
+    case 'seeAlerts': go('Lista'); return false;
+    case 'clearAlerts': alerts = []; newIds.clear(); return false;
     case 'closeSheet': sheetOpen = false; return false;
     case 'startTrip': s.trip.start = Date.now(); break;
     case 'undoLast': {
@@ -542,18 +611,25 @@ function fromAction(a, v) {
     }
     case 'delSaved': if (!confirm('Excluir lista salva?')) return false; s.saved.splice(+v, 1); break;
     case 'delHist': if (!confirm('Excluir esta feira do histórico?')) return false; s.history.splice(+v, 1); break;
-    case 'finish': {
-      const t = totals();
+    case 'finish': if (!s.list.length) return false; sheetMode = 'finish'; sheetOpen = true; return false; // abre a tela de preços
+    case 'confirmFinish': {
       if (!s.list.length) return false;
-      if (!confirm(t.pending ? `Ainda faltam ${t.pending} itens. Finalizar mesmo assim?` : 'Finalizar e guardar esta feira no histórico?')) return false;
+      const t = totals(), keep = carryOver ? s.list.filter((i) => i.status !== 1) : [];
       s.history.unshift({ date: new Date().toLocaleString('pt-BR'), total: t.spent, items: structuredClone(s.list), trip: { start: s.trip.start, end: Date.now(), marks: s.trip.marks } });
-      s.list = []; s.trip = emptyTrip(); sheetOpen = false; go('Histórico'); toast('Feira guardada 🎉'); break;
+      for (const i of s.list) { // memoriza unidade, quantidade e último preço de cada produto comprado
+        if (i.status !== 1) continue;
+        const k = norm(i.name), old = s.specs[k] || {};
+        s.specs[k] = { unit: i.unit, qty: num(i.qty) || 1, price: i.price !== '' ? num(i.price) : (old.unit === i.unit && old.price != null ? old.price : ''), date: Date.now() };
+      }
+      s.list = keep.map((i) => ({ ...structuredClone(i), id: uid(), status: 0, price: '' }));
+      s.trip = emptyTrip(); sheetOpen = false; alerts = []; newIds.clear(); go('Histórico');
+      toast(keep.length ? `Feira guardada 🎉 · ${keep.length} itens ficaram para a próxima` : 'Feira guardada 🎉'); break;
     }
     case 'parse': {
       const text = $('#paste').value, who = $('#who').value.trim();
       store.set('feira-who', who);
       const items = parseOrder(text).map((x) => ({ ...x, who: x.who || who, ...resolve(x), on: true }));
-      items.forEach((x) => { x.qty = x.qty || 1; });
+      items.forEach((x) => { x.qty = draftQty(x); });
       if (!items.length) { toast('Não encontrei itens nesse texto'); return false; }
       shareText = text; draft = { items }; break;
     }
@@ -615,6 +691,7 @@ document.addEventListener('submit', (e) => {
 });
 document.addEventListener('input', (e) => {
   const t = e.target;
+  if (t.dataset.sp) { const i = find(t.dataset.sp); if (i) { i.price = t.value.trim() === '' ? '' : (num(t.value) || ''); save(); } return; }
   if (t.id === 'search') { search = t.value; render(); const q = $('#search'); q.focus(); q.setSelectionRange(search.length, search.length); return; }
   if (t.dataset.f) { // editando item da lista sem perder o foco
     const i = find(t.dataset.id); if (!i) return;
@@ -631,6 +708,7 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => {
   const t = e.target;
+  if (t.dataset.s === 'carry') carryOver = t.checked;
   if (t.dataset.f && t.dataset.f !== 'unit') { // redesenha só o item editado, sem tirar o foco do próximo campo
     const i = find(t.dataset.id), el = app.querySelector(`.item[data-id="${t.dataset.id}"]`);
     if (i && el) el.outerHTML = itemHTML(i); else render();
@@ -660,14 +738,15 @@ window.addEventListener('online', () => { pull(); });
   const q = new URLSearchParams(location.search), shared = [q.get('title'), q.get('text'), q.get('url')].filter(Boolean).join('\n');
   if (shared) { // veio do "Compartilhar" do WhatsApp
     shareText = shared; tab = 'Pedidos';
-    const items = parseOrder(shared).map((x) => ({ ...x, ...resolve(x), on: true }));
+    const items = parseOrder(shared).map((x) => { const r = { ...x, ...resolve(x), on: true }; r.qty = draftQty(r); return r; });
     if (items.length) draft = { items };
     history.replaceState(null, '', location.pathname);
   }
+  if (!store.get('feira-how') && !shared && !s.list.length && !s.history.length) { store.set('feira-how', '1'); sheetMode = 'como'; sheetOpen = true; } // primeira vez: mostra como funciona
   render();
   status(SYNC ? 'Conectando…' : 'Modo local · só neste aparelho');
   keepAwake();
-  setInterval(() => { if (sheetOpen) renderSheet(); }, 30000); // atualiza tempo decorrido e previsão
+  setInterval(() => { if (sheetOpen && sheetMode === 'falta') renderSheet(); }, 30000); // atualiza tempo decorrido e previsão
   if (SYNC) { pull(); setInterval(() => { if (document.visibilityState === 'visible') pull(); }, 4000); }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
   window.Feira = { parseOrder, resolve, get state() { return s; } }; // útil para testes

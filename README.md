@@ -2,13 +2,13 @@
 
 App (PWA) para a feira do Ceagesp: recebe o pedido da família pelo WhatsApp, organiza a lista por seção, calcula o gasto e avisa a família do que foi comprado. Site estático — sem build, sem framework.
 
-## Como usar na feira
-1. **Pedidos** → cole a mensagem do WhatsApp (pode colar várias de uma vez). O app separa itens, quantidades (`2 kg de banana`, `banana x3`, `meio kilo de cebola`, `1 bandeja morango`), reconhece quem pediu e corrige erros de digitação. Confira a pré-visualização e toque em **Adicionar à lista**.
-   - No Android, com o app instalado, dá para usar **Compartilhar → Minha Feira** direto no WhatsApp.
-2. **Lista** → itens agrupados por seção (Frutas, Verduras, Legumes, Temperos). Toque no círculo ao comprar; `−`/`+` ajustam a quantidade; toque no nome para informar o preço ou marcar “Não encontrei”. A tela fica acesa durante o uso.
-3. **Pedidos → Avisar a família** → envia no WhatsApp o resultado da feira (✅ comprado, ❌ não achei, total), da lista toda ou de cada pessoa.
-4. **⏱ Falta muito?** (botão na barra de baixo da Lista) → mostra o progresso do dia, o que ainda falta (dá para marcar ali mesmo), o tempo estimado e a hora prevista de término. Toque em **▶ Cheguei na feira** ao chegar para o relógio contar desde o primeiro item.
-5. **Finalizar feira** guarda no **Histórico**; o app passa a sugerir preço médio e a última unidade usada em cada produto, e guarda o log de horários para calcular seu ritmo.
+## Como usar na feira (toque em **❓ Como funciona?** no app)
+1. **Família faz a lista e envia**: por mensagem no WhatsApp, ou abrindo o link da família (👥) e adicionando direto.
+2. **Você junta os pedidos** na aba **Pedidos**: cole cada mensagem (pode colar várias de uma vez) e informe quem pediu. O app separa itens e quantidades (`2 kg de banana`, `banana x3`, `meio kilo de cebola`), corrige erros de digitação e **soma os itens repetidos de listas diferentes numa lista só**. Na Lista, filtre por pessoa pelos botões no topo. No Android, com o app instalado, também dá para usar **Compartilhar → Minha Feira** direto no WhatsApp.
+3. **▶ Iniciar trajeto**: o relógio começa a contar.
+4. **Comprando**: itens agrupados por seção; toque no círculo ao comprar (✓) ou marque “Não encontrei” (✕); **⏱ Falta muito?** mostra progresso, o que falta e o tempo estimado. Se alguém adicionar um item (ou aumentar a quantidade) enquanto você compra, aparece um **aviso amarelo no topo** e o item fica marcado como “novo”.
+5. **Finalizar**: a tela pede os preços que faltam, e você escolhe se os itens não comprados ficam na lista da próxima feira.
+6. **Fica salvo** no Histórico: preços, horários e duração. A próxima compra já vem com a **unidade, quantidade e último preço** de cada produto, e há o botão **↺ Repetir a última feira**.
 Funciona sem internet (os dados ficam no aparelho e sincronizam quando o sinal voltar).
 
 ## Publicar
