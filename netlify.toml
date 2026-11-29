@@ -1,5 +1,6 @@
 # Site estático: sem build. O build.mjs só sobrescreve o config.js se SUPABASE_URL e SUPABASE_ANON_KEY estiverem definidas.
 [build]
+  command = "echo site estatico, sem build"
   publish = "."
 
 [[headers]]
