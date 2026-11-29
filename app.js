@@ -163,6 +163,30 @@ function detectChanges(before) { // o que outra pessoa pôs na lista enquanto eu
   toast(msgs[0] + (msgs.length > 1 ? ` e mais ${msgs.length - 1}` : ''));
   if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
 }
+/* ---- resumo do andamento para a família (sem lista completa, preços ou histórico) ---- */
+function statusOf(list, state) {
+  const people = {};
+  for (const i of list) for (const w of i.who) {
+    const p = people[w] || (people[w] = { total: 0, bought: 0, missing: [], pending: [] });
+    p.total++;
+    if (i.status === 1) p.bought++; else if (i.status === 2) p.missing.push(i.name); else p.pending.push(i.name);
+  }
+  const bought = list.filter((i) => i.status === 1).length, missing = list.filter((i) => i.status === 2).length;
+  return { v: 1, state, start: s.trip.start, total: list.length, bought, missing, pending: list.length - bought - missing, people, updatedAt: Date.now() };
+}
+function statusData() {
+  if (s.trip.start) { const e = estimate(); return { ...statusOf(s.list, 'shopping'), etaAt: Date.now() + e.sec * 1000 }; }
+  if (s.lastDone && Date.now() - s.lastDone.finishedAt < 8 * 3600e3) return { ...s.lastDone, updatedAt: Date.now() };
+  return statusOf(s.list, 'idle');
+}
+let statusTimer = null, lastStatus = '';
+function scheduleStatus() { if (!SYNC) return; clearTimeout(statusTimer); statusTimer = setTimeout(publishStatus, 1500); }
+async function publishStatus() {
+  if (!SYNC) return;
+  const d = statusData(), sig = JSON.stringify({ ...d, updatedAt: 0, etaAt: d.etaAt ? Math.round(d.etaAt / 60000) : 0 });
+  if (sig === lastStatus) return;
+  try { await rpc('feira_status_set', { p_room: room, p_data: d }); lastStatus = sig; } catch { /* tenta de novo na próxima mudança */ }
+}
 async function takeInbox() { // pedidos que a família enviou pelo link de pedido
   let got;
   try { got = await rpc('feira_inbox_take', { p_room: room }); } catch { return; }
@@ -205,6 +229,7 @@ function save() {
   store.set(KEY, JSON.stringify(s));
   dirty = true; persistMeta();
   clearTimeout(timer); timer = setTimeout(push, 400);
+  scheduleStatus();
 }
 
 /* ================= Regras do domínio ================= */
@@ -509,9 +534,9 @@ const HOW = [
   ['👪', 'Família monta o pedido', 'no link que você mandou (ou no WhatsApp)'],
   ['📤', 'Envia', 'chega aqui com aviso e o nome de quem pediu'],
   ['📥', 'Você junta os pedidos', 'vários pedidos viram uma lista só'],
-  ['▶', 'Inicia o trajeto', 'o relógio começa a contar'],
+  ['▶', 'Inicia o trajeto', 'o relógio começa · a família acompanha o progresso'],
   ['🛒', 'Compra', '✓ comprado · ✕ não achei · ⏱ Falta muito?', '➕ Chegou item novo? Aviso na hora, mesmo comprando'],
-  ['✔', 'Finaliza', 'confere e registra os preços'],
+  ['✔', 'Finaliza', 'registra os preços · a família vê que você está voltando'],
   ['💾', 'Fica salvo', 'horários, preços, unidades e quantidades'],
 ];
 function comoHTML() {
@@ -573,6 +598,7 @@ function renderSheet() { // painel "Falta muito?"/"Como funciona?"/"Finalizar"
     if (e.avg !== null) pace.push(`Sua média: ${fmtPace(e.avg)} por item (${e.trips} ${e.trips === 1 ? 'feira' : 'feiras'})`);
     h += `<p class="mute" style="margin:6px 0">${pace.length ? pace.join('<br>') : `Ainda estou aprendendo seu ritmo: contando ${fmtPace(DEFAULT_SEC)} por item.`}<br>${e.samples >= 3 ? 'A previsão considera cada seção (frutas, verduras…).' : 'Ao finalizar cada feira, a previsão fica mais precisa.'}</p>`;
   }
+  if (SYNC) h += '<p class="mute" style="margin:4px 0">👪 A família acompanha este progresso pelo link de pedido.</p>';
   h += started ? `<p class="mute" style="margin:4px 0">Na feira há <b>${fmtDur((now - started) / 1000)}</b> (chegada às ${clock(started)}).</p>`
     : `<div class="row">${btn('▶ Iniciar trajeto', 'startTrip', 'primary grow')}</div><p class="mute" style="margin:0">Toque ao começar para o tempo contar desde o primeiro item.</p>`;
   if (s.trip.marks.length) h += `<div class="row">${btn('↩ Desfazer o último item marcado', 'undoLast', 'wide')}</div>`;
@@ -655,6 +681,7 @@ function fromAction(a, v) {
         const k = norm(i.name), old = s.specs[k] || {};
         s.specs[k] = { unit: i.unit, qty: num(i.qty) || 1, price: i.price !== '' ? num(i.price) : (old.unit === i.unit && old.price != null ? old.price : ''), date: Date.now() };
       }
+      s.lastDone = { ...statusOf(s.list, 'done'), finishedAt: Date.now() }; // a família vê "terminou, está voltando"
       s.list = keep.map((i) => ({ ...structuredClone(i), id: uid(), status: 0, price: '' }));
       s.trip = emptyTrip(); sheetOpen = false; alerts = []; newIds.clear(); go('Histórico');
       toast(keep.length ? `Feira guardada 🎉 · ${keep.length} itens ficaram para a próxima` : 'Feira guardada 🎉'); break;
@@ -819,9 +846,12 @@ function boot() {
   status(SYNC ? 'Conectando…' : 'Modo local · só neste aparelho');
   keepAwake();
   setInterval(() => { if (sheetOpen && sheetMode === 'falta') renderSheet(); }, 30000); // atualiza tempo decorrido e previsão
-  if (SYNC) { pull(); setInterval(() => { if (document.visibilityState === 'visible') pull(); }, 4000); }
+  if (SYNC) {
+    pull(); setInterval(() => { if (document.visibilityState === 'visible') pull(); }, 4000);
+    setTimeout(publishStatus, 3000); setInterval(() => { if (s.trip.start) publishStatus(); }, 60000); // previsão da família se atualiza com o relógio
+  }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
-  window.Feira = { parseOrder, resolve, get state() { return s; } }; // útil para testes
+  window.Feira = { parseOrder, resolve, publishStatus, get state() { return s; } }; // útil para testes
 }
 if (authed()) { document.body.classList.remove('locked'); boot(); } else showLogin(boot);
 })();

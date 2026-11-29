@@ -9,6 +9,7 @@ App (PWA) para a feira do Ceagesp: recebe o pedido da família pelo WhatsApp, or
 2. **O pedido chega ao seu celular** na hora, com um **aviso amarelo no topo** (“📥 Maria enviou 4 itens”), o nome de quem pediu e os itens marcados como “novo”. Pedidos que chegam por WhatsApp também valem: na aba **Pedidos**, cole a mensagem e informe quem pediu (no Android, com o app instalado, dá para usar **Compartilhar → Minha Feira**).
 3. **Vários pedidos viram uma lista só**: itens repetidos são somados e mostram quem pediu. Na Lista, filtre por pessoa pelos botões do topo.
 4. **▶ Iniciar trajeto**: o relógio começa a contar.
+4b. **A família acompanha** no próprio link de pedido: se a feira já começou, quanto falta, a hora prevista de término e a situação dos itens dela (comprado / não achou). Quando você finaliza, aparece “✅ Terminou às 10:42 — está voltando!”. Ela vê só esse resumo, nunca a lista completa, preços ou histórico.
 5. **Comprando**: itens por seção; toque no círculo ao comprar (✓) ou marque “Não encontrei” (✕); **⏱ Falta muito?** mostra progresso, o que falta e o tempo estimado. Se chegar item novo (ou a quantidade subir) enquanto você compra, o aviso aparece de novo.
 6. **Finalizar**: a tela pede os preços que faltam, e você escolhe se os itens não comprados ficam para a próxima feira.
 7. **Fica salvo** no Histórico: preços, horários e duração. A próxima compra já vem com **unidade, quantidade e último preço** de cada produto, e há o botão **↺ Repetir a última feira**.

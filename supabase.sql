@@ -91,3 +91,28 @@ revoke all on function public.feira_inbox_take(uuid) from public;
 grant execute on function public.feira_register_code(uuid, uuid) to anon, authenticated;
 grant execute on function public.feira_pedido_send(uuid, text, jsonb) to anon, authenticated;
 grant execute on function public.feira_inbox_take(uuid) to anon, authenticated;
+
+-- ===== Andamento da feira para a família =====
+create table if not exists public.feira_status (
+  room       uuid primary key,
+  data       jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.feira_status enable row level security;
+revoke all on public.feira_status from anon, authenticated;
+create or replace function public.feira_status_set(p_room uuid, p_data jsonb)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if jsonb_typeof(p_data) <> 'object' then raise exception 'Dados inválidos'; end if;
+  if octet_length(p_data::text) > 30000 then raise exception 'Resumo grande demais'; end if;
+  insert into public.feira_status(room, data, updated_at) values (p_room, p_data, now())
+  on conflict (room) do update set data = excluded.data, updated_at = now();
+end $$;
+create or replace function public.feira_status_get(p_code uuid)
+returns jsonb language sql security definer set search_path = '' as $$
+  select s.data from public.feira_codes c join public.feira_status s on s.room = c.room where c.code = p_code
+$$;
+revoke all on function public.feira_status_set(uuid, jsonb) from public;
+revoke all on function public.feira_status_get(uuid) from public;
+grant execute on function public.feira_status_set(uuid, jsonb) to anon, authenticated;
+grant execute on function public.feira_status_get(uuid) to anon, authenticated;

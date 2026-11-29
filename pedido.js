@@ -23,7 +23,34 @@ const stepOf = (u) => (u === 'kg' ? 0.5 : u === 'g' ? 100 : 1);
 const KEY = 'feira-fam:' + code;
 let st = { name: '', items: [], sent: [] };
 try { st = { ...st, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* ok */ }
-let msg = '', sending = false;
+let msg = '', sending = false, status = null;
+const clock = (ms) => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const fmtMin = (ms) => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? m + ' min' : Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0'); };
+async function loadStatus() { // andamento da feira publicado pelo app de quem compra
+  if (!VALID) return;
+  try {
+    const r = await fetch(cfg.url.replace(/\/$/, '') + '/rest/v1/rpc/feira_status_get', {
+      method: 'POST', headers: { apikey: cfg.key, Authorization: 'Bearer ' + cfg.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }) });
+    if (!r.ok) return;
+    const t = await r.text(); status = t ? JSON.parse(t) : null; renderStatus();
+  } catch { /* sem sinal: mantém o último */ }
+}
+function renderStatus() {
+  const el = $('#status'), d = status;
+  if (!VALID || !st.name || !d || typeof d !== 'object') { el.innerHTML = ''; return; }
+  const now = Date.now(), me = d.people && d.people[st.name];
+  let h = '<div class="card status">';
+  if (d.state === 'done') h += `<b class="big2">✅ A feira terminou às ${clock(d.finishedAt)}</b><div>Está voltando! 🚗</div>`;
+  else if (d.state === 'shopping') {
+    const done = (d.bought || 0) + (d.missing || 0);
+    h += `<b class="big2">🛒 Na feira desde ${clock(d.start)}</b><progress class="progress" max="${d.total || 1}" value="${done}"></progress><div>${done} de ${d.total} itens resolvidos${d.pending ? ` · faltam <b>${d.pending}</b>` : ''}</div>`;
+    h += d.pending && d.etaAt ? `<div>⏱ Termina por volta de <b>${clock(d.etaAt)}</b> (≈ ${fmtMin(d.etaAt - now)})</div>` : '<div>Quase lá: só falta finalizar.</div>';
+    if (now - d.updatedAt > 10 * 60e3) h += `<small class="mute">Sem novidades há ${fmtMin(now - d.updatedAt)} (pode estar sem sinal).</small>`;
+  } else h += '<b class="big2">⏳ A feira ainda não começou</b>';
+  if (me) h += `<div class="mine"><b>Seus itens:</b> ${me.bought} de ${me.total} comprados${me.missing.length ? ` · não achou: ${esc(me.missing.join(', '))}` : ''}${d.state === 'shopping' && me.pending.length ? ` · falta: ${esc(me.pending.join(', '))}` : ''}</div>`;
+  else if (d.state !== 'done' && st.sent.length) h += '<div class="mine mute">Seu pedido ainda não apareceu na lista (chega quando o app de quem compra estiver aberto).</div>';
+  el.innerHTML = h + '</div>';
+}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { /* ok */ } };
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2400); }
 
@@ -51,6 +78,7 @@ function addItem({ name, qty, unit }) {
 
 function render() {
   const app = $('#app');
+  renderStatus();
   if (!VALID) { app.innerHTML = '<div class="card"><b>Link inválido</b><p class="mute" style="margin:4px 0 0">Peça um novo link de pedido para quem faz a feira.</p></div>'; return; }
   if (!st.name) {
     app.innerHTML = `<form class="card" data-form="name"><b>Qual é o seu nome?</b><p class="mute" style="margin:4px 0 10px">Assim quem faz a feira sabe de quem é o pedido.</p>
@@ -94,7 +122,7 @@ async function send() {
   } catch (e) {
     msg = /Link inv/.test(String(e.message)) ? '⚠️ Este link não vale mais. Peça um novo.' : /cheia/.test(String(e.message)) ? '⚠️ A caixa de pedidos está cheia. Avise quem faz a feira.' : '⚠️ Sem conexão. Seu pedido está guardado: tente de novo ou use “Enviar por WhatsApp”.';
   }
-  sending = false; save(); render();
+  sending = false; save(); render(); setTimeout(loadStatus, 6000);
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]'); if (!b) return;
@@ -124,5 +152,7 @@ document.addEventListener('change', (e) => {
   const it = st.items[+u]; if (it) { it.unit = e.target.value; save(); render(); }
 });
 render();
-window.Pedido = { parsePiece }; // útil para testes
+loadStatus(); setInterval(() => { if (document.visibilityState === 'visible') loadStatus(); }, 15000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadStatus(); });
+window.Pedido = { parsePiece, loadStatus }; // útil para testes
 })();

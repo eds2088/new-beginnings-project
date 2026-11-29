@@ -145,3 +145,6 @@ body.fam{padding-bottom:40px}
 .fam .rowitem .step button{width:38px;min-height:38px}
 .okbox{background:var(--soft);border:2px solid var(--ok);border-radius:var(--radius);padding:12px;margin:10px 0;font-weight:600}
 body.fam .toast{bottom:24px}
+.status .big2{font-size:19px;display:block;margin-bottom:6px}
+.status .progress{margin:2px 0 6px}
+.status .mine{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
