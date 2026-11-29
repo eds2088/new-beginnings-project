@@ -1,0 +1,570 @@
+'use strict';
+(() => {
+/* ================= Catálogo inicial ================= */
+const GROUPS = {
+  Frutas: 'Banana prata|Banana nanica|Banana maçã|Mamão formosa|Mamão papaia|Melão Dino|Melão amarelo|Kiwi|Pera Williams|Pêssego|Morango|Maçã|Abacaxi|Manga|Melancia|Uva|Laranja|Mexerica|Limão|Abacate|Goiaba|Maracujá|Ameixa|Caqui|Pitaya|Figo|Coco',
+  Verduras: 'Alface americana|Alface crespa|Rúcula|Agrião|Couve|Espinafre|Repolho|Acelga|Escarola|Brócolis|Couve-flor',
+  Legumes: 'Milho|Tomate cereja|Tomate italiano|Batata|Batata-doce|Cenoura|Beterraba|Abobrinha|Berinjela|Chuchu|Pepino|Abóbora|Mandioca|Mandioquinha|Inhame|Pimentão|Vagem|Quiabo|Rabanete',
+  Temperos: 'Alho descascado|Alho|Cebola|Cebola roxa|Salsinha|Cebolinha|Coentro|Manjericão|Hortelã|Gengibre|Alecrim|Alho-poró',
+};
+const CATS = [...Object.keys(GROUPS), 'Outros'];
+const FAVS = 'Banana prata|Mamão formosa|Melão Dino|Kiwi|Pera Williams|Pêssego|Milho|Tomate cereja|Tomate italiano|Morango|Alho descascado'.split('|');
+const UNITS = ['un', 'kg', 'g', 'maço', 'bandeja', 'caixa', 'dúzia', 'saco'];
+const MACO = 'alface americana|alface crespa|rucula|agriao|couve|espinafre|acelga|escarola|salsinha|cebolinha|coentro|manjericao|hortela|alecrim|rabanete|alho-poro'.split('|');
+const BANDEJA = ['morango', 'tomate cereja', 'kiwi', 'pitaya', 'figo'];
+const KG = 'banana prata|banana nanica|banana maca|maca|uva|laranja|mexerica|limao|tomate italiano|batata|batata-doce|cenoura|beterraba|cebola|cebola roxa|alho|alho descascado|gengibre|abobrinha|berinjela|chuchu|pepino|mandioca|mandioquinha|inhame|pimentao|vagem|quiabo|pessego|pera williams|ameixa|caqui|goiaba|maracuja|manga|abobora'.split('|');
+const UNIT_ALIAS = {
+  kg: 'kg', kgs: 'kg', kilo: 'kg', kilos: 'kg', quilo: 'kg', quilos: 'kg', k: 'kg',
+  g: 'g', gr: 'g', grama: 'g', gramas: 'g',
+  un: 'un', und: 'un', unid: 'un', unidade: 'un', unidades: 'un',
+  maco: 'maço', macos: 'maço', bandeja: 'bandeja', bandejas: 'bandeja', caixa: 'caixa', caixas: 'caixa', cx: 'caixa',
+  duzia: 'dúzia', duzias: 'dúzia', saco: 'saco', sacos: 'saco', sacola: 'saco', pacote: 'saco', pacotes: 'saco',
+};
+const NUM_WORDS = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, meio: 0.5, meia: 0.5 };
+
+/* ================= Utilidades ================= */
+const $ = (q) => document.querySelector(q);
+const norm = (x) => String(x ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const key = (x) => norm(x).replace(/\s+/g, ' ').split(' ').map((w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w)).join(' ');
+const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = (x) => Number(x).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const num = (x) => { const n = parseFloat(String(x).replace(',', '.')); return Number.isFinite(n) ? n : 0; };
+const fq = (q) => Number(q).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
+const btn = (t, a, c = '', extra = '') => `<button class="${c}" data-a="${esc(a)}" ${extra}>${t}</button>`;
+const stepOf = (u) => (u === 'kg' ? 0.5 : u === 'g' ? 100 : 1);
+const lev = (a, b) => {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+};
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* sem espaço */ } },
+};
+
+/* ================= Estado ================= */
+const cfg = window.FEIRA_CONFIG || {};
+const SYNC = !!(cfg.url && cfg.key);
+const UUID_RE = /^[a-f0-9-]{36}$/;
+const params = new URLSearchParams(location.hash.slice(1));
+let room = params.get('feira') || store.get('feira-room');
+if (!UUID_RE.test(room || '')) room = uuid();
+store.set('feira-room', room);
+const KEY = 'feira:' + room, META = 'feira-meta:' + room;
+
+const fresh = () => ({
+  catalog: Object.entries(GROUPS).flatMap(([cat, v]) => v.split('|').map((name) => ({ name, cat }))),
+  fav: [...FAVS], list: [], history: [], saved: [],
+});
+function normalize(o) {
+  const b = fresh();
+  o = o && typeof o === 'object' ? o : {};
+  for (const k of ['catalog', 'fav', 'list', 'history', 'saved']) if (!Array.isArray(o[k])) o[k] = b[k];
+  const fix = (i) => {
+    i.id = i.id || uid();
+    i.who = Array.isArray(i.who) ? i.who : [];
+    i.qty = num(i.qty) || 1;
+    i.unit = i.unit || 'un';
+    i.price = i.price === '' || i.price == null ? '' : num(i.price);
+    i.status = [0, 1, 2].includes(i.status) ? i.status : 0;
+    return i;
+  };
+  o.list.forEach(fix);
+  o.history.forEach((h) => (h.items || []).forEach(fix));
+  o.saved.forEach((l) => (l.items || []).forEach(fix));
+  return o;
+}
+let s;
+try { s = normalize(JSON.parse(store.get(KEY))); } catch { s = normalize(null); }
+let meta = { rev: null, dirty: false };
+try { meta = { ...meta, ...JSON.parse(store.get(META)) }; } catch { /* ok */ }
+let { rev, dirty } = meta;
+let tab = 'Lista', catFilter = 'Todos', search = '', hideDone = false, openId = null, draft = null, shareText = '';
+let busy = false, timer = null, notice = '';
+
+const app = $('#app');
+
+/* ================= Sincronização (Supabase RPC) ================= */
+function status(t, err = false) {
+  const el = $('#sync');
+  el.textContent = t;
+  el.className = 'sync' + (err ? ' err' : '');
+}
+async function rpc(name, args) {
+  const r = await fetch(cfg.url.replace(/\/$/, '') + '/rest/v1/rpc/' + name, {
+    method: 'POST',
+    headers: { apikey: cfg.key, Authorization: 'Bearer ' + cfg.key, 'Content-Type': 'application/json' },
+    body: JSON.stringify(args),
+  });
+  if (!r.ok) throw Error(await r.text());
+  return r.json();
+}
+function persistMeta() { store.set(META, JSON.stringify({ rev, dirty })); }
+function merge(remote, local) {
+  const out = structuredClone(local);
+  const lk = new Set(out.list.map((i) => key(i.name) + '|' + i.unit));
+  remote.list.forEach((i) => { if (!lk.has(key(i.name) + '|' + i.unit)) out.list.push(i); });
+  const ck = new Set(out.catalog.map((i) => norm(i.name)));
+  remote.catalog.forEach((i) => { if (!ck.has(norm(i.name))) out.catalog.push(i); });
+  remote.fav.forEach((f) => { if (!out.fav.includes(f)) out.fav.push(f); });
+  const hk = new Set(out.history.map((h) => h.date + '|' + h.total));
+  remote.history.forEach((h) => { if (!hk.has(h.date + '|' + h.total)) out.history.push(h); });
+  const sk = new Set(out.saved.map((l) => l.name));
+  remote.saved.forEach((l) => { if (!sk.has(l.name)) out.saved.push(l); });
+  return normalize(out);
+}
+async function pull() {
+  if (!SYNC || busy) return;
+  busy = true;
+  try {
+    const r = await rpc('feira_read', { p_id: room });
+    if (!r) {
+      if (rev === null) { dirty = true; persistMeta(); }
+    } else if (r.rev !== rev) {
+      const remote = normalize(r.data);
+      if (dirty) { s = merge(remote, s); store.set(KEY, JSON.stringify(s)); } else { s = remote; store.set(KEY, JSON.stringify(s)); }
+      rev = r.rev; persistMeta();
+      rerender();
+    }
+    status(dirty ? '● Online · enviando…' : '● Online · sincronizado');
+  } catch { status('Sem conexão · usando dados do aparelho', true); }
+  finally { busy = false; }
+  if (dirty) push();
+}
+async function push() {
+  if (!SYNC || busy || !dirty) return;
+  busy = true;
+  const sent = JSON.stringify(s);
+  try {
+    const r = await rpc('feira_write', { p_id: room, p_rev: rev, p_data: s });
+    if (r === null) { busy = false; rev = rev === null ? -1 : rev; await forcePull(); return; }
+    rev = r;
+    if (JSON.stringify(s) === sent) dirty = false;
+    persistMeta();
+    status(dirty ? '● Online · enviando…' : '● Online · salvo');
+  } catch { status('Sem conexão · alterações ficam guardadas aqui', true); }
+  finally { busy = false; }
+  if (dirty) { clearTimeout(timer); timer = setTimeout(push, 2000); }
+}
+async function forcePull() { // houve conflito: junta com a versão da nuvem e tenta de novo
+  rev = -1; await pull();
+}
+function save() {
+  store.set(KEY, JSON.stringify(s));
+  dirty = true; persistMeta();
+  clearTimeout(timer); timer = setTimeout(push, 400);
+}
+
+/* ================= Regras do domínio ================= */
+const catOf = (name) => (s.catalog.find((c) => norm(c.name) === norm(name)) || {}).cat || 'Outros';
+function defaultUnit(name) {
+  const n = norm(name);
+  for (const h of s.history) { const f = h.items.find((i) => norm(i.name) === n); if (f) return f.unit; }
+  if (MACO.includes(n)) return 'maço';
+  if (BANDEJA.includes(n)) return 'bandeja';
+  if (KG.includes(n)) return 'kg';
+  return 'un';
+}
+function avg(i) {
+  const a = s.history.flatMap((h) => h.items).filter((x) => norm(x.name) === norm(i.name) && x.unit === i.unit && x.status === 1 && x.price !== '' && num(x.qty) > 0);
+  return a.length ? a.reduce((v, x) => v + num(x.price), 0) / a.length : null;
+}
+function totals() {
+  const t = { spent: 0, est: 0, noPrice: 0, bought: 0, missing: 0, pending: 0 };
+  for (const i of s.list) {
+    const q = num(i.qty), p = i.price === '' ? null : num(i.price);
+    if (i.status === 1) { t.bought++; t.spent += q * (p || 0); } else if (i.status === 2) t.missing++; else t.pending++;
+    if (i.status !== 2) { const u = p !== null ? p : avg(i); if (u === null) t.noPrice++; else t.est += q * u; }
+  }
+  return t;
+}
+
+/* ================= Leitura de listas do WhatsApp ================= */
+const SKIP = /^(oi|ola|bom dia|boa tarde|boa noite|segue|lista|obrigad|por favor|pf|pfv|valeu|beijo|abraco|feira|ceagesp|total|tudo bem|tchau|ok|blz|certo|compre|preciso|quero|traz|pode|mensagem|ligacao)\b/;
+const WA_PREFIX = /^‎?\[?\d{1,2}\/\d{1,2}\/\d{2,4}[,\s]+\d{1,2}:\d{2}(?::\d{2})?(?:\s?[ap]\.?m\.?)?\]?\s*[-–]?\s*([^:]{1,40}):\s*/i;
+
+function parseQtyToken(tok) {
+  const t = norm(tok).replace(/[.,;:]+$/, '');
+  if (t in NUM_WORDS) return { q: NUM_WORDS[t], unit: null };
+  let m = t.match(/^(\d+)\/(\d+)$/); if (m) return { q: m[1] / m[2], unit: null };
+  m = t.match(/^x?(\d+(?:[.,]\d+)?)(x|[a-z]+)?$/);
+  if (!m) return null;
+  const q = num(m[1]);
+  if (!m[2] || m[2] === 'x') return { q, unit: null };
+  return UNIT_ALIAS[m[2]] ? { q, unit: UNIT_ALIAS[m[2]] } : null;
+}
+function parsePiece(raw) {
+  let t = raw.replace(/[\p{Extended_Pictographic}️‍‎]/gu, ' ')
+    .replace(/^\s*(?:\d+\s*[.)]\s+|[•*·▪▫\-–—>]+\s*)/u, '').replace(/\s+/g, ' ').trim();
+  t = t.replace(/\b(por favor|pf|pfv)\b/gi, '').replace(/[!?.]+$/, '').trim();
+  if (!t) return null;
+  let q = null, unit = null, tokens = t.split(' ');
+  const lead = parseQtyToken(tokens[0]);
+  if (lead && tokens.length > 1) {
+    q = lead.q; unit = lead.unit; tokens.shift();
+    if (!unit && tokens.length > 1 && UNIT_ALIAS[norm(tokens[0])]) unit = UNIT_ALIAS[norm(tokens.shift())];
+    if (/^(de|do|da|dos|das)$/i.test(tokens[0]) && tokens.length > 1) tokens.shift();
+  } else {
+    // quantidade no final: "banana 2kg", "banana x2", "banana (2 kg)", "banana - 3"
+    const m = tokens.join(' ').match(/^(.+?)[\s\-–:]*\(?\s*x?(\d+(?:[.,]\d+)?)\s*([a-zç]+)?\s*\)?$/i);
+    if (m && (!m[3] || m[3].toLowerCase() === 'x' || UNIT_ALIAS[norm(m[3])])) {
+      q = num(m[2]); unit = m[3] && UNIT_ALIAS[norm(m[3])] ? UNIT_ALIAS[norm(m[3])] : null; tokens = m[1].split(' ');
+    }
+  }
+  const name = cap(tokens.join(' ').replace(/[\s\-–:,]+$/, '').trim());
+  if (!name || /\d/.test(name) && !/[a-zà-ú]/i.test(name)) return null;
+  return { typed: name, qty: q || 1, unit };
+}
+function parseOrder(text) {
+  const out = []; let sender = '';
+  for (let line of String(text).split(/\r?\n/)) {
+    line = line.trim();
+    if (!line) continue;
+    const m = line.match(WA_PREFIX);
+    if (m) { sender = m[1].trim(); line = line.slice(m[0].length); }
+    if (/R\$|^\s*(total|nao encontrei)/i.test(line) && !/ — /.test(line)) continue;
+    let pieces;
+    if (line.includes(' — ')) {
+      // formato que o próprio app envia: "✅ Banana — 2 kg — R$ 8,00/kg"
+      const [a, b = ''] = line.split(' — ');
+      const hasQty = /^[\d.,/]+\s*[a-zç]*$/i.test(b.trim());
+      const it = parsePiece(hasQty ? `${b.trim()} ${a}` : a);
+      pieces = it ? [it] : [];
+    } else {
+      pieces = line.split(/[,;]|\s\+\s/).flatMap((p) => {
+        const known = resolve({ typed: p.replace(/^\d+\S*\s+/, '') }).known;
+        const parts = p.split(/\s+e\s+/i);
+        if (known || parts.length < 2) return [p];
+        const first = parts[0].trim().split(' ');
+        return parts.map((x, i) => (i && x.trim().split(' ').length === 1 && first.length > 1 ? first.slice(0, -1).join(' ') + ' ' + x : x));
+      }).map(parsePiece).filter(Boolean);
+    }
+    for (const it of pieces) {
+      const n = norm(it.typed);
+      const words = n.split(' ').length;
+      const known = resolve(it).known;
+      if (!known && (SKIP.test(n) || /[?:]/.test(it.typed) || words > 5 || n.length > 40)) continue;
+      out.push({ ...it, who: sender });
+    }
+  }
+  return out;
+}
+function resolve(it) {
+  const k = key(it.typed);
+  let hit = s.catalog.find((c) => key(c.name) === k);
+  if (!hit && k.length >= 6) hit = s.catalog.find((c) => lev(key(c.name), k) <= (k.length >= 10 ? 2 : 1));
+  if (!hit) { // "banana" -> favorito que começa com "banana"; ou candidato único
+    const c = s.catalog.filter((x) => key(x.name).startsWith(k + ' '));
+    hit = c.find((x) => s.fav.includes(x.name)) || (c.length === 1 ? c[0] : null);
+  }
+  const name = hit ? hit.name : it.typed;
+  let cat = hit ? hit.cat : null;
+  if (!cat) { const first = s.catalog.find((c) => key(c.name).split(' ')[0] === k.split(' ')[0]); cat = first ? first.cat : 'Outros'; }
+  return { name, cat, known: !!hit, unit: it.unit || defaultUnit(name) };
+}
+function addItems(items, who = '') {
+  let added = 0;
+  for (const it of items) {
+    const r = resolve(it);
+    if (!r.known && !s.catalog.some((c) => norm(c.name) === norm(r.name))) s.catalog.push({ name: r.name, cat: r.cat });
+    const names = [...new Set([...(it.who ? [it.who] : []), ...(who ? [who] : [])])];
+    const ex = s.list.find((i) => norm(i.name) === norm(r.name) && i.unit === r.unit);
+    if (ex) {
+      ex.qty = Math.round((num(ex.qty) + num(it.qty || 1)) * 100) / 100;
+      if (ex.status === 2) ex.status = 0;
+      names.forEach((n) => { if (!ex.who.includes(n)) ex.who.push(n); });
+    } else {
+      s.list.push({ id: uid(), name: r.name, qty: num(it.qty) || 1, unit: r.unit, price: '', status: 0, who: names });
+    }
+    added++;
+  }
+  return added;
+}
+
+/* ================= Mensagens para a família ================= */
+function itemLine(i) {
+  const q = `${fq(i.qty)} ${i.unit}`;
+  if (i.status === 1) return `✅ ${i.name} — ${q}` + (i.price !== '' ? ` — ${money(i.price)}/${i.unit}` : '');
+  if (i.status === 2) return `❌ ${i.name} — não encontrei`;
+  return `⬜ ${i.name} — ${q}`;
+}
+const sub = (items) => items.reduce((v, i) => v + (i.status === 1 ? num(i.qty) * num(i.price || 0) : 0), 0);
+function messageFor(items, title) {
+  const total = sub(items);
+  return `🧺 ${title}\n` + items.map(itemLine).join('\n') + (total ? `\nTotal: ${money(total)}` : '');
+}
+const people = () => [...new Set(s.list.flatMap((i) => i.who))];
+const wa = (text) => window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+
+/* ================= Interface ================= */
+function toast(t) {
+  const el = $('#toast'); el.textContent = t; el.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2600);
+}
+function itemHTML(i) {
+  const p = i.price === '' ? null : num(i.price), a = avg(i), open = openId === i.id;
+  const meta = [`${fq(i.qty)} ${i.unit}`, p !== null ? `${money(p)}/${i.unit}` : a !== null ? `média ${money(a)}/${i.unit}` : '', i.who.length ? '👤 ' + i.who.join(', ') : ''].filter(Boolean).join(' · ');
+  return `<div class="item st${i.status}" data-id="${i.id}">
+  <div class="line">
+    <button class="chk" data-a="toggle:${i.id}" aria-label="${i.status === 1 ? 'Desmarcar' : 'Marcar como comprado'}: ${esc(i.name)}">${['○', '✓', '✕'][i.status]}</button>
+    <div class="txt" data-a="open:${i.id}"><b>${esc(i.name)}</b><small>${esc(meta)}</small></div>
+    <div class="step"><button data-a="dec:${i.id}" aria-label="Menos">−</button><span>${fq(i.qty)}</span><button data-a="inc:${i.id}" aria-label="Mais">+</button></div>
+  </div>
+  ${open ? `<div class="panel"><div class="row">
+    <label>Quantidade<input data-f="qty" data-id="${i.id}" inputmode="decimal" value="${esc(String(i.qty).replace('.', ','))}"></label>
+    <label>Unidade<select data-f="unit" data-id="${i.id}">${UNITS.map((u) => `<option ${i.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select></label>
+    <label>Preço por ${esc(i.unit)} (R$)<input data-f="price" data-id="${i.id}" inputmode="decimal" placeholder="${a !== null ? 'média ' + a.toFixed(2).replace('.', ',') : '0,00'}" value="${i.price === '' ? '' : esc(String(i.price).replace('.', ','))}"></label>
+  </div><div class="row">
+    ${btn(i.status === 2 ? '↩ Voltar à lista' : '✕ Não encontrei', 'missing:' + i.id)}
+    ${btn(s.fav.includes(i.name) ? '★ Favorito' : '☆ Favoritar', 'fav:' + i.name)}
+    ${btn('🗑 Remover', 'remove:' + i.id, 'danger')}
+  </div></div>` : ''}
+</div>`;
+}
+function listView() {
+  let h = `<form class="quick" data-form="quick"><input id="quick" list="names" autocomplete="off" enterkeyhint="done" placeholder="Adicionar: 2 kg tomate, banana…"><button class="primary" aria-label="Adicionar">＋</button></form>`;
+  const favs = s.fav.filter((f) => !s.list.some((i) => norm(i.name) === norm(f)));
+  if (favs.length) h += `<div class="chips" aria-label="Favoritos">${favs.map((f) => `<button class="chip" data-a="add:${esc(f)}">＋ ${esc(f)}</button>`).join('')}</div>`;
+  if (!s.list.length) {
+    return h + `<div class="empty"><big>🛒</big>Lista vazia.<br>Toque num favorito acima, digite um produto,<br>ou cole o pedido da família na aba <b>Pedidos</b>.</div>${savedHTML()}`;
+  }
+  const t = totals();
+  h += `<div class="row"><small class="grow">${t.bought} de ${s.list.length} comprados${t.missing ? ` · ${t.missing} não achei` : ''}</small>${btn(hideDone ? 'Mostrar comprados' : 'Ocultar comprados', 'hideDone', 'ghost')}</div>`;
+  const pend = s.list.filter((i) => i.status === 0);
+  for (const c of CATS) {
+    const g = pend.filter((i) => catOf(i.name) === c);
+    if (g.length) h += `<h2>${c} <span>${g.length}</span></h2>` + g.map(itemHTML).join('');
+  }
+  const miss = s.list.filter((i) => i.status === 2);
+  if (miss.length) h += `<h2>Não encontrados <span>${miss.length}</span></h2>` + miss.map(itemHTML).join('');
+  const done = s.list.filter((i) => i.status === 1);
+  if (done.length && !hideDone) h += `<h2>Comprados <span>${done.length}</span></h2>` + done.map(itemHTML).join('');
+  if (!pend.length && !miss.length) h += `<div class="empty"><big>🎉</big>Tudo comprado!</div>`;
+  h += `<div class="row">${btn('✔ Finalizar feira', 'finish', 'primary grow')}</div><div class="row">${btn('Salvar lista', 'saveList')}${btn('Nova lista', 'new')}</div>`;
+  return h + savedHTML();
+}
+const savedHTML = () => (s.saved.length ? '<h2>Listas salvas</h2>' + s.saved.map((l, k) => `<div class="card"><b>${esc(l.name)}</b> <small>· ${l.items.length} itens</small><div class="row">${btn('Usar', 'load:' + k, 'primary')}${btn('Excluir', 'delSaved:' + k, 'danger')}</div></div>`).join('') : '');
+
+function ordersView() {
+  let h = `<h2>Pedido recebido no WhatsApp</h2>
+  <p class="mute" style="margin:0 0 8px">Copie a mensagem da família, cole aqui e eu separo os itens e quantidades. Dica: no Android, com o app instalado, use <b>Compartilhar → Minha Feira</b> direto do WhatsApp.</p>
+  <textarea id="paste" placeholder="Cole aqui a lista (várias mensagens de uma vez também funcionam)">${esc(shareText)}</textarea>
+  <div class="row"><input id="who" class="grow" list="whoNames" placeholder="Quem pediu? (ex.: Mãe)" value="${esc(store.get('feira-who') || '')}" autocomplete="off">${btn('Ler pedido', 'parse', 'primary')}</div>
+  <datalist id="whoNames">${people().map((p) => `<option value="${esc(p)}">`).join('')}</datalist>`;
+  if (draft) {
+    h += `<div class="card preview"><b>Confira os itens (${draft.items.filter((x) => x.on).length} marcados)</b>`;
+    h += draft.items.map((x, k) => `<div class="pv"><input type="checkbox" data-d="on" data-k="${k}" ${x.on ? 'checked' : ''} aria-label="Incluir ${esc(x.name)}">
+      <div class="grow"><b>${esc(x.name)}</b>${x.known ? '' : ' <span class="badge new">novo</span>'}${x.who ? ` <span class="badge">${esc(x.who)}</span>` : ''}${x.typed !== x.name ? `<br><small>você escreveu “${esc(x.typed)}”</small>` : ''}</div>
+      <input class="pq" data-d="qty" data-k="${k}" inputmode="decimal" value="${esc(String(x.qty).replace('.', ','))}">
+      <select data-d="unit" data-k="${k}">${UNITS.map((u) => `<option ${x.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select></div>`).join('');
+    h += `<div class="row">${btn('Adicionar à lista', 'draftAdd', 'primary grow')}${btn('Substituir lista', 'draftReplace')}${btn('Cancelar', 'draftCancel', 'ghost')}</div></div>`;
+  }
+  const ps = people();
+  if (s.list.length) {
+    h += `<h2>Avisar a família</h2><div class="row">${btn('📤 Lista completa', 'waAll', 'primary')}${btn('Copiar', 'copyAll')}</div>`;
+    if (ps.length) h += `<div class="row">${ps.map((p) => btn('Enviar para ' + esc(p), 'waWho:' + p)).join('')}</div>`;
+  }
+  return h;
+}
+function catalogView() {
+  let h = `<input id="search" class="wide" type="search" placeholder="Buscar produto" value="${esc(search)}" autocomplete="off">
+  <div class="chips">${['Todos', '★ Favoritos', ...CATS].map((x) => `<button class="chip ${catFilter === x ? 'on' : ''}" data-a="cat:${x}">${x}</button>`).join('')}</div>
+  <form class="row" data-form="create"><input id="newName" class="grow" placeholder="Novo produto" autocomplete="off"><select id="newCat">${CATS.map((x) => `<option>${x}</option>`).join('')}</select><button class="primary">Criar</button></form>`;
+  const items = s.catalog.filter((i) => (catFilter === 'Todos' || (catFilter === '★ Favoritos' ? s.fav.includes(i.name) : i.cat === catFilter)) && norm(i.name).includes(norm(search)));
+  h += items.map((i) => `<div class="card row" style="margin:6px 0"><span class="grow"><b>${esc(i.name)}</b><br><small>${esc(i.cat)}</small></span>${btn(s.fav.includes(i.name) ? '★' : '☆', 'fav:' + i.name)}${btn(s.list.some((x) => norm(x.name) === norm(i.name)) ? '✓' : '＋', 'add:' + i.name, 'primary')}${btn('×', 'delCat:' + i.name, 'danger')}</div>`).join('') || '<div class="empty">Nada encontrado.</div>';
+  return h;
+}
+function historyView() {
+  const tot = s.history.reduce((v, x) => v + x.total, 0);
+  let h = `<h2>${s.history.length} feiras <span>${money(tot)}</span></h2>`;
+  h += s.history.map((x, k) => `<div class="card hist"><b>${esc(x.date)} — ${money(x.total)}</b>${x.items.map((i) => `<p>${['○', '✓', '✕'][i.status]} ${esc(i.name)} · ${fq(i.qty)} ${esc(i.unit)} · ${i.price === '' ? 'sem preço' : money(i.price) + '/' + esc(i.unit)}</p>`).join('')}<div class="row">${btn('Repetir esta lista', 'repeat:' + k, 'primary')}${btn('Excluir', 'delHist:' + k, 'danger')}</div></div>`).join('') || '<div class="empty"><big>🧾</big>Nenhuma feira finalizada ainda.</div>';
+  h += `<h2>Backup</h2><div class="row">${btn('Baixar backup', 'backup')}<label class="card" style="margin:0;padding:8px 12px">Restaurar arquivo <input id="restoreFile" type="file" accept="application/json"></label></div>`;
+  return h;
+}
+function renderBar() {
+  const bar = $('#bar');
+  if (tab !== 'Lista' || !s.list.length) { bar.hidden = true; return; }
+  const t = totals();
+  bar.hidden = false;
+  bar.innerHTML = `<div class="nums"><div>Gasto<b>${money(t.spent)}</b></div><div>Previsão<b>${money(t.est)}</b>${t.noPrice ? `<small>${t.noPrice} sem preço</small>` : ''}</div><div style="text-align:right">Faltam<b>${t.pending}</b></div></div><progress max="${s.list.length}" value="${t.bought + t.missing}"></progress>`;
+}
+function rerender() {
+  const a = document.activeElement;
+  if (a && app.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) { renderBar(); return; } // não atrapalha quem está digitando
+  render();
+}
+function render() {
+  const t = totals();
+  $('#nav').innerHTML = [['Lista', '🛒', t.pending], ['Pedidos', '📥', 0], ['Catálogo', '📚', 0], ['Histórico', '🧾', 0]]
+    .map(([n, ic, c]) => `<button class="${tab === n ? 'on' : ''}" data-a="tab:${n}"><span>${ic}</span>${n}${c ? `<i class="dot">${c}</i>` : ''}</button>`).join('');
+  $('#names').innerHTML = s.catalog.map((c) => `<option value="${esc(c.name)}">`).join('');
+  app.innerHTML = (notice ? `<div class="card">${esc(notice)}</div>` : '') + ({ Lista: listView, Pedidos: ordersView, Catálogo: catalogView, Histórico: historyView }[tab])();
+  renderBar();
+}
+
+/* ================= Eventos ================= */
+const find = (id) => s.list.find((i) => i.id === id);
+const go = (t) => { tab = t; catFilter = 'Todos'; search = ''; window.scrollTo(0, 0); };
+function fromAction(a, v) {
+  switch (a) {
+    case 'tab': go(v); break;
+    case 'cat': catFilter = v; break;
+    case 'open': openId = openId === v ? null : v; break;
+    case 'hideDone': hideDone = !hideDone; break;
+    case 'toggle': { const i = find(v); if (i) { i.status = i.status === 1 ? 0 : 1; if (i.status === 1 && navigator.vibrate) navigator.vibrate(15); if (i.status === 1 && openId === v) openId = null; } break; }
+    case 'missing': { const i = find(v); if (i) { i.status = i.status === 2 ? 0 : 2; openId = null; } break; }
+    case 'inc': case 'dec': {
+      const i = find(v); if (!i) break;
+      const st = stepOf(i.unit);
+      i.qty = Math.max(st, Math.round((num(i.qty) + (a === 'inc' ? st : -st)) * 100) / 100);
+      break;
+    }
+    case 'remove': s.list = s.list.filter((i) => i.id !== v); openId = null; break;
+    case 'fav': s.fav = s.fav.includes(v) ? s.fav.filter((x) => x !== v) : [...s.fav, v]; break;
+    case 'add': if (addItems([{ typed: v }])) toast('Adicionado: ' + v); break;
+    case 'delCat': if (!confirm('Excluir "' + v + '" do catálogo?')) return false; s.catalog = s.catalog.filter((i) => i.name !== v); s.fav = s.fav.filter((i) => i !== v); break;
+    case 'new': if (s.list.length && !confirm('Começar uma lista nova? A atual será guardada em "Listas salvas".')) return false;
+      if (s.list.length) s.saved.push({ name: 'Rascunho ' + new Date().toLocaleString('pt-BR'), items: structuredClone(s.list) });
+      s.list = []; break;
+    case 'saveList': { const n = prompt('Nome da lista', 'Feira ' + new Date().toLocaleDateString('pt-BR')); if (!n) return false; s.saved.push({ name: n, items: structuredClone(s.list) }); toast('Lista salva'); break; }
+    case 'load': case 'repeat': {
+      if (s.list.length && !confirm('Substituir a lista atual?')) return false;
+      const src = (a === 'load' ? s.saved[+v] : s.history[+v]).items;
+      s.list = src.map((i) => ({ ...structuredClone(i), id: uid(), status: 0, price: '' })); go('Lista'); break;
+    }
+    case 'delSaved': if (!confirm('Excluir lista salva?')) return false; s.saved.splice(+v, 1); break;
+    case 'delHist': if (!confirm('Excluir esta feira do histórico?')) return false; s.history.splice(+v, 1); break;
+    case 'finish': {
+      const t = totals();
+      if (!s.list.length) return false;
+      if (!confirm(t.pending ? `Ainda faltam ${t.pending} itens. Finalizar mesmo assim?` : 'Finalizar e guardar esta feira no histórico?')) return false;
+      s.history.unshift({ date: new Date().toLocaleString('pt-BR'), total: t.spent, items: structuredClone(s.list) });
+      s.list = []; go('Histórico'); toast('Feira guardada 🎉'); break;
+    }
+    case 'parse': {
+      const text = $('#paste').value, who = $('#who').value.trim();
+      store.set('feira-who', who);
+      const items = parseOrder(text).map((x) => ({ ...x, who: x.who || who, ...resolve(x), on: true }));
+      items.forEach((x) => { x.qty = x.qty || 1; });
+      if (!items.length) { toast('Não encontrei itens nesse texto'); return false; }
+      shareText = text; draft = { items }; break;
+    }
+    case 'draftCancel': draft = null; break;
+    case 'draftAdd': case 'draftReplace': {
+      const sel = draft.items.filter((x) => x.on);
+      if (!sel.length) { toast('Marque pelo menos um item'); return false; }
+      if (a === 'draftReplace') { if (!confirm('Substituir a lista atual?')) return false; s.list = []; }
+      const n = addItems(sel.map((x) => ({ typed: x.name, qty: num(x.qty) || 1, unit: x.unit, who: x.who })));
+      draft = null; shareText = ''; go('Lista'); toast(n + ' itens na lista'); break;
+    }
+    case 'waAll': wa(messageFor(s.list, 'Feira Ceagesp')); return false;
+    case 'waWho': wa(messageFor(s.list.filter((i) => i.who.includes(v)), 'Feira Ceagesp — pedido: ' + v)); return false;
+    case 'copyAll': navigator.clipboard?.writeText(messageFor(s.list, 'Feira Ceagesp')).then(() => toast('Copiado!'), () => toast('Não consegui copiar')); return false;
+    case 'backup': {
+      const a2 = document.createElement('a');
+      a2.href = URL.createObjectURL(new Blob([JSON.stringify(s)], { type: 'application/json' }));
+      a2.download = 'minha-feira-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a2.click(); return false;
+    }
+    case 'share': {
+      const url = location.origin + location.pathname + '#feira=' + room;
+      if (!SYNC) { alert('A sincronização ainda não está configurada. Veja o README (Supabase).'); return false; }
+      if (!confirm('Este link dá acesso total à lista da família. Envie só para quem você confia.')) return false;
+      if (navigator.share) navigator.share({ title: 'Minha Feira', text: 'Nossa lista de feira:', url }).catch(() => {});
+      else navigator.clipboard?.writeText(url).then(() => toast('Link copiado'), () => prompt('Copie o link', url));
+      return false;
+    }
+    default: return false;
+  }
+  return true;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-a]');
+  if (!b) return;
+  const i = b.dataset.a.indexOf(':');
+  const a = i < 0 ? b.dataset.a : b.dataset.a.slice(0, i), v = i < 0 ? '' : b.dataset.a.slice(i + 1);
+  notice = '';
+  const persist = fromAction(a, v);
+  if (persist) save();
+  render();
+});
+document.addEventListener('submit', (e) => {
+  const f = e.target.dataset.form;
+  if (!f) return;
+  e.preventDefault();
+  if (f === 'quick') {
+    const el = $('#quick'), items = parseOrder(el.value);
+    if (!items.length) return;
+    const n = addItems(items);
+    el.value = ''; save(); render(); toast(n + (n === 1 ? ' item adicionado' : ' itens adicionados')); $('#quick')?.focus();
+  }
+  if (f === 'create') {
+    const n = $('#newName').value.trim();
+    if (!n) return;
+    if (!s.catalog.some((c) => norm(c.name) === norm(n))) { s.catalog.push({ name: cap(n), cat: $('#newCat').value }); save(); toast('Produto criado'); }
+    render();
+  }
+});
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.id === 'search') { search = t.value; render(); const q = $('#search'); q.focus(); q.setSelectionRange(search.length, search.length); return; }
+  if (t.dataset.f) { // editando item da lista sem perder o foco
+    const i = find(t.dataset.id); if (!i) return;
+    if (t.dataset.f === 'unit') { i.unit = t.value; save(); render(); return; }
+    i[t.dataset.f] = t.dataset.f === 'price' && t.value.trim() === '' ? '' : (num(t.value) || (t.dataset.f === 'qty' ? 1 : ''));
+    if (t.dataset.f === 'qty' && !num(t.value)) i.qty = 1;
+    save(); renderBar();
+  }
+  if (t.dataset.d) { // pré-visualização do pedido
+    const x = draft.items[+t.dataset.k];
+    if (t.dataset.d === 'on') x.on = t.checked; else x[t.dataset.d] = t.dataset.d === 'qty' ? num(t.value) : t.value;
+    if (t.dataset.d === 'on') render();
+  }
+});
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.dataset.f && t.dataset.f !== 'unit') { // redesenha só o item editado, sem tirar o foco do próximo campo
+    const i = find(t.dataset.id), el = app.querySelector(`.item[data-id="${t.dataset.id}"]`);
+    if (i && el) el.outerHTML = itemHTML(i); else render();
+  }
+  if (t.id === 'restoreFile' && t.files[0]) {
+    t.files[0].text().then((txt) => {
+      try {
+        const o = JSON.parse(txt);
+        if (!['catalog', 'fav', 'list', 'history', 'saved'].every((x) => Array.isArray(o[x]))) throw Error();
+        if (confirm('Substituir TODOS os dados atuais pelo backup?')) { s = normalize(o); save(); render(); toast('Backup restaurado'); }
+      } catch { alert('Arquivo de backup inválido'); }
+    });
+  }
+});
+
+/* ================= Tela sempre ligada na feira ================= */
+let lock = null;
+async function keepAwake() {
+  try { if ('wakeLock' in navigator && document.visibilityState === 'visible' && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } } catch { lock = null; }
+}
+document.addEventListener('visibilitychange', () => { keepAwake(); if (document.visibilityState === 'visible') pull(); });
+window.addEventListener('online', () => { pull(); });
+
+/* ================= Início ================= */
+(function boot() {
+  if (params.get('feira')) history.replaceState(null, '', location.pathname + location.search); // não deixa o link secreto à vista
+  const q = new URLSearchParams(location.search), shared = [q.get('title'), q.get('text'), q.get('url')].filter(Boolean).join('\n');
+  if (shared) { // veio do "Compartilhar" do WhatsApp
+    shareText = shared; tab = 'Pedidos';
+    const items = parseOrder(shared).map((x) => ({ ...x, ...resolve(x), on: true }));
+    if (items.length) draft = { items };
+    history.replaceState(null, '', location.pathname);
+  }
+  render();
+  status(SYNC ? 'Conectando…' : 'Modo local · só neste aparelho');
+  keepAwake();
+  if (SYNC) { pull(); setInterval(() => { if (document.visibilityState === 'visible') pull(); }, 4000); }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+  window.Feira = { parseOrder, resolve, get state() { return s; } }; // útil para testes
+})();
+})();
