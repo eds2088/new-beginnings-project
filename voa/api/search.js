@@ -26,7 +26,7 @@ const cache=new Map();
 async function cachedFetch(url,ttl){const old=cache.get(url);if(old&&Date.now()-old.at<ttl)return old.data;const r=await fetch(url,{signal:AbortSignal.timeout(22000)});const j=await r.json();if(!r.ok||j.error||j.success===false)throw Error('Provedor recusou a consulta ou a franquia foi atingida. Verifique a conta e a chave.');if(cache.size>=150)cache.delete(cache.keys().next().value);cache.set(url,{at:Date.now(),data:j});return j;}
 export default async function handler(req,res){
  if(req.method!=='POST')return res.status(405).json({error:'Use POST'});
- if(process.env.VOA_ACCESS_CODE&&req.headers['x-voa-code']!==process.env.VOA_ACCESS_CODE)return res.status(401).json({error:'Código de acesso incorreto.'});
+ if(process.env.VOA_ACCESS_CODE&&String(req.headers['x-voa-code']||'').trim().toLowerCase()!==process.env.VOA_ACCESS_CODE.trim().toLowerCase())return res.status(401).json({error:'Código de acesso incorreto.'});
  let b,p;try{b=typeof req.body==='string'?JSON.parse(req.body):req.body;p=params(b);}catch(e){return res.status(400).json({error:e.message});}
  try{
  if(b.provider==='cache'){
