@@ -1,0 +1,2 @@
+import http from 'node:http';import fs from 'node:fs/promises';import handler from './api/search.js';
+http.createServer(async(req,res)=>{if(req.url==='/api/search'){let body='';for await(const c of req)body+=c;req.body=body;res.status=n=>{res.statusCode=n;return res};res.json=x=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(x))};return handler(req,res)}try{res.setHeader('Content-Type','text/html; charset=utf-8');res.end(await fs.readFile('public/index.html'))}catch{res.statusCode=404;res.end()}}).listen(process.env.PORT||3000);

@@ -1,0 +1,4 @@
+[build]
+  base = "voa"
+  publish = "public"
+  functions = "netlify/functions"
