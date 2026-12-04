@@ -40,3 +40,4 @@ playwright-report/
 
 # Saída do build para a Vercel
 .vercel
+.env*
