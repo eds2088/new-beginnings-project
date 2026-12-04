@@ -40,6 +40,16 @@ npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY   # repita para cada segredo
 
 Ajuste `name` em `wrangler.jsonc` (ex.: `borapdf`) antes do primeiro deploy. Variáveis `VITE_*` são embutidas **no build**: defina-as no ambiente de build (CI ou `.env.production`), não como secrets do Worker.
 
+## Opção C: Vercel
+
+O mesmo código gera um build para a Vercel (Nitro, preset `vercel`, função Node 22 + arquivos estáticos). A Vercel define `VERCEL=1` no build e o `vite.config.ts` troca o alvo sozinho. Localmente: `DEPLOY_TARGET=vercel npx vite build` gera `.vercel/output`.
+
+1. Em vercel.com → **Add New → Project**, importe o repositório do GitHub. O `vercel.json` já define `bun install` e `vite build`; não mude o Framework Preset nem o Output Directory.
+2. Em *Settings → Environment Variables*, cadastre as variáveis da tabela abaixo. As `VITE_*` valem no build; as demais, na função.
+3. Cada push numa branch que não é a de produção gera uma **URL de preview** (protegida por login da Vercel, por padrão). Para produção, faça o merge na branch de produção e aponte os domínios em *Settings → Domains*.
+
+Diferença em relação à Cloudflare: na Vercel, os arquivos estáticos são servidos pela CDN dela, então os cabeçalhos de segurança do middleware valem para as páginas e as rotas `/api`, mas não para `/vendor` e `/assets`.
+
 ## Variáveis de ambiente
 
 | Variável | Onde | Obrigatória? | Para quê |

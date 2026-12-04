@@ -37,3 +37,6 @@ public/vendor/
 # Testes
 test-results/
 playwright-report/
+
+# Saída do build para a Vercel
+.vercel

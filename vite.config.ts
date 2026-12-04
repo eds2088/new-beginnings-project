@@ -6,6 +6,7 @@
 // You can pass additional config via defineConfig({ vite: { ... } }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import type { Plugin } from "vite";
+import { nitro } from "nitro/vite";
 import { vendorAssets } from "./scripts/vendor-assets";
 
 /**
@@ -44,11 +45,19 @@ function nodeBuiltinsForSsr(): Plugin {
   };
 }
 
+/**
+ * Alvo de deploy. Padrão: Cloudflare Workers (template Lovable).
+ * Na Vercel (variável VERCEL=1, definida automaticamente no build de lá) ou com
+ * DEPLOY_TARGET=vercel, o build usa o Nitro e gera .vercel/output (Build Output API).
+ */
+const vercel = process.env.DEPLOY_TARGET === "vercel" || !!process.env.VERCEL;
+
 export default defineConfig({
   // Copia para public/vendor os arquivos estáticos que rodam no navegador
   // (worker do pdf.js, mapas de caracteres, motor de OCR e idiomas).
   // Assim nada é baixado de CDNs de terceiros e o OCR funciona sem enviar arquivos.
-  plugins: [vendorAssets(), nodeBuiltinsForSsr()],
+  plugins: [vendorAssets(), nodeBuiltinsForSsr(), ...(vercel ? [nitro({ preset: "vercel" })] : [])],
+  ...(vercel ? { cloudflare: false as const } : {}),
   vite: {
     worker: { format: "es" },
   },
