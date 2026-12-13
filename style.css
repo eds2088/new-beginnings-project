@@ -212,3 +212,5 @@ body.fam .toast{bottom:calc(160px + env(safe-area-inset-bottom))}
 .grid{align-items:start}
 .ico.photo{width:46px;height:46px;border-radius:50%;object-fit:cover;display:block;background:var(--soft)}
 .fam .rowitem .ico.photo,.sentline .ico.photo{width:26px;height:26px;display:inline-block;vertical-align:middle}
+.fam .rowitem{flex-wrap:wrap}
+.fam .rowitem b{min-width:96px;overflow-wrap:break-word}

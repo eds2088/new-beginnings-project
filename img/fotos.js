@@ -1,2 +1,2 @@
-// Fotos dos produtos sem emoji (nome normalizado -> arquivo em img/). Preenchido quando as fotos são adicionadas.
-window.FEIRA_FOTOS = {};
+// Fotos dos produtos sem emoji (nome normalizado -> arquivo em img/). Créditos em img/CREDITOS.md
+window.FEIRA_FOTOS = {"chuchu": "chuchu.jpg", "pitaya": "pitaya.jpg", "vagem": "vagem.jpg", "rabanete": "rabanete.jpg", "quiabo": "quiabo.jpg", "alho-poro": "alho-poro.jpg", "ameixa": "ameixa.jpg", "beterraba": "beterraba.jpg", "caqui": "caqui.jpg", "goiaba": "goiaba.jpg", "mandioquinha": "mandioquinha.jpg", "figo": "figo.jpg", "inhame": "inhame.jpg", "mamao formosa": "mamao.jpg", "mamao papaia": "mamao.jpg", "mandioca": "mandioca.jpg", "maracuja": "maracuja.jpg", "gengibre": "gengibre.jpg"};
