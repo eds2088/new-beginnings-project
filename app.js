@@ -83,6 +83,7 @@ function normalize(o) {
   o.saved.forEach((l) => (l.items || []).forEach(fix));
   if (o.familyCode && !/^[a-f0-9-]{36}$/.test(o.familyCode)) delete o.familyCode;
   if (!Array.isArray(o.names)) o.names = [];
+  if (!o.orders || typeof o.orders !== 'object' || Array.isArray(o.orders)) o.orders = {};
   if (!o.specs || typeof o.specs !== 'object' || Array.isArray(o.specs)) o.specs = {};
   if (!o.trip || typeof o.trip !== 'object' || !Array.isArray(o.trip.marks)) o.trip = emptyTrip();
   o.history.forEach((h) => { if (h.trip && !Array.isArray(h.trip.marks)) h.trip.marks = []; });
@@ -130,6 +131,7 @@ function merge(remote, local) {
   remote.trip.marks.forEach((m) => { if (!tk.has(m.id + '|' + m.t)) out.trip.marks.push(m); });
   out.trip.start = [out.trip.start, remote.trip.start].filter((x) => x != null).sort((a, b) => a - b)[0] ?? null;
   out.familyCode = out.familyCode || remote.familyCode;
+  out.orders = { ...remote.orders, ...out.orders };
   Object.entries(remote.specs).forEach(([k, v]) => { if (!out.specs[k] || (v.date || 0) > (out.specs[k].date || 0)) out.specs[k] = v; });
   return normalize(out);
 }
@@ -324,21 +326,44 @@ async function publishStatus() {
   if (sig === lastStatus) return;
   try { await rpc('feira_status_set', { p_room: room, p_data: d }); lastStatus = sig; } catch { /* tenta de novo na próxima mudança */ }
 }
-async function takeInbox() { // pedidos que a família enviou pelo link de pedido
+function undoOrder(prev) { // desfaz o que um pedido tinha posto na lista; o que já foi comprado/não achado fica como está
+  const kept = [];
+  for (const x of prev.items) {
+    const it = s.list.find((i) => norm(i.name) === norm(x.name) && i.unit === x.unit);
+    if (!it) continue;
+    if (it.status !== 0) { kept.push(x); continue; }
+    it.who = it.who.filter((w) => w !== prev.who);
+    if (it.shares) delete it.shares;
+    const q = Math.round((num(it.qty) - num(x.qty)) * 100) / 100;
+    if (q <= 0.001) s.list = s.list.filter((i) => i !== it); else it.qty = q;
+  }
+  return kept;
+}
+async function takeInbox() { // pedidos que a família enviou (ou editou) pelo link de pedido
   let got;
   try { got = await rpc('feira_inbox_take', { p_room: room }); } catch { return; }
   if (!Array.isArray(got) || !got.length) return;
   const before = new Map(s.list.map((i) => [i.id, num(i.qty)]));
   for (const p of got) {
-    const who = String(p.who || '').slice(0, 40);
-    const items = (Array.isArray(p.items) ? p.items : []).slice(0, 100)
+    const who = String(p.who || '').slice(0, 40), oid = typeof p.oid === 'string' ? p.oid : null;
+    let items = (Array.isArray(p.items) ? p.items : []).slice(0, 100)
       .map((x) => ({ typed: cap(String(x.name || '').trim().slice(0, 60)), qty: num(x.qty) || 1, qtyGiven: true, unit: UNITS.includes(x.unit) ? x.unit : null, who }))
       .filter((x) => x.typed);
-    if (!items.length) continue;
+    const prev = oid && s.orders[oid];
+    let kept = [];
+    if (prev) { // edição de um pedido já recebido
+      kept = undoOrder(prev);
+      items = items.filter((x) => { const r = resolve(x); return !kept.some((k) => norm(k.name) === norm(r.name) && k.unit === r.unit); }); // já resolvidos não entram de novo
+    }
+    if (!items.length && !prev) continue;
+    const rec = items.map((x) => { const r = resolve(x); return { name: r.name, unit: r.unit, qty: x.qty }; });
     addItems(items);
-    alerts.push(`📥 ${who} enviou ${items.length} ${items.length === 1 ? 'item' : 'itens'}: ${items.slice(0, 4).map((x) => x.typed).join(', ')}${items.length > 4 ? '…' : ''}`);
+    if (oid) { if (rec.length || kept.length) s.orders[oid] = { who, items: [...kept, ...rec] }; else delete s.orders[oid]; }
+    const names = rec.slice(0, 4).map((x) => x.name).join(', ') + (rec.length > 4 ? '…' : '');
+    alerts.push(prev ? (rec.length || kept.length ? `✏️ ${who} mudou o pedido. Agora: ${names || 'só o que já foi comprado'}${kept.length ? ` (${kept.length} já resolvido${kept.length > 1 ? 's' : ''}, mantido${kept.length > 1 ? 's' : ''})` : ''}` : `🗑 ${who} cancelou o pedido`)
+      : `📥 ${who} enviou ${rec.length} ${rec.length === 1 ? 'item' : 'itens'}: ${names}`);
   }
-  for (const i of s.list) if (!before.has(i.id) || num(i.qty) > before.get(i.id) + 0.001) newIds.add(i.id);
+  for (const i of s.list) if (!before.has(i.id) || Math.abs(num(i.qty) - before.get(i.id)) > 0.001) newIds.add(i.id);
   save(); // grava já: a caixa foi esvaziada no servidor
   if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
   rerender();
@@ -878,6 +903,7 @@ function fromAction(a, v) {
       }
       s.lastDone = { ...statusOf(s.list, 'done'), finishedAt: Date.now() }; // a família vê "terminou, está voltando"
       s.list = keep.map((i) => ({ ...structuredClone(i), id: uid(), status: 0, price: '', note: '' }));
+      s.orders = {}; // pedidos desta feira não são mais editáveis
       s.trip = emptyTrip(); sheetOpen = false; alerts = []; newIds.clear(); go('Histórico');
       setTimeout(() => fetchRefs(s.history[0].items.filter((i) => i.status === 1)), 500);
       toast(keep.length ? `Feira guardada 🎉 · ${keep.length} itens ficaram para a próxima` : 'Feira guardada 🎉'); break;

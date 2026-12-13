@@ -5,7 +5,7 @@ App (PWA) para a feira do Ceagesp: recebe o pedido da família pelo WhatsApp, or
 ## Como usar na feira (toque em **❓ Como funciona?** no app)
 **Entrada:** o app do comprador pede login e senha (ver “Login” abaixo). A família **não** passa por essa tela: ela usa só o link de pedido.
 
-1. **Família monta o pedido** no **link de pedido** (👥 Família → *Enviar no WhatsApp*). Cada pessoa abre o link, escreve o nome, monta o pedido (toque nos produtos ou digite `2 kg tomate, banana`) e envia. Ela só consegue enviar: **não vê nem edita a sua lista**.
+1. **Família monta o pedido** no **link de pedido** (👥 Família → *Enviar no WhatsApp*). Cada pessoa abre o link, escreve o nome e toca nos **ícones dos produtos** (abas Mais pedidos / Frutas / Verduras / Legumes / Temperos); `−` e `+` ajustam a quantidade, e “Outro item” aceita texto livre. **↺ Repetir pedido anterior** carrega o último pedido para ajustar. Depois de enviar, **✏️ Editar este pedido** permite mudar ou cancelar: a lista de quem compra é atualizada com aviso (o que já foi comprado não muda). Ela só envia pedidos: **não vê nem edita a sua lista**.
 2. **O pedido chega ao seu celular** na hora, com um **aviso amarelo no topo** (“📥 Maria enviou 4 itens”), o nome de quem pediu e os itens marcados como “novo”. Pedidos que chegam por WhatsApp também valem: na aba **Pedidos**, cole a mensagem e informe quem pediu (no Android, com o app instalado, dá para usar **Compartilhar → Minha Feira**).
 3. **Vários pedidos viram uma lista só**: itens repetidos são somados e mostram quem pediu. Na Lista, filtre por pessoa pelos botões do topo.
 4. **▶ Iniciar trajeto**: o relógio começa a contar.
@@ -45,6 +45,7 @@ Abra o app, toque em **👥 Família → Enviar no WhatsApp** e mande o link de 
 Cada vez que você marca um item (comprado ou “não achei”), o app registra o horário e a seção. O tempo entre duas marcações vira uma amostra do seu ritmo; pausas acima de 10 min (café, fila) e marcações em rajada (< 3 s) são ignoradas. A previsão soma, para cada item pendente, o ritmo médio da **seção dele** (frutas, verduras…), combinando as feiras anteriores com o ritmo de hoje (que pesa o dobro). Com menos de 3 amostras usa 1m30s por item. O log fica no Histórico de cada feira e sincroniza com a família.
 
 ## Limitações
+- O Supabase gratuito **pausa o projeto após ~1 semana sem uso**; o app passa a mostrar “Sem conexão”. Reative em supabase.com (botão *Restore*); os dados são mantidos.
 - Sem login: a segurança é o link secreto. Para trocar de “sala”, limpe os dados do site e comece de novo.
 - Edições simultâneas são mescladas (itens novos dos dois lados são mantidos), mas uma exclusão feita ao mesmo tempo que outra edição pode reaparecer.
 - Preços são por unidade escolhida; a previsão usa a média do histórico na mesma unidade (sem converter kg/g).

@@ -181,3 +181,32 @@ body.fam .toast{bottom:24px}
 .split label{display:flex;align-items:center;gap:6px;font-size:14px}
 .split input{width:72px;padding:6px;text-align:center}
 .split .warn{color:var(--bad);width:100%}
+
+/* página de pedido: grade de produtos com ícones */
+body.fam{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+.fam .hello{margin:0 0 8px}
+button.small{min-height:32px;padding:4px 10px;font-size:13px}
+button.big{min-height:56px;font-size:18px}
+.center{text-align:center;margin:0 0 8px}
+.tabs2 .chip{font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px}
+@media (min-width:520px){.grid{grid-template-columns:repeat(4,1fr)}}
+.tile{background:var(--card);border:2px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
+.tile.on{border-color:var(--brand);background:var(--soft)}
+.tile .tbtn{border:0;border-radius:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px 8px;min-height:92px;width:100%}
+.tile .tn{font-size:13px;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+.ico{font-size:38px;line-height:1.1}
+.ico.badge2{width:42px;height:42px;border-radius:50%;background:var(--c);color:#fff;font-size:15px;font-weight:700;display:inline-grid;place-items:center;text-transform:capitalize}
+.tstep{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);background:var(--card)}
+.tstep button{border:0;border-radius:0;background:transparent;width:38px;min-height:40px;font-size:22px;padding:0;color:var(--brand);font-weight:700}
+.tstep b{font-size:15px;text-align:center}
+.tstep small{color:var(--mute);font-weight:400}
+.fam .rowitem .ico{font-size:24px;flex:none}
+.fam .rowitem .ico.badge2,.sentline .ico.badge2{width:26px;height:26px;font-size:10px}
+.sentline{margin:6px 0;line-height:1.9}
+.sentline .ico{font-size:18px;vertical-align:middle}
+.editing{border:2px solid var(--brand);background:var(--warn)}
+.sendbar{position:fixed;left:0;right:0;bottom:0;max-width:720px;margin:auto;padding:10px 14px calc(72px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);z-index:6}
+.sendbar button{width:100%;min-height:56px;font-size:19px}
+body.fam .toast{bottom:calc(160px + env(safe-area-inset-bottom))}
+.grid{align-items:start}

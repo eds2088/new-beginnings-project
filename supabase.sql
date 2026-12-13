@@ -147,3 +147,33 @@ create trigger feira_backup after insert or update on public.feira_rooms for eac
 create table if not exists public.feira_precos (term text primary key, data jsonb, fetched_at timestamptz not null default now());
 alter table public.feira_precos enable row level security;
 revoke all on public.feira_precos from anon, authenticated;
+
+-- ===== Pedido editável (a família pode editar ou cancelar um pedido já enviado) =====
+alter table public.feira_inbox add column if not exists oid text;
+drop function if exists public.feira_pedido_send(uuid, text, jsonb);
+create or replace function public.feira_pedido_send(p_code uuid, p_who text, p_items jsonb, p_oid text default null)
+returns bigint language plpgsql security definer set search_path = '' as $$
+declare r uuid; n bigint;
+begin
+  select room into r from public.feira_codes where code = p_code;
+  if r is null then raise exception 'Link inválido'; end if;
+  if p_who is null or length(trim(p_who)) not between 1 and 40 then raise exception 'Nome inválido'; end if;
+  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) > 100 then raise exception 'Pedido inválido'; end if;
+  if jsonb_array_length(p_items) = 0 and p_oid is null then raise exception 'Pedido inválido'; end if;
+  if octet_length(p_items::text) > 20000 then raise exception 'Pedido grande demais'; end if;
+  if p_oid is not null and p_oid !~ '^[a-f0-9-]{36}$' then raise exception 'Pedido inválido'; end if;
+  if p_oid is not null then
+    update public.feira_inbox set who = trim(p_who), items = p_items where room = r and oid = p_oid returning id into n;
+    if n is not null then return n; end if;
+  end if;
+  if (select count(*) from public.feira_inbox where room = r) >= 50 then raise exception 'Caixa de pedidos cheia'; end if;
+  insert into public.feira_inbox(room, who, items, oid) values (r, trim(p_who), p_items, p_oid) returning id into n;
+  return n;
+end $$;
+create or replace function public.feira_inbox_take(p_room uuid)
+returns jsonb language sql security definer set search_path = '' as $$
+  with t as (delete from public.feira_inbox where room = p_room returning id, who, items, created_at, oid)
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'who', who, 'items', items, 'at', created_at, 'oid', oid) order by id), '[]'::jsonb) from t
+$$;
+revoke all on function public.feira_pedido_send(uuid, text, jsonb, text) from public;
+grant execute on function public.feira_pedido_send(uuid, text, jsonb, text) to anon, authenticated;

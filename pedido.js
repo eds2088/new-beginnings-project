@@ -15,6 +15,18 @@ const btn = (t, a, c = '') => `<button class="${c}" data-a="${esc(a)}">${t}</but
 const UNITS = ['un', 'kg', 'g', 'maço', 'bandeja', 'caixa', 'dúzia', 'saco'];
 const ALIAS = { kg: 'kg', kgs: 'kg', kilo: 'kg', kilos: 'kg', quilo: 'kg', quilos: 'kg', g: 'g', gr: 'g', grama: 'g', gramas: 'g', un: 'un', und: 'un', unidade: 'un', unidades: 'un', maco: 'maço', macos: 'maço', bandeja: 'bandeja', bandejas: 'bandeja', caixa: 'caixa', caixas: 'caixa', cx: 'caixa', duzia: 'dúzia', duzias: 'dúzia', saco: 'saco', sacos: 'saco', pacote: 'saco', pacotes: 'saco' };
 const CATALOG = 'Banana prata|Banana nanica|Banana maçã|Mamão formosa|Mamão papaia|Melão Dino|Melão amarelo|Kiwi|Pera Williams|Pêssego|Morango|Maçã|Abacaxi|Manga|Melancia|Uva|Laranja|Mexerica|Limão|Abacate|Goiaba|Maracujá|Ameixa|Caqui|Pitaya|Figo|Coco|Alface americana|Alface crespa|Rúcula|Agrião|Couve|Espinafre|Repolho|Acelga|Escarola|Brócolis|Couve-flor|Milho|Tomate cereja|Tomate italiano|Batata|Batata-doce|Cenoura|Beterraba|Abobrinha|Berinjela|Chuchu|Pepino|Abóbora|Mandioca|Mandioquinha|Inhame|Pimentão|Vagem|Quiabo|Rabanete|Alho descascado|Alho|Cebola|Cebola roxa|Salsinha|Cebolinha|Coentro|Manjericão|Hortelã|Gengibre|Alecrim|Alho-poró'.split('|');
+// Produtos por seção, com ícone (emoji) ou, quando não existe emoji da fruta, uma bolinha colorida com as iniciais (#cor).
+const GROUPS = {
+  '🍎 Frutas': 'Banana prata|🍌,Banana nanica|🍌,Banana maçã|🍌,Mamão formosa|#f08a24,Mamão papaia|#f5a03a,Melão Dino|🍈,Melão amarelo|🍈,Kiwi|🥝,Pera Williams|🍐,Pêssego|🍑,Morango|🍓,Maçã|🍎,Abacaxi|🍍,Manga|🥭,Melancia|🍉,Uva|🍇,Laranja|🍊,Mexerica|🍊,Limão|🍋,Abacate|🥑,Goiaba|#e8627a,Maracujá|#e3b10a,Ameixa|#7b3f8c,Caqui|#ef6c1a,Pitaya|#d6336c,Figo|#6d3b7a,Coco|🥥',
+  '🥬 Verduras': 'Alface americana|🥬,Alface crespa|🥬,Rúcula|🌿,Agrião|🌿,Couve|🥬,Espinafre|🥬,Repolho|🥬,Acelga|🥬,Escarola|🥬,Brócolis|🥦,Couve-flor|🥦',
+  '🥕 Legumes': 'Milho|🌽,Tomate cereja|🍅,Tomate italiano|🍅,Batata|🥔,Batata-doce|🍠,Cenoura|🥕,Beterraba|#8e1b4a,Abobrinha|🥒,Berinjela|🍆,Chuchu|#7cb342,Pepino|🥒,Abóbora|🎃,Mandioca|#a1785a,Mandioquinha|#e0b83c,Inhame|#9c8468,Pimentão|🫑,Vagem|#4c9a3f,Quiabo|#5e9c45,Rabanete|#d83a52',
+  '🧄 Temperos': 'Alho descascado|🧄,Alho|🧄,Cebola|🧅,Cebola roxa|🧅,Salsinha|🌿,Cebolinha|🌿,Coentro|🌿,Manjericão|🌿,Hortelã|🍃,Gengibre|#c9a36b,Alecrim|🌿,Alho-poró|#8fbf6a',
+};
+const ICON = {};
+for (const [g, v] of Object.entries(GROUPS)) GROUPS[g] = v.split(',').map((x) => { const [n, ic] = x.split('|'); ICON[n] = ic; return n; });
+const TABS = ['⭐ Mais pedidos', ...Object.keys(GROUPS)];
+const icoHTML = (name) => { const ic = ICON[name]; return !ic ? `<span class="ico badge2" style="--c:#7d8f82">${esc(name.slice(0, 2))}</span>` : ic[0] === '#' ? `<span class="ico badge2" style="--c:${ic}">${esc(name.slice(0, 2))}</span>` : `<span class="ico">${ic}</span>`; };
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
 const POP = ['Banana prata', 'Mamão formosa', 'Maçã', 'Morango', 'Kiwi', 'Tomate italiano', 'Cebola', 'Batata', 'Alho', 'Cenoura', 'Alface crespa', 'Couve', 'Limão', 'Abacaxi'];
 const MACO = 'alface americana|alface crespa|rucula|agriao|couve|espinafre|acelga|escarola|salsinha|cebolinha|coentro|manjericao|hortela|alecrim|rabanete|alho-poro'.split('|');
 const BANDEJA = ['morango', 'tomate cereja', 'kiwi', 'pitaya', 'figo'];
@@ -22,9 +34,11 @@ const KG = 'banana prata|banana nanica|banana maca|maca|uva|laranja|mexerica|lim
 const unitOf = (name) => { const n = norm(name); return MACO.includes(n) ? 'maço' : BANDEJA.includes(n) ? 'bandeja' : KG.includes(n) ? 'kg' : 'un'; };
 const stepOf = (u) => (u === 'kg' ? 0.5 : u === 'g' ? 100 : 1);
 const KEY = 'feira-fam:' + code;
-let st = { name: '', items: [], sent: [] };
+let st = { name: '', items: [], sent: [], editOid: null };
 try { st = { ...st, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* ok */ }
-let msg = '', sending = false, status = null;
+let msg = '', sending = false, status = null, tabSel = TABS[0];
+const r2 = (x) => Math.round(x * 100) / 100;
+const when = (ms) => new Date(ms).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 const clock = (ms) => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 const fmtMin = (ms) => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? m + ' min' : Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0'); };
 async function loadStatus() { // andamento da feira publicado pelo app de quem compra
@@ -89,54 +103,76 @@ function render() {
     return;
   }
   $('#names').innerHTML = CATALOG.map((c) => `<option value="${esc(c)}">`).join('');
-  let h = `<p style="margin:0 0 8px">Oi, <b>${esc(st.name)}</b>! Monte o seu pedido. ${btn('trocar nome', 'rename', 'ghost')}</p>`;
+  const editing = st.editOid && st.sent.find((p) => p.oid === st.editOid);
+  let h = `<p class="hello">Oi, <b>${esc(st.name)}</b>! Toque no que você quer. ${btn('trocar nome', 'rename', 'ghost small')}</p>`;
   if (msg) h += `<div class="okbox" role="status">${msg}</div>`;
-  h += `<form class="quick" data-form="add"><input id="q" list="names" autocomplete="off" enterkeyhint="done" placeholder="Ex.: 2 kg tomate, banana…"><button class="primary" aria-label="Adicionar">＋</button></form>`;
-  const pop = POP.filter((p) => !st.items.some((i) => norm(i.name) === norm(p)));
-  if (pop.length) h += `<div class="chips">${pop.map((p) => `<button class="chip" data-a="add:${esc(p)}">＋ ${esc(p)}</button>`).join('')}</div>`;
-  if (!st.items.length) h += '<div class="empty"><big>📝</big>Toque nos produtos acima ou digite o que precisa.</div>';
-  else {
-    h += `<h2>Seu pedido <span>${st.items.length} ${st.items.length === 1 ? 'item' : 'itens'}</span></h2>`;
-    h += st.items.map((i, k) => `<div class="rowitem"><b>${esc(i.name)}</b>
+  if (editing) h += `<div class="card editing"><b>✏️ Editando o pedido enviado em ${when(editing.at)}</b><div class="row">${btn('Cancelar edição', 'editCancel', 'ghost')}</div></div>`;
+  else if (!st.items.length && st.sent.length) h += `<div class="row">${btn('↺ Repetir pedido anterior (' + st.sent[0].items.length + ' itens)', 'repeat', 'primary wide big')}</div><p class="mute center">Você pode mudar o que quiser antes de enviar.</p>`;
+  h += `<div class="chips tabs2">${TABS.map((t) => `<button class="chip ${tabSel === t ? 'on' : ''}" data-a="tab:${t}">${t}</button>`).join('')}</div>`;
+  const names = tabSel === TABS[0] ? POP : GROUPS[tabSel];
+  h += '<div class="grid">' + names.map((n) => { const it = st.items.find((i) => norm(i.name) === norm(n));
+    return `<div class="tile ${it ? 'on' : ''}"><button class="tbtn" data-a="tadd:${esc(n)}" aria-label="Adicionar ${esc(n)}">${icoHTML(n)}<span class="tn">${esc(n)}</span></button>
+      ${it ? `<div class="tstep"><button data-a="tdec:${esc(n)}" aria-label="Menos ${esc(n)}">−</button><b>${fq(it.qty)} <small>${esc(it.unit)}</small></b><button data-a="tinc:${esc(n)}" aria-label="Mais ${esc(n)}">+</button></div>` : ''}</div>`; }).join('') + '</div>';
+  h += `<form class="quick" data-form="add"><input id="q" list="names" autocomplete="off" enterkeyhint="done" placeholder="Outro item: ex. 2 kg lichia"><button class="primary" aria-label="Adicionar">＋</button></form>`;
+  if (st.items.length) {
+    h += `<h2 id="meu">Seu pedido <span>${st.items.length} ${st.items.length === 1 ? 'item' : 'itens'}</span></h2>`;
+    h += st.items.map((i, k) => `<div class="rowitem">${icoHTML(i.name)}<b>${esc(i.name)}</b>
       <div class="step"><button data-a="dec:${k}" aria-label="Menos">−</button><span>${fq(i.qty)}</span><button data-a="inc:${k}" aria-label="Mais">+</button></div>
       <select data-u="${k}" aria-label="Unidade">${UNITS.map((u) => `<option ${i.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select>
       <button class="danger" data-a="del:${k}" aria-label="Remover ${esc(i.name)}">×</button></div>`).join('');
-    h += `<div class="row">${btn(sending ? 'Enviando…' : `📤 Enviar pedido (${st.items.length})`, 'send', 'primary grow')}</div>
-      <div class="row">${btn('Enviar por WhatsApp', 'wa')}${btn('Limpar', 'clear', 'ghost')}</div>`;
+    h += `<div class="row">${btn('Enviar por WhatsApp', 'wa')}${btn('Limpar', 'clear', 'ghost')}</div>`;
   }
   if (st.sent.length) {
-    h += '<h2>Já enviados</h2>' + st.sent.slice(0, 5).map((p, k) => `<div class="card"><b>${new Date(p.at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</b> <small>· ${p.items.length} itens</small>
-      <p class="mute" style="margin:4px 0">${esc(p.items.map((i) => `${i.name} (${fq(i.qty)} ${i.unit})`).join(', '))}</p>${btn('Pedir de novo', 'again:' + k)}</div>`).join('');
+    h += '<h2>Pedidos enviados</h2>' + st.sent.slice(0, 5).map((p, k) => `<div class="card"><b>${when(p.at)}</b> <small>· ${p.items.length} itens${p.edited ? ' · editado' : ''}</small>
+      <p class="sentline">${p.items.map((i) => `${icoHTML(i.name)} ${esc(i.name)} <small>${fq(i.qty)} ${esc(i.unit)}</small>`).join(' · ')}</p>
+      <div class="row">${p.oid ? btn('✏️ Editar este pedido', 'edit:' + k, 'primary') : ''}${btn('Pedir de novo', 'again:' + k)}</div></div>`).join('');
   }
   app.innerHTML = h;
+  const bar = $('#sendbar');
+  bar.hidden = !st.items.length && !editing;
+  bar.innerHTML = `<button class="primary" data-a="send" ${sending ? 'disabled' : ''}>${sending ? 'Enviando…' : editing ? `💾 Atualizar pedido (${st.items.length} ${st.items.length === 1 ? 'item' : 'itens'})` : `📤 Enviar pedido (${st.items.length} ${st.items.length === 1 ? 'item' : 'itens'})`}</button>`;
 }
 const text = () => `🧺 Pedido da feira — ${st.name}\n` + st.items.map((i) => `⬜ ${i.name} — ${fq(i.qty)} ${i.unit}`).join('\n');
 async function send() {
-  if (sending || !st.items.length) return;
+  const editing = st.editOid && st.sent.find((p) => p.oid === st.editOid);
+  if (sending || (!st.items.length && !editing)) return;
+  if (editing && !st.items.length && !confirm('O pedido ficou vazio. Cancelar este pedido?')) return;
   sending = true; msg = ''; render();
+  const oid = editing ? editing.oid : uuid(), items = st.items.map(({ name, qty, unit }) => ({ name, qty, unit }));
   try {
     const r = await fetch(cfg.url.replace(/\/$/, '') + '/rest/v1/rpc/feira_pedido_send', {
       method: 'POST', headers: { apikey: cfg.key, Authorization: 'Bearer ' + cfg.key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_code: code, p_who: st.name, p_items: st.items.map(({ name, qty, unit }) => ({ name, qty, unit })) }),
+      body: JSON.stringify({ p_code: code, p_who: st.name, p_items: items, p_oid: oid }),
     });
     if (!r.ok) throw Error(await r.text());
-    st.sent.unshift({ at: Date.now(), items: st.items }); st.sent = st.sent.slice(0, 10); st.items = [];
-    msg = '✅ Pedido enviado! Já chegou para quem faz a feira.';
+    if (editing) {
+      if (items.length) { editing.items = items; editing.edited = true; editing.at = Date.now(); } else st.sent = st.sent.filter((p) => p !== editing);
+      msg = items.length ? '✅ Pedido atualizado! Quem faz a feira já foi avisado.' : '✅ Pedido cancelado.';
+    } else { st.sent.unshift({ oid, at: Date.now(), items }); st.sent = st.sent.slice(0, 10); msg = '✅ Pedido enviado! Se precisar mudar, toque em “Editar este pedido” aqui embaixo.'; }
+    st.items = []; st.editOid = null;
   } catch (e) {
     msg = /Link inv/.test(String(e.message)) ? '⚠️ Este link não vale mais. Peça um novo.' : /cheia/.test(String(e.message)) ? '⚠️ A caixa de pedidos está cheia. Avise quem faz a feira.' : '⚠️ Sem conexão. Seu pedido está guardado: tente de novo ou use “Enviar por WhatsApp”.';
   }
-  sending = false; save(); render(); setTimeout(loadStatus, 6000);
+  sending = false; save(); render(); window.scrollTo(0, 0); setTimeout(loadStatus, 6000);
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const i = b.dataset.a.indexOf(':'), a = i < 0 ? b.dataset.a : b.dataset.a.slice(0, i), v = i < 0 ? '' : b.dataset.a.slice(i + 1), k = +v;
   msg = '';
-  if (a === 'add') addItem({ name: v });
+  const byName = (n) => st.items.find((x) => norm(x.name) === norm(n));
+  const clone = (items) => items.map((x) => ({ name: x.name, qty: x.qty, unit: x.unit }));
+  if (a === 'tab') { tabSel = v; render(); return; }
+  if (a === 'tadd' || a === 'tinc') { const it = byName(v); if (it) it.qty = r2(it.qty + stepOf(it.unit)); else addItem({ name: v }); if (navigator.vibrate) navigator.vibrate(10); }
+  else if (a === 'tdec') { const it = byName(v); if (it) { const sp = stepOf(it.unit); if (it.qty - sp < sp / 2) st.items = st.items.filter((x) => x !== it); else it.qty = r2(it.qty - sp); } }
+  else if (a === 'repeat') { st.items = clone(st.sent[0].items); st.editOid = null; toast('Pedido anterior carregado: mude o que quiser'); }
+  else if (a === 'edit') { if (st.items.length && !confirm('Trocar o que está montando pelo pedido enviado, para editar?')) return; st.items = clone(st.sent[k].items); st.editOid = st.sent[k].oid; window.scrollTo(0, 0); }
+  else if (a === 'editCancel') { st.items = []; st.editOid = null; }
+  else if (a === 'add') addItem({ name: v });
   else if (a === 'inc' || a === 'dec') { const it = st.items[k]; const sp = stepOf(it.unit); it.qty = Math.max(sp, Math.round((it.qty + (a === 'inc' ? sp : -sp)) * 100) / 100); }
   else if (a === 'del') st.items.splice(k, 1);
   else if (a === 'clear') { if (!confirm('Limpar o pedido?')) return; st.items = []; }
   else if (a === 'rename') { st.name = ''; }
-  else if (a === 'again') { st.sent[k].items.forEach((x) => addItem(x)); }
+  else if (a === 'again') { st.editOid = null; st.sent[k].items.forEach((x) => addItem({ ...x })); window.scrollTo(0, 0); }
   else if (a === 'wa') { window.open('https://wa.me/?text=' + encodeURIComponent(text()), '_blank'); return; }
   else if (a === 'send') { send(); return; }
   save(); render();
