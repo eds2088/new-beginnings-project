@@ -25,7 +25,10 @@ const GROUPS = {
 const ICON = {};
 for (const [g, v] of Object.entries(GROUPS)) GROUPS[g] = v.split(',').map((x) => { const [n, ic] = x.split('|'); ICON[n] = ic; return n; });
 const TABS = ['⭐ Mais pedidos', ...Object.keys(GROUPS)];
-const icoHTML = (name) => { const ic = ICON[name]; return !ic ? `<span class="ico badge2" style="--c:#7d8f82">${esc(name.slice(0, 2))}</span>` : ic[0] === '#' ? `<span class="ico badge2" style="--c:${ic}">${esc(name.slice(0, 2))}</span>` : `<span class="ico">${ic}</span>`; };
+const PHOTOS = window.FEIRA_FOTOS || {}; // fotos (img/*.jpg) para os produtos sem emoji; ver img/CREDITOS.md
+const icoHTML = (name) => { const ic = ICON[name], ph = PHOTOS[norm(name)];
+  if (ph) return `<img class="ico photo" src="img/${ph}" alt="" loading="lazy">`;
+  return !ic ? `<span class="ico badge2" style="--c:#7d8f82">${esc(name.slice(0, 2))}</span>` : ic[0] === '#' ? `<span class="ico badge2" style="--c:${ic}">${esc(name.slice(0, 2))}</span>` : `<span class="ico">${ic}</span>`; };
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
 const POP = ['Banana prata', 'Mamão formosa', 'Maçã', 'Morango', 'Kiwi', 'Tomate italiano', 'Cebola', 'Batata', 'Alho', 'Cenoura', 'Alface crespa', 'Couve', 'Limão', 'Abacaxi'];
 const MACO = 'alface americana|alface crespa|rucula|agriao|couve|espinafre|acelga|escarola|salsinha|cebolinha|coentro|manjericao|hortela|alecrim|rabanete|alho-poro'.split('|');
