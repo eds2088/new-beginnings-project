@@ -60,5 +60,7 @@ export default defineConfig({
   ...(vercel ? { cloudflare: false as const } : {}),
   vite: {
     worker: { format: "es" },
+    // permite vários servidores de dev na mesma pasta (cada um com seu cache)
+    ...(process.env.VITE_CACHE_DIR ? { cacheDir: process.env.VITE_CACHE_DIR } : {}),
   },
 });
