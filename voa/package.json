@@ -1,10 +1,12 @@
 {
   "name": "flight-finder",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test"
+    "dev": "VOA_MOCK=1 node server.js",
+    "test": "node --test test/*.test.js",
+    "e2e": "node test/e2e/smoke.mjs"
   },
   "engines": {
     "node": ">=20"

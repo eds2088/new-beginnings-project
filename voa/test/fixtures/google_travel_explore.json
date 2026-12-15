@@ -1,0 +1,298 @@
+{
+  "search_metadata": {
+    "id": "mock-explore",
+    "status": "Success"
+  },
+  "search_parameters": {
+    "engine": "google_travel_explore",
+    "hl": "pt-br",
+    "gl": "br",
+    "departure_id": "GRU",
+    "outbound_date": "2027-03-10",
+    "return_date": "2027-03-17",
+    "currency": "BRL",
+    "travel_mode": "1"
+  },
+  "destinations": [
+    {
+      "name": "Rio de Janeiro",
+      "country": "Brasil",
+      "gps_coordinates": {
+        "latitude": -22.9068,
+        "longitude": -43.1729
+      },
+      "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:mock-gig",
+      "destination_airport": {
+        "code": "GIG"
+      },
+      "start_date": "2027-03-10",
+      "end_date": "2027-03-17",
+      "flight_price": 389,
+      "airline": "GOL",
+      "airline_code": "",
+      "number_of_stops": 0,
+      "flight_duration": 60,
+      "link": "https://www.google.com/travel/flights?q=Voos%20GRU%20para%20GIG&hl=pt-BR&curr=BRL"
+    },
+    {
+      "name": "Salvador",
+      "country": "Brasil",
+      "gps_coordinates": {
+        "latitude": -12.9777,
+        "longitude": -38.5016
+      },
+      "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:mock-ssa",
+      "destination_airport": {
+        "code": "SSA"
+      },
+      "start_date": "2027-03-10",
+      "end_date": "2027-03-17",
+      "flight_price": 612,
+      "airline": "LATAM",
+      "airline_code": "",
+      "number_of_stops": 0,
+      "flight_duration": 140,
+      "link": "https://www.google.com/travel/flights?q=Voos%20GRU%20para%20SSA&hl=pt-BR&curr=BRL"
+    },
+    {
+      "name": "Recife",
+      "country": "Brasil",
+      "gps_coordinates": {
+        "latitude": -8.0476,
+        "longitude": -34.877
+      },
+      "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:mock-rec",
+      "destination_airport": {
+        "code": "REC"
+      },
+      "start_date": "2027-03-10",
+      "end_date": "2027-03-17",
+      "flight_price": 698,
+      "airline": "Azul",
+      "airline_code": "",
+      "number_of_stops": 0,
+      "flight_duration": 185,
+      "link": "https://www.google.com/travel/flights?q=Voos%20GRU%20para%20REC&hl=pt-BR&curr=BRL"
+    },
+    {
+      "name": "Florianópolis",
+      "country": "Brasil",
+      "gps_coordinates": {
+        "latitude": -27.5954,
+        "longitude": -48.548
+      },
+      "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:mock-fln",
+      "destination_airport": {
+        "code": "FLN"
+      },
+      "start_date": "2027-03-10",
+      "end_date": "2027-03-17",
+      "flight_price": 455,
+      "airline": "GOL",
+      "airline_code": "",
+      "number_of_stops": 0,
+      "flight_duration": 70,
+      "link": "https://www.google.com/travel/flights?q=Voos%20GRU%20para%20FLN&hl=pt-BR&curr=BRL"
+    },
+    {
+      "name": "Fortaleza",
+      "country": "Brasil",
+      "gps_coordinates": {
+        "latitude": -3.7319,
+        "longitude": -38.5267
+      },
+      "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:mock-for",
+      "destination_airport": {
+        "code": "FOR"
+      },
+      "start_date": "2027-03-10",
+      "end_date": "2027-03-17",
+      "flight_price": 731,
+      "airline": "LATAM",
+      "airline_code": "",
+      "number_of_stops": 0,
+      "flight_duration": 210,
+      "link": "https://www.google.com/travel/flights?q=Voos%20GRU%20para%20FOR&hl=pt-BR&curr=BRL"
+    },
+    {
+      "name": "Porto Alegre",
+      "country": "Brasil",
+      "gps_coordinates": {
+        "latitude": -30.0346,
+        "longitude": -51.2177
+      },
+      "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:mock-poa",
+      "destination_airport": {
+        "code": "POA"
+      },
+      "start_date": "2027-03-10",
+      "end_date": "2027-03-17",
+      "flight_price": 502,
+      "airline": "Azul",
+      "airline_code": "",
+      "number_of_stops": 0,
+      "flight_duration": 100,
+      "link": "https://www.google.com/travel/flights?q=Voos%20GRU%20para%20POA&hl=pt-BR&curr=BRL"
+    },
+    {
+      "name": "Foz do Iguaçu",
+      "country": "Brasil",
+      "gps_coordinates": {
+        "latitude": -25.5163,
+        "longitude": -54.5854
+      },
+      "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:mock-igu",
+      "destination_airport": {
+        "code": "IGU"
+      },
+      "start_date": "2027-03-10",
+      "end_date": "2027-03-17",
+      "flight_price": 540,
+      "airline": "LATAM",
+      "airline_code": "",
+      "number_of_stops": 0,
+      "flight_duration": 95,
+      "link": "https://www.google.com/travel/flights?q=Voos%20GRU%20para%20IGU&hl=pt-BR&curr=BRL"
+    },
+    {
+      "name": "Buenos Aires",
+      "country": "Argentina",
+      "gps_coordinates": {
+        "latitude": -34.6037,
+        "longitude": -58.3816
+      },
+      "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:mock-eze",
+      "destination_airport": {
+        "code": "EZE"
+      },
+      "start_date": "2027-03-10",
+      "end_date": "2027-03-17",
+      "flight_price": 1240,
+      "airline": "Aerolíneas Argentinas",
+      "airline_code": "",
+      "number_of_stops": 0,
+      "flight_duration": 175,
+      "link": "https://www.google.com/travel/flights?q=Voos%20GRU%20para%20EZE&hl=pt-BR&curr=BRL"
+    },
+    {
+      "name": "Santiago",
+      "country": "Chile",
+      "gps_coordinates": {
+        "latitude": -33.4489,
+        "longitude": -70.6693
+      },
+      "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:mock-scl",
+      "destination_airport": {
+        "code": "SCL"
+      },
+      "start_date": "2027-03-10",
+      "end_date": "2027-03-17",
+      "flight_price": 1390,
+      "airline": "Sky Airline",
+      "airline_code": "",
+      "number_of_stops": 0,
+      "flight_duration": 235,
+      "link": "https://www.google.com/travel/flights?q=Voos%20GRU%20para%20SCL&hl=pt-BR&curr=BRL"
+    },
+    {
+      "name": "Lima",
+      "country": "Peru",
+      "gps_coordinates": {
+        "latitude": -12.0464,
+        "longitude": -77.0428
+      },
+      "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:mock-lim",
+      "destination_airport": {
+        "code": "LIM"
+      },
+      "start_date": "2027-03-10",
+      "end_date": "2027-03-17",
+      "flight_price": 1720,
+      "airline": "LATAM",
+      "airline_code": "",
+      "number_of_stops": 0,
+      "flight_duration": 320,
+      "link": "https://www.google.com/travel/flights?q=Voos%20GRU%20para%20LIM&hl=pt-BR&curr=BRL"
+    },
+    {
+      "name": "Lisboa",
+      "country": "Portugal",
+      "gps_coordinates": {
+        "latitude": 38.7223,
+        "longitude": -9.1393
+      },
+      "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:mock-lis",
+      "destination_airport": {
+        "code": "LIS"
+      },
+      "start_date": "2027-03-10",
+      "end_date": "2027-03-17",
+      "flight_price": 4380,
+      "airline": "TAP Air Portugal",
+      "airline_code": "",
+      "number_of_stops": 0,
+      "flight_duration": 615,
+      "link": "https://www.google.com/travel/flights?q=Voos%20GRU%20para%20LIS&hl=pt-BR&curr=BRL"
+    },
+    {
+      "name": "Miami",
+      "country": "Estados Unidos",
+      "gps_coordinates": {
+        "latitude": 25.7617,
+        "longitude": -80.1918
+      },
+      "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:mock-mia",
+      "destination_airport": {
+        "code": "MIA"
+      },
+      "start_date": "2027-03-10",
+      "end_date": "2027-03-17",
+      "flight_price": 3120,
+      "airline": "LATAM",
+      "airline_code": "",
+      "number_of_stops": 0,
+      "flight_duration": 515,
+      "link": "https://www.google.com/travel/flights?q=Voos%20GRU%20para%20MIA&hl=pt-BR&curr=BRL"
+    },
+    {
+      "name": "Orlando",
+      "country": "Estados Unidos",
+      "gps_coordinates": {
+        "latitude": 28.5383,
+        "longitude": -81.3792
+      },
+      "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:mock-mco",
+      "destination_airport": {
+        "code": "MCO"
+      },
+      "start_date": "2027-03-10",
+      "end_date": "2027-03-17",
+      "flight_price": 3290,
+      "airline": "Azul",
+      "airline_code": "",
+      "number_of_stops": 1,
+      "flight_duration": 650,
+      "link": "https://www.google.com/travel/flights?q=Voos%20GRU%20para%20MCO&hl=pt-BR&curr=BRL"
+    },
+    {
+      "name": "Cancún",
+      "country": "México",
+      "gps_coordinates": {
+        "latitude": 21.1619,
+        "longitude": -86.8515
+      },
+      "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:mock-cun",
+      "destination_airport": {
+        "code": "CUN"
+      },
+      "start_date": "2027-03-10",
+      "end_date": "2027-03-17",
+      "flight_price": 2980,
+      "airline": "Copa Airlines",
+      "airline_code": "",
+      "number_of_stops": 1,
+      "flight_duration": 640,
+      "link": "https://www.google.com/travel/flights?q=Voos%20GRU%20para%20CUN&hl=pt-BR&curr=BRL"
+    }
+  ]
+}

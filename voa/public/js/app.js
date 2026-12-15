@@ -1,0 +1,31 @@
+// Entry point (ES module). Initializes every module in order.
+// Core modules first, then feature modules. A failing feature module is
+// logged and skipped so the core search keeps working.
+import { emit } from './state.js';
+import * as i18n from './i18n.js';
+import * as form from './form.js';
+import * as filters from './filters.js';
+import * as results from './results.js';
+import * as search from './search.js';
+import * as miles from './miles.js';
+// feature groups (placeholders until implemented)
+import * as catalog from './catalog.js';
+import * as searchExtras from './search-extras.js';
+import * as money from './money.js';
+import * as timeline from './timeline.js';
+import * as compare from './compare.js';
+import * as favorites from './favorites.js';
+import * as map from './map.js';
+import * as destino from './destino.js';
+import * as alerts from './alerts.js';
+import * as pwa from './pwa.js';
+
+const core = { i18n, form, filters, results, search, miles };
+const features = { catalog, searchExtras, money, timeline, compare, favorites, map, destino, alerts, pwa };
+
+for (const m of Object.values(core)) await m.init();
+for (const [name, m] of Object.entries(features)) {
+  try { await m.init?.(); } catch (e) { console.error(`[voa] feature "${name}" failed to start`, e); }
+}
+emit('app:ready', {});
+document.documentElement.dataset.voaReady = '1';

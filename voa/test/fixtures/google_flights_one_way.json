@@ -1,0 +1,832 @@
+{
+  "search_metadata": {
+    "id": "mock-one-way",
+    "status": "Success",
+    "google_flights_url": "https://www.google.com/travel/flights?hl=pt-BR&curr=BRL"
+  },
+  "search_parameters": {
+    "engine": "google_flights",
+    "hl": "pt-br",
+    "gl": "br",
+    "type": "2",
+    "departure_id": "GRU",
+    "arrival_id": "MIA",
+    "outbound_date": "2027-03-10",
+    "currency": "BRL"
+  },
+  "best_flights": [
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Aeroporto Internacional de São Paulo/Guarulhos",
+            "id": "GRU",
+            "time": "2027-03-10 23:55"
+          },
+          "arrival_airport": {
+            "name": "Aeroporto Internacional de Miami",
+            "id": "MIA",
+            "time": "2027-03-11 06:30"
+          },
+          "duration": 515,
+          "airplane": "Boeing 777",
+          "airline": "LATAM",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/LA.png",
+          "travel_class": "Econômica",
+          "flight_number": "LA 8064",
+          "legroom": "79 cm",
+          "extensions": [
+            "Espaço médio para as pernas (79 cm)",
+            "Wi-Fi por uma taxa",
+            "Tomada no assento e porta USB",
+            "Streaming de mídia",
+            "Emissões estimadas de carbono: 480 kg"
+          ],
+          "overnight": true
+        }
+      ],
+      "total_duration": 515,
+      "carbon_emissions": {
+        "this_flight": 480000,
+        "typical_for_this_route": 512000,
+        "difference_percent": -6
+      },
+      "price": 3120,
+      "type": "One way",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/LA.png",
+      "extensions": [
+        "Bagagem de mão incluída"
+      ],
+      "booking_token": "mock-booking-la8064"
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Aeroporto Internacional de São Paulo/Guarulhos",
+            "id": "GRU",
+            "time": "2027-03-10 01:40"
+          },
+          "arrival_airport": {
+            "name": "Aeroporto Internacional de Tocumen",
+            "id": "PTY",
+            "time": "2027-03-10 05:50"
+          },
+          "duration": 430,
+          "airplane": "Boeing 737MAX 9 Passenger",
+          "airline": "Copa Airlines",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/CM.png",
+          "travel_class": "Econômica",
+          "flight_number": "CM 702",
+          "legroom": "79 cm",
+          "extensions": [
+            "Espaço médio para as pernas (79 cm)",
+            "Wi-Fi por uma taxa",
+            "Tomada no assento e porta USB",
+            "Streaming de mídia",
+            "Emissões estimadas de carbono: 290 kg"
+          ]
+        },
+        {
+          "departure_airport": {
+            "name": "Aeroporto Internacional de Tocumen",
+            "id": "PTY",
+            "time": "2027-03-10 08:12"
+          },
+          "arrival_airport": {
+            "name": "Aeroporto Internacional de Miami",
+            "id": "MIA",
+            "time": "2027-03-10 11:31"
+          },
+          "duration": 199,
+          "airplane": "Boeing 737MAX 9 Passenger",
+          "airline": "Copa Airlines",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/CM.png",
+          "travel_class": "Econômica",
+          "flight_number": "CM 412",
+          "legroom": "79 cm",
+          "extensions": [
+            "Espaço médio para as pernas (79 cm)",
+            "Wi-Fi por uma taxa",
+            "Tomada no assento e porta USB",
+            "Streaming de mídia",
+            "Emissões estimadas de carbono: 140 kg"
+          ]
+        }
+      ],
+      "layovers": [
+        {
+          "duration": 142,
+          "name": "Aeroporto Internacional de Tocumen",
+          "id": "PTY"
+        }
+      ],
+      "total_duration": 771,
+      "carbon_emissions": {
+        "this_flight": 430000,
+        "typical_for_this_route": 512000,
+        "difference_percent": -16
+      },
+      "price": 2650,
+      "type": "One way",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/CM.png",
+      "extensions": [],
+      "booking_token": "mock-booking-cm702"
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Aeroporto Internacional de São Paulo/Guarulhos",
+            "id": "GRU",
+            "time": "2027-03-10 22:25"
+          },
+          "arrival_airport": {
+            "name": "Aeroporto Internacional de Miami",
+            "id": "MIA",
+            "time": "2027-03-11 05:10"
+          },
+          "duration": 525,
+          "airplane": "Boeing 777",
+          "airline": "American",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AA.png",
+          "travel_class": "Econômica",
+          "flight_number": "AA 930",
+          "legroom": "79 cm",
+          "extensions": [
+            "Espaço médio para as pernas (79 cm)",
+            "Wi-Fi por uma taxa",
+            "Tomada no assento e porta USB",
+            "Vídeo sob demanda",
+            "Emissões estimadas de carbono: 510 kg"
+          ],
+          "overnight": true
+        }
+      ],
+      "total_duration": 525,
+      "carbon_emissions": {
+        "this_flight": 510000,
+        "typical_for_this_route": 512000,
+        "difference_percent": 0
+      },
+      "price": 3480,
+      "type": "One way",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AA.png",
+      "extensions": [],
+      "booking_token": "mock-booking-aa930"
+    }
+  ],
+  "other_flights": [
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Aeroporto Internacional de São Paulo/Guarulhos",
+            "id": "GRU",
+            "time": "2027-03-10 09:05"
+          },
+          "arrival_airport": {
+            "name": "Aeroporto Internacional El Dorado",
+            "id": "BOG",
+            "time": "2027-03-10 13:10"
+          },
+          "duration": 365,
+          "airplane": "Airbus A320neo",
+          "airline": "Avianca",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AV.png",
+          "travel_class": "Econômica",
+          "flight_number": "AV 86",
+          "legroom": "74 cm",
+          "extensions": [
+            "Espaço abaixo da média para as pernas (74 cm)",
+            "Tomada no assento e porta USB",
+            "Emissões estimadas de carbono: 260 kg"
+          ]
+        },
+        {
+          "departure_airport": {
+            "name": "Aeroporto Internacional El Dorado",
+            "id": "BOG",
+            "time": "2027-03-10 16:20"
+          },
+          "arrival_airport": {
+            "name": "Aeroporto Internacional de Miami",
+            "id": "MIA",
+            "time": "2027-03-10 21:15"
+          },
+          "duration": 235,
+          "airplane": "Airbus A320",
+          "airline": "Avianca",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AV.png",
+          "travel_class": "Econômica",
+          "flight_number": "AV 24",
+          "legroom": "74 cm",
+          "extensions": [
+            "Espaço médio para as pernas (79 cm)",
+            "Wi-Fi por uma taxa",
+            "Tomada no assento e porta USB",
+            "Streaming de mídia",
+            "Emissões estimadas de carbono: 170 kg"
+          ],
+          "often_delayed_by_over_30_min": true
+        }
+      ],
+      "layovers": [
+        {
+          "duration": 190,
+          "name": "Aeroporto Internacional El Dorado",
+          "id": "BOG"
+        }
+      ],
+      "total_duration": 790,
+      "carbon_emissions": {
+        "this_flight": 430000,
+        "typical_for_this_route": 512000,
+        "difference_percent": -16
+      },
+      "price": 2890,
+      "type": "One way",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AV.png",
+      "extensions": [],
+      "booking_token": "mock-booking-av86"
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Aeroporto Internacional de São Paulo/Guarulhos",
+            "id": "GRU",
+            "time": "2027-03-10 06:30"
+          },
+          "arrival_airport": {
+            "name": "Aeroporto Internacional Jorge Chávez",
+            "id": "LIM",
+            "time": "2027-03-10 09:40"
+          },
+          "duration": 310,
+          "airplane": "Airbus A320",
+          "airline": "LATAM",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/LA.png",
+          "travel_class": "Econômica",
+          "flight_number": "LA 2484",
+          "legroom": "79 cm",
+          "extensions": [
+            "Espaço médio para as pernas (79 cm)",
+            "Wi-Fi por uma taxa",
+            "Tomada no assento e porta USB",
+            "Streaming de mídia",
+            "Emissões estimadas de carbono: 230 kg"
+          ]
+        },
+        {
+          "departure_airport": {
+            "name": "Aeroporto Internacional Jorge Chávez",
+            "id": "LIM",
+            "time": "2027-03-10 23:45"
+          },
+          "arrival_airport": {
+            "name": "Aeroporto Internacional de Miami",
+            "id": "MIA",
+            "time": "2027-03-11 06:15"
+          },
+          "duration": 390,
+          "airplane": "Boeing 787",
+          "airline": "LATAM",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/LA.png",
+          "travel_class": "Econômica",
+          "flight_number": "LA 2464",
+          "legroom": "79 cm",
+          "extensions": [
+            "Espaço médio para as pernas (79 cm)",
+            "Wi-Fi por uma taxa",
+            "Tomada no assento e porta USB",
+            "Streaming de mídia",
+            "Emissões estimadas de carbono: 300 kg"
+          ],
+          "overnight": true
+        }
+      ],
+      "layovers": [
+        {
+          "duration": 845,
+          "name": "Aeroporto Internacional Jorge Chávez",
+          "id": "LIM",
+          "overnight": true
+        }
+      ],
+      "total_duration": 1545,
+      "carbon_emissions": {
+        "this_flight": 530000,
+        "typical_for_this_route": 512000,
+        "difference_percent": 4
+      },
+      "price": 2790,
+      "type": "One way",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/LA.png",
+      "extensions": [],
+      "booking_token": "mock-booking-la2484"
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Aeroporto Internacional de São Paulo/Guarulhos",
+            "id": "GRU",
+            "time": "2027-03-10 21:40"
+          },
+          "arrival_airport": {
+            "name": "Aeroporto Intercontinental George Bush",
+            "id": "IAH",
+            "time": "2027-03-11 05:20"
+          },
+          "duration": 640,
+          "airplane": "Boeing 767",
+          "airline": "United",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/UA.png",
+          "travel_class": "Econômica",
+          "flight_number": "UA 62",
+          "legroom": "79 cm",
+          "extensions": [
+            "Espaço médio para as pernas (79 cm)",
+            "Wi-Fi por uma taxa",
+            "Tomada no assento e porta USB",
+            "Streaming de mídia",
+            "Emissões estimadas de carbono: 620 kg"
+          ],
+          "overnight": true
+        },
+        {
+          "departure_airport": {
+            "name": "Aeroporto Intercontinental George Bush",
+            "id": "IAH",
+            "time": "2027-03-11 07:40"
+          },
+          "arrival_airport": {
+            "name": "Aeroporto Internacional de Miami",
+            "id": "MIA",
+            "time": "2027-03-11 11:20"
+          },
+          "duration": 160,
+          "airplane": "Boeing 737-900",
+          "airline": "United",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/UA.png",
+          "travel_class": "Econômica",
+          "flight_number": "UA 1518",
+          "legroom": "79 cm",
+          "extensions": [
+            "Espaço médio para as pernas (79 cm)",
+            "Wi-Fi por uma taxa",
+            "Tomada no assento e porta USB",
+            "Streaming de mídia",
+            "Emissões estimadas de carbono: 150 kg"
+          ]
+        }
+      ],
+      "layovers": [
+        {
+          "duration": 140,
+          "name": "Aeroporto Intercontinental George Bush",
+          "id": "IAH"
+        }
+      ],
+      "total_duration": 940,
+      "carbon_emissions": {
+        "this_flight": 770000,
+        "typical_for_this_route": 512000,
+        "difference_percent": 50
+      },
+      "price": 3750,
+      "type": "One way",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/UA.png",
+      "extensions": [],
+      "booking_token": "mock-booking-ua62"
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Aeroporto Internacional de São Paulo/Guarulhos",
+            "id": "GRU",
+            "time": "2027-03-10 22:10"
+          },
+          "arrival_airport": {
+            "name": "Aeroporto Internacional Hartsfield-Jackson de Atlanta",
+            "id": "ATL",
+            "time": "2027-03-11 05:55"
+          },
+          "duration": 645,
+          "airplane": "Airbus A350",
+          "airline": "Delta",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/DL.png",
+          "travel_class": "Econômica",
+          "flight_number": "DL 104",
+          "legroom": "79 cm",
+          "extensions": [
+            "Espaço médio para as pernas (79 cm)",
+            "Wi-Fi por uma taxa",
+            "Tomada no assento e porta USB",
+            "Streaming de mídia",
+            "Emissões estimadas de carbono: 590 kg"
+          ],
+          "overnight": true
+        },
+        {
+          "departure_airport": {
+            "name": "Aeroporto Internacional Hartsfield-Jackson de Atlanta",
+            "id": "ATL",
+            "time": "2027-03-11 08:30"
+          },
+          "arrival_airport": {
+            "name": "Aeroporto Internacional de Miami",
+            "id": "MIA",
+            "time": "2027-03-11 10:25"
+          },
+          "duration": 115,
+          "airplane": "Boeing 737-800",
+          "airline": "Delta",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/DL.png",
+          "travel_class": "Econômica",
+          "flight_number": "DL 1712",
+          "legroom": "79 cm",
+          "extensions": [
+            "Espaço médio para as pernas (79 cm)",
+            "Wi-Fi por uma taxa",
+            "Tomada no assento e porta USB",
+            "Streaming de mídia",
+            "Emissões estimadas de carbono: 120 kg"
+          ]
+        }
+      ],
+      "layovers": [
+        {
+          "duration": 155,
+          "name": "Aeroporto Internacional Hartsfield-Jackson de Atlanta",
+          "id": "ATL"
+        }
+      ],
+      "total_duration": 915,
+      "carbon_emissions": {
+        "this_flight": 710000,
+        "typical_for_this_route": 512000,
+        "difference_percent": 39
+      },
+      "price": 4120,
+      "type": "One way",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/DL.png",
+      "extensions": [],
+      "booking_token": "mock-booking-dl104"
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Aeroporto Internacional de São Paulo/Guarulhos",
+            "id": "GRU",
+            "time": "2027-03-10 07:00"
+          },
+          "arrival_airport": {
+            "name": "Aeroporto Internacional do Rio de Janeiro/Galeão",
+            "id": "GIG",
+            "time": "2027-03-10 08:05"
+          },
+          "duration": 65,
+          "airplane": "Boeing 737MAX 8",
+          "airline": "GOL",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/G3.png",
+          "travel_class": "Econômica",
+          "flight_number": "G3 1004",
+          "legroom": "79 cm",
+          "extensions": [
+            "Espaço médio para as pernas (79 cm)",
+            "Wi-Fi por uma taxa",
+            "Tomada no assento e porta USB",
+            "Streaming de mídia",
+            "Emissões estimadas de carbono: 60 kg"
+          ]
+        },
+        {
+          "departure_airport": {
+            "name": "Aeroporto Internacional do Rio de Janeiro/Galeão",
+            "id": "GIG",
+            "time": "2027-03-10 10:30"
+          },
+          "arrival_airport": {
+            "name": "Aeroporto Internacional de Miami",
+            "id": "MIA",
+            "time": "2027-03-10 17:50"
+          },
+          "duration": 500,
+          "airplane": "Boeing 777",
+          "airline": "American",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AA.png",
+          "travel_class": "Econômica",
+          "flight_number": "AA 992",
+          "legroom": "79 cm",
+          "extensions": [
+            "Espaço médio para as pernas (79 cm)",
+            "Wi-Fi por uma taxa",
+            "Tomada no assento e porta USB",
+            "Streaming de mídia",
+            "Emissões estimadas de carbono: 450 kg"
+          ]
+        }
+      ],
+      "layovers": [
+        {
+          "duration": 145,
+          "name": "Aeroporto Internacional do Rio de Janeiro/Galeão",
+          "id": "GIG"
+        }
+      ],
+      "total_duration": 710,
+      "carbon_emissions": {
+        "this_flight": 510000,
+        "typical_for_this_route": 512000,
+        "difference_percent": 0
+      },
+      "price": 3390,
+      "type": "One way",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/G3.png",
+      "extensions": [
+        "Bilhetes separados reservados juntos"
+      ],
+      "booking_token": "mock-booking-g31004"
+    }
+  ],
+  "price_insights": {
+    "lowest_price": 2650,
+    "price_level": "typical",
+    "typical_price_range": [
+      2500,
+      3600
+    ],
+    "price_history": [
+      [
+        1795348800,
+        2900
+      ],
+      [
+        1795435200,
+        2997
+      ],
+      [
+        1795521600,
+        3091
+      ],
+      [
+        1795608000,
+        3182
+      ],
+      [
+        1795694400,
+        3266
+      ],
+      [
+        1795780800,
+        3343
+      ],
+      [
+        1795867200,
+        3411
+      ],
+      [
+        1795953600,
+        3293
+      ],
+      [
+        1796040000,
+        3338
+      ],
+      [
+        1796126400,
+        3372
+      ],
+      [
+        1796212800,
+        3393
+      ],
+      [
+        1796299200,
+        3402
+      ],
+      [
+        1796385600,
+        3398
+      ],
+      [
+        1796472000,
+        3383
+      ],
+      [
+        1796558400,
+        3183
+      ],
+      [
+        1796644800,
+        3149
+      ],
+      [
+        1796731200,
+        3108
+      ],
+      [
+        1796817600,
+        3061
+      ],
+      [
+        1796904000,
+        3010
+      ],
+      [
+        1796990400,
+        2957
+      ],
+      [
+        1797076800,
+        2904
+      ],
+      [
+        1797163200,
+        2679
+      ],
+      [
+        1797249600,
+        2633
+      ],
+      [
+        1797336000,
+        2594
+      ],
+      [
+        1797422400,
+        2562
+      ],
+      [
+        1797508800,
+        2540
+      ],
+      [
+        1797595200,
+        2529
+      ],
+      [
+        1797681600,
+        2529
+      ],
+      [
+        1797768000,
+        2366
+      ],
+      [
+        1797854400,
+        2391
+      ],
+      [
+        1797940800,
+        2428
+      ],
+      [
+        1798027200,
+        2478
+      ],
+      [
+        1798113600,
+        2538
+      ],
+      [
+        1798200000,
+        2609
+      ],
+      [
+        1798286400,
+        2688
+      ],
+      [
+        1798372800,
+        2599
+      ],
+      [
+        1798459200,
+        2691
+      ],
+      [
+        1798545600,
+        2787
+      ],
+      [
+        1798632000,
+        2884
+      ],
+      [
+        1798718400,
+        2980
+      ],
+      [
+        1798804800,
+        3073
+      ],
+      [
+        1798891200,
+        3162
+      ],
+      [
+        1798977600,
+        3070
+      ],
+      [
+        1799064000,
+        3144
+      ],
+      [
+        1799150400,
+        3208
+      ],
+      [
+        1799236800,
+        3262
+      ],
+      [
+        1799323200,
+        3304
+      ],
+      [
+        1799409600,
+        3334
+      ],
+      [
+        1799496000,
+        3351
+      ],
+      [
+        1799582400,
+        3181
+      ],
+      [
+        1799668800,
+        3174
+      ],
+      [
+        1799755200,
+        3156
+      ],
+      [
+        1799841600,
+        3128
+      ],
+      [
+        1799928000,
+        3092
+      ],
+      [
+        1800014400,
+        3048
+      ],
+      [
+        1800100800,
+        3000
+      ],
+      [
+        1800187200,
+        2773
+      ],
+      [
+        1800273600,
+        2720
+      ],
+      [
+        1800360000,
+        2668
+      ],
+      [
+        1800446400,
+        2619
+      ]
+    ]
+  },
+  "airports": [
+    {
+      "departure": [
+        {
+          "airport": {
+            "id": "GRU",
+            "name": "Aeroporto Internacional de São Paulo/Guarulhos"
+          },
+          "city": "São Paulo",
+          "country": "Brasil",
+          "country_code": "BR"
+        }
+      ],
+      "arrival": [
+        {
+          "airport": {
+            "id": "MIA",
+            "name": "Aeroporto Internacional de Miami"
+          },
+          "city": "Miami",
+          "country": "Estados Unidos",
+          "country_code": "US"
+        }
+      ]
+    }
+  ]
+}

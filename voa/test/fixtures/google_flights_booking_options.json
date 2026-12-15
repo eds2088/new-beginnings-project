@@ -1,0 +1,409 @@
+{
+  "search_metadata": {
+    "id": "mock-booking",
+    "status": "Success"
+  },
+  "search_parameters": {
+    "engine": "google_flights",
+    "hl": "pt-br",
+    "gl": "br",
+    "currency": "BRL",
+    "booking_token": "mock-booking-la8064"
+  },
+  "selected_flights": [
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Aeroporto Internacional de São Paulo/Guarulhos",
+            "id": "GRU",
+            "time": "2027-03-10 23:55"
+          },
+          "arrival_airport": {
+            "name": "Aeroporto Internacional de Miami",
+            "id": "MIA",
+            "time": "2027-03-11 06:30"
+          },
+          "duration": 515,
+          "airplane": "Boeing 777",
+          "airline": "LATAM",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/LA.png",
+          "travel_class": "Econômica",
+          "flight_number": "LA 8064",
+          "legroom": "79 cm",
+          "extensions": [
+            "Espaço médio para as pernas (79 cm)",
+            "Wi-Fi por uma taxa",
+            "Tomada no assento e porta USB",
+            "Streaming de mídia",
+            "Emissões estimadas de carbono: 480 kg"
+          ],
+          "overnight": true
+        }
+      ],
+      "total_duration": 515,
+      "carbon_emissions": {
+        "this_flight": 480000,
+        "typical_for_this_route": 512000,
+        "difference_percent": -6
+      },
+      "price": 3120,
+      "type": "One way",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/LA.png",
+      "extensions": [
+        "Bagagem de mão incluída"
+      ],
+      "booking_token": "mock-booking-la8064"
+    }
+  ],
+  "baggage_prices": {
+    "together": [
+      "1 bagagem de mão grátis",
+      "1ª bagagem despachada: R$ 290"
+    ]
+  },
+  "booking_options": [
+    {
+      "together": {
+        "book_with": "LATAM",
+        "airline_logos": [
+          "https://www.gstatic.com/flights/airline_logos/70px/LA.png"
+        ],
+        "marketed_as": [
+          "LA 8064"
+        ],
+        "price": 3120,
+        "local_prices": [
+          {
+            "currency": "USD",
+            "price": 560
+          }
+        ],
+        "option_title": "Light",
+        "extensions": [
+          "Bagagem de mão incluída",
+          "Sem bagagem despachada",
+          "Alteração mediante taxa"
+        ],
+        "baggage_prices": [
+          "1 bagagem de mão grátis",
+          "1ª bagagem despachada: R$ 290"
+        ],
+        "booking_request": {
+          "url": "https://www.google.com/travel/clk/f",
+          "post_data": "u=mock-latam-light"
+        }
+      }
+    },
+    {
+      "together": {
+        "book_with": "LATAM",
+        "airline_logos": [
+          "https://www.gstatic.com/flights/airline_logos/70px/LA.png"
+        ],
+        "marketed_as": [
+          "LA 8064"
+        ],
+        "price": 3690,
+        "option_title": "Standard",
+        "extensions": [
+          "Bagagem de mão incluída",
+          "1 bagagem despachada",
+          "Alteração sem taxa"
+        ],
+        "booking_request": {
+          "url": "https://www.google.com/travel/clk/f",
+          "post_data": "u=mock-latam-standard"
+        }
+      }
+    },
+    {
+      "together": {
+        "book_with": "Decolar",
+        "airline_logos": [
+          "https://www.gstatic.com/flights/airline_logos/70px/LA.png"
+        ],
+        "marketed_as": [
+          "LA 8064"
+        ],
+        "price": 3055,
+        "extensions": [
+          "Taxas da agência podem ser aplicadas"
+        ],
+        "booking_request": {
+          "url": "https://www.google.com/travel/clk/f",
+          "post_data": "u=mock-decolar"
+        }
+      }
+    },
+    {
+      "together": {
+        "book_with": "Kiwi.com",
+        "airline_logos": [
+          "https://www.gstatic.com/flights/airline_logos/70px/LA.png"
+        ],
+        "marketed_as": [
+          "LA 8064"
+        ],
+        "price": 2998,
+        "extensions": [
+          "Atendimento da agência"
+        ],
+        "booking_request": {
+          "url": "https://www.google.com/travel/clk/f",
+          "post_data": "u=mock-kiwi"
+        }
+      }
+    }
+  ],
+  "price_insights": {
+    "lowest_price": 2650,
+    "price_level": "typical",
+    "typical_price_range": [
+      2500,
+      3600
+    ],
+    "price_history": [
+      [
+        1795348800,
+        2900
+      ],
+      [
+        1795435200,
+        2997
+      ],
+      [
+        1795521600,
+        3091
+      ],
+      [
+        1795608000,
+        3182
+      ],
+      [
+        1795694400,
+        3266
+      ],
+      [
+        1795780800,
+        3343
+      ],
+      [
+        1795867200,
+        3411
+      ],
+      [
+        1795953600,
+        3293
+      ],
+      [
+        1796040000,
+        3338
+      ],
+      [
+        1796126400,
+        3372
+      ],
+      [
+        1796212800,
+        3393
+      ],
+      [
+        1796299200,
+        3402
+      ],
+      [
+        1796385600,
+        3398
+      ],
+      [
+        1796472000,
+        3383
+      ],
+      [
+        1796558400,
+        3183
+      ],
+      [
+        1796644800,
+        3149
+      ],
+      [
+        1796731200,
+        3108
+      ],
+      [
+        1796817600,
+        3061
+      ],
+      [
+        1796904000,
+        3010
+      ],
+      [
+        1796990400,
+        2957
+      ],
+      [
+        1797076800,
+        2904
+      ],
+      [
+        1797163200,
+        2679
+      ],
+      [
+        1797249600,
+        2633
+      ],
+      [
+        1797336000,
+        2594
+      ],
+      [
+        1797422400,
+        2562
+      ],
+      [
+        1797508800,
+        2540
+      ],
+      [
+        1797595200,
+        2529
+      ],
+      [
+        1797681600,
+        2529
+      ],
+      [
+        1797768000,
+        2366
+      ],
+      [
+        1797854400,
+        2391
+      ],
+      [
+        1797940800,
+        2428
+      ],
+      [
+        1798027200,
+        2478
+      ],
+      [
+        1798113600,
+        2538
+      ],
+      [
+        1798200000,
+        2609
+      ],
+      [
+        1798286400,
+        2688
+      ],
+      [
+        1798372800,
+        2599
+      ],
+      [
+        1798459200,
+        2691
+      ],
+      [
+        1798545600,
+        2787
+      ],
+      [
+        1798632000,
+        2884
+      ],
+      [
+        1798718400,
+        2980
+      ],
+      [
+        1798804800,
+        3073
+      ],
+      [
+        1798891200,
+        3162
+      ],
+      [
+        1798977600,
+        3070
+      ],
+      [
+        1799064000,
+        3144
+      ],
+      [
+        1799150400,
+        3208
+      ],
+      [
+        1799236800,
+        3262
+      ],
+      [
+        1799323200,
+        3304
+      ],
+      [
+        1799409600,
+        3334
+      ],
+      [
+        1799496000,
+        3351
+      ],
+      [
+        1799582400,
+        3181
+      ],
+      [
+        1799668800,
+        3174
+      ],
+      [
+        1799755200,
+        3156
+      ],
+      [
+        1799841600,
+        3128
+      ],
+      [
+        1799928000,
+        3092
+      ],
+      [
+        1800014400,
+        3048
+      ],
+      [
+        1800100800,
+        3000
+      ],
+      [
+        1800187200,
+        2773
+      ],
+      [
+        1800273600,
+        2720
+      ],
+      [
+        1800360000,
+        2668
+      ],
+      [
+        1800446400,
+        2619
+      ]
+    ]
+  }
+}

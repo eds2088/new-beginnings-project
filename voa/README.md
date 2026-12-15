@@ -8,6 +8,22 @@ Busca Google Flights e Google Travel Explore pela SerpApi (plano Free, 250 consu
 3. Extraia o ZIP e envie os arquivos da raiz ao GitHub. Importe na Vercel, preset Other. Configure `SERPAPI_KEY`, opcionalmente `TRAVELPAYOUTS_TOKEN`, e `VOA_ACCESS_CODE` (senha privada recomendada, especialmente em publicação pública). Faça deploy/redeploy. Não coloque as chaves em arquivos públicos nem no GitHub. Use a conta de hospedagem conforme os termos do plano gratuito e os limites vigentes.
 4. Localmente: Node 20+, `SERPAPI_KEY=... VOA_ACCESS_CODE=... npm start` e abra http://localhost:3000. No Windows PowerShell: `$env:SERPAPI_KEY='...'` e `npm start`.
 
+## Desenvolvimento sem gastar a franquia
+- `npm run dev` — servidor local com `VOA_MOCK=1`: respostas vêm de `test/fixtures/` (nenhuma chamada à SerpApi/Travelpayouts). Abra http://localhost:3000.
+- `npm test` — testes unitários (`node --test`).
+- `npm run e2e` — teste de fumaça com Playwright (360px e 1280px), inicia e encerra o próprio servidor mock.
+- Arquitetura, eventos e pontos de extensão: `docs/ARCHITECTURE.md`.
+
+Variáveis de ambiente:
+| Variável | Uso |
+|---|---|
+| `SERPAPI_KEY` | Chave SerpApi (plano Free). |
+| `TRAVELPAYOUTS_TOKEN` | Opcional, referências Travelpayouts. |
+| `VOA_ACCESS_CODE` | Opcional, senha do site (cabeçalho `x-voa-code`). |
+| `VOA_MOCK` | `1` = usar fixtures locais (somente desenvolvimento/testes; não use no Netlify). |
+| `VOA_MOCK_DELAY` | Opcional, latência simulada do mock em ms. |
+| `VOA_FIXTURES_DIR` | Opcional, pasta alternativa de fixtures do mock. |
+
 ## O que funciona
 - Busca agrupada por múltiplos aeroportos de origem/destino (até 10 códigos por campo), ida, ida/volta e múltiplos trechos (preço preliminar e detalhes do primeiro trecho para multicidades). Explore Brasil com região Brasil, exterior com filtro de país, ou qualquer lugar; destinos retornados pelo provedor, sem garantia de cobertura total.
 - Idades 0–17, convertidas às categorias do Google (0–1 bebê, 2–11 criança, 12+ adulto tarifário); até 9 pessoas, opção de bebês no colo/assento. Confirme regras específicas na companhia.
