@@ -11,6 +11,7 @@
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 // Skip when collected by a plain `node --test` run (opt in with VOA_E2E=1).
@@ -39,7 +40,7 @@ async function startServer() {
   if (await up()) { console.log('Using running server at', BASE); return null; }
   const child = spawn(process.execPath, ['server.js'], {
     cwd: ROOT,
-    env: { ...process.env, VOA_MOCK: '1', PORT: String(PORT), VOA_ACCESS_CODE: '', SEATS_AERO_KEY: process.env.SEATS_AERO_KEY ?? 'mock' },
+    env: { ...process.env, VOA_MOCK: '1', PORT: String(PORT), VOA_ACCESS_CODE: '', ALERT_MAX_DAILY: '50', SEATS_AERO_KEY: process.env.SEATS_AERO_KEY ?? 'mock' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let log = '';
@@ -54,7 +55,23 @@ async function startServer() {
   throw new Error('Server did not start:\n' + log);
 }
 
-function watch(page) {
+// External assets used by the site (Leaflet 1.9.4 on unpkg, OpenStreetMap tiles)
+// are served locally so the test runs offline: test/vendor/leaflet-1.9.4/ is the
+// exact published 1.9.4 build (the page checks it with SRI; leaflet.js is
+// stored as leaflet.js.txt so plain `node --test` does not execute it).
+const VENDOR = path.join(ROOT, 'test/vendor/leaflet-1.9.4');
+const TILE = '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#d7e8dc"/></svg>';
+function offline(page, { blockCdn = false } = {}) {
+  page.route('https://unpkg.com/leaflet@1.9.4/dist/**', r => {
+    if (blockCdn) return r.abort('blockedbyclient');
+    const file = r.request().url().split('/').pop();
+    return r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': file.endsWith('.css') ? 'text/css' : 'text/javascript' }, body: fs.readFileSync(path.join(VENDOR, file.endsWith('.js') ? file + '.txt' : file)) });
+  });
+  page.route('https://tile.openstreetmap.org/**', r => r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'image/svg+xml' }, body: TILE }));
+}
+
+function watch(page, opts) {
+  offline(page, opts);
   const errors = [];
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
@@ -640,6 +657,147 @@ async function filtersGroup(browser, width) {
   await ctx.close();
 }
 
+// "Resultados e informações" (39-47): timeline, logos, +1 / time zone,
+// comparator, favorites, CSV / print, map, destination panel, price alerts.
+async function resultsInfo(browser, width) {
+  console.log(`\n[${width}px — resultados e informações]`);
+  const ctx = await browser.newContext({ viewport: { width, height: 900 }, locale: 'pt-BR', acceptDownloads: true });
+  await ctx.addInitScript(() => { window.__prints = 0; window.print = () => { window.__prints++; }; });
+  const page = await ctx.newPage();
+  const errors = watch(page);
+  const calls = [];
+  page.on('request', r => { const m = r.url().match(/\/api\/([\w-]+)/); if (m) calls.push(m[1] + ':' + r.method()); });
+  const searches = () => calls.filter(c => c.startsWith('search:')).length;
+  await page.goto(BASE + '/', { waitUntil: 'load' });
+  await page.waitForFunction(() => document.documentElement.dataset.voaReady === '1', null, { timeout: 10000 });
+  await page.selectOption('#type', 'one');
+  await page.fill('#legs .destination', 'MIA');
+  await page.fill('#legs .date', OUT);
+  await search(page);
+  const n = await page.locator('#results article').count();
+
+  // 39 timeline / 40 logos / 41 +1 and time zone
+  check(await page.locator('#results article .itin').count() === n, `timeline on every flight (${n})`);
+  const bar = await page.$$eval('#results article:first-child .itin-bar > span', els => els.map(e => [e.className, parseFloat(e.style.flexGrow)]));
+  check(bar.length === 3 && bar[0][0] === 'itin-seg' && bar[1][0].startsWith('itin-lay') && bar[0][1] > bar[1][1], 'proportional bars: flight, layover, flight');
+  check(/\d{2}:\d{2}/.test(await page.textContent('#results article:first-child .itin-end')) && /GRU/.test(await page.textContent('#results article:first-child .itin-ends')), 'times and airport codes');
+  check(await page.locator('#results .itin-plus').count() > 0 && /\+1/.test(await page.textContent('#results .itin-plus >> nth=0')), '"+1" arrival marker');
+  check(/Miami está 2 h atrás de São Paulo|Miami está 1 h atrás de São Paulo/.test(await page.textContent('#results article:first-child .itin-tz')), 'time-zone difference note');
+  check(await page.locator('#results article .offer-title .al-logo').count() === n, 'airline logo on every card');
+  const initials = await page.$eval('#results article:first-child .offer-title .al-logo', el => { el.querySelector('img')?.remove(); return getComputedStyle(el, '::before').content; });
+  check(/"[A-Z✈]{1,2}"/.test(initials), `logo fallback shows initials (${initials})`);
+  check(await page.locator('#results article:first-child details.seg-details').count() === 1, 'segment details kept (collapsed)');
+
+  // 42 compare (cap 4)
+  const cmp = i => page.click(`#results article:nth-child(${i}) [data-action="cmp-toggle"]`);
+  await cmp(1);
+  check(await page.isVisible('#compare-tray') && await page.isDisabled('#cmp-open'), 'tray appears; needs 2 to compare');
+  await cmp(2);
+  check(await page.getAttribute('#results article:nth-child(2) [data-action="cmp-toggle"]', 'aria-pressed') === 'true', 'toggle pressed state');
+  await page.click('#cmp-open');
+  await page.waitForSelector('#cmp-dialog[open]');
+  check(await page.locator('#cmp-dialog thead th').count() === 3, 'comparison table with 2 flights');
+  check(await page.locator('#cmp-dialog tbody tr:first-child .cmp-best').count() === 1, 'cheapest price highlighted');
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no page scroll with comparison open');
+  await page.keyboard.press('Escape');
+  check(!(await page.isVisible('#cmp-dialog')), 'Esc closes comparison');
+  for (const i of [3, 4, 5]) await cmp(i);
+  check(await page.locator('#compare-tray .cmp-chip').count() === 4 && /até 4/.test(await page.textContent('#toasts')), 'max 4 flights, with a toast');
+  await page.click('#cmp-clear');
+  check(await page.isHidden('#compare-tray'), '"Limpar" empties the tray');
+
+  // 43 favorites (persist across reload)
+  await page.click('#results article:first-child [data-action="fav"]');
+  check(await page.isVisible('#favorites') && await page.locator('#favorites .fav-item').count() === 1, 'favorite saved in the panel');
+  check((await page.textContent('#fav-shortcut')).includes('1'), 'header shortcut ★ 1');
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => document.documentElement.dataset.voaReady === '1');
+  check(await page.locator('#favorites .fav-item').count() === 1, 'favorite survives reload (localStorage)');
+  const before = searches();
+  await page.click('#favorites [data-fav-act="rerun"]');
+  await page.waitForFunction(() => /resultados encontrados/.test(document.getElementById('status').textContent), null, { timeout: 15000 });
+  check(searches() === before + 1, '"Refazer busca" = exactly 1 search');
+  check(await page.getAttribute('#results article:first-child [data-action="fav"]', 'aria-pressed') === 'true', 'saved flight starred in new results');
+
+  // 44 CSV / print
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#exp-csv')]);
+  const csv = fs.readFileSync(await dl.path(), 'utf8');
+  const lines = csv.trim().split(/\r\n/);
+  check(/^voa-GRU-MIA-\d{4}-\d{2}-\d{2}\.csv$/.test(dl.suggestedFilename()) && lines.length === n + 1 && lines[0].includes('Origem;Destino'), `CSV download (${dl.suggestedFilename()}, ${lines.length - 1} rows)`);
+  await page.click('#exp-pdf');
+  check(await page.evaluate(() => window.__prints) === 1 && /GRU → MIA/.test(await page.textContent('#print-head')), 'print / PDF with summary header');
+  await page.emulateMedia({ media: 'print' });
+  check(await page.isHidden('#search-panel') && await page.isVisible('#results article:first-child') && await page.isHidden('#results article:first-child .actions'), 'print stylesheet shows only results');
+  await page.emulateMedia({ media: 'screen' });
+
+  // 46 destination panel (Open-Meteo mock + reference data)
+  await page.waitForSelector('#destino .ds-grid', { timeout: 10000 });
+  const ds = await page.textContent('#destino');
+  check(/Sobre Miami/.test(ds) && /Visto obrigatório/.test(ds) && /fontes oficiais/i.test(ds) && /UTC−[45]/.test(ds) && /Tipo A, B/.test(ds), 'destination panel: visa, time zone, plugs, disclaimer');
+  check(/estimativa/.test(ds) && await page.locator('#destino .ds-days li').count() >= 5, 'weather days (climate labeled estimativa)');
+
+  // 47 alerts: create (free), check now (+1, confirmed), delete
+  const s0 = searches(), a0 = calls.length;
+  await page.click('#al-new');
+  await page.waitForSelector('#al-dialog[open]');
+  check(/1 consulta da franquia/.test(await page.textContent('#al-dialog')) && await page.isDisabled('#al-dialog input[value="telegram"]'), 'alert dialog shows cost; unconfigured channels disabled');
+  await page.fill('#al-target', '99999');
+  await page.click('#al-save');
+  await page.waitForSelector('#alerts .al-item');
+  check(await page.isVisible('#alerts') && /Ativo/.test(await page.textContent('#alerts')), 'alert created and listed');
+  await page.click('#alerts [data-al="check"]');
+  check(/Confirmar/.test(await page.textContent('#alerts [data-al="check"]')), '"Verificar agora" asks for confirmation');
+  await page.click('#alerts [data-al="check"]');
+  await page.waitForFunction(() => /Meta atingida/.test(document.getElementById('alerts').textContent), null, { timeout: 15000 });
+  check(/chegou a/.test(await page.textContent('#alerts .al-banner')), 'triggered alert visible on the site');
+  check(searches() === s0 && calls.slice(a0).filter(c => c === 'alerts:POST').length === 2, 'alerts never call /api/search directly');
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#alerts .al-item', { timeout: 10000 });
+  check(true, 'alerts reload from the server with the browser token');
+  await page.click('#alerts [data-al="delete"]');
+  await page.waitForFunction(() => document.getElementById('alerts').hidden);
+  check(true, 'alert deleted');
+
+  // 45 map of Explore results + click to search a destination
+  await page.selectOption('#mode', 'br');
+  await search(page);
+  const ex = await page.locator('#results article').count();
+  await page.waitForSelector('#map .leaflet-container', { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelectorAll('#map .mp-pin').length > 0);
+  check(await page.locator('#map .mp-pin').count() === ex && await page.locator('#map .mp-pin.cheap').count() >= 1, `Leaflet map with ${ex} price markers`);
+  check(/OpenStreetMap/.test(await page.textContent('#map .leaflet-control-attribution')), 'OSM attribution');
+  const s1 = searches();
+  await page.click('#map .mp-pin.cheap');
+  await page.waitForSelector('#map .leaflet-popup .mp-go');
+  check(/\+1 consulta/.test(await page.textContent('#map .leaflet-popup')), 'marker card shows the cost');
+  await page.click('#map .leaflet-popup .mp-go');
+  await page.waitForFunction(() => /resultados encontrados/.test(document.getElementById('status').textContent) && !document.querySelector('#results article .detail'), null, { timeout: 15000 });
+  check(searches() === s1 + 1 && await page.isHidden('#map'), 'map click searches that destination (1 search)');
+  check(await noHorizontalScroll(page), 'no horizontal scroll');
+  check(errors.length === 0, 'no console errors / failed requests' + (errors.length ? ':\n    ' + errors.join('\n    ') : ''));
+  await ctx.close();
+
+  if (width < 700) {
+    // CDN blocked: simplified SVG map still works
+    const ctx2 = await browser.newContext({ viewport: { width, height: 900 } });
+    const p2 = await ctx2.newPage();
+    const errs = watch(p2, { blockCdn: true });
+    await p2.goto(BASE + '/', { waitUntil: 'load' });
+    await p2.waitForFunction(() => document.documentElement.dataset.voaReady === '1');
+    await p2.selectOption('#type', 'one');
+    await p2.selectOption('#mode', 'br');
+    await p2.fill('#legs .date', OUT);
+    await search(p2);
+    await p2.waitForSelector('#map .map-fallback .mp-pin', { timeout: 15000 });
+    await p2.click('#map .mp-pin.cheap');
+    check(await p2.isVisible('#map .mp-float .mp-go'), 'fallback map (CDN blocked) with clickable prices');
+    check(await noHorizontalScroll(p2), 'no horizontal scroll with fallback map');
+    const unexpected = errs.filter(e => !/unpkg\.com|Failed to load resource/.test(e));
+    check(unexpected.length === 0, 'only the blocked CDN failed' + (unexpected.length ? ':\n    ' + unexpected.join('\n    ') : ''));
+    await ctx2.close();
+  }
+}
+
 let server, browser;
 try {
   server = await startServer();
@@ -654,6 +812,8 @@ try {
   await milesGroup(browser, 1280);
   await filtersGroup(browser, 360);
   await filtersGroup(browser, 1280);
+  await resultsInfo(browser, 360);
+  await resultsInfo(browser, 1280);
 } catch (e) {
   failures.push('crash: ' + (e.stack || e.message));
 } finally {

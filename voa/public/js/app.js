@@ -25,6 +25,9 @@ import * as priceTools from './price-tools.js';
 import * as booking from './booking.js';
 // "Filtros" group
 import * as filterPanel from './filter-panel.js';
+// "Resultados e informações" group
+import * as flightTimeline from './flight-timeline.js';
+import * as exporter from './export.js';
 import * as compare from './compare.js';
 import * as favorites from './favorites.js';
 import * as map from './map.js';
@@ -33,7 +36,7 @@ import * as alerts from './alerts.js';
 import * as pwa from './pwa.js';
 
 const core = { i18n, form, filters, results, search, miles };
-const features = { catalog, airportInput, datepicker, passengers, recent, share, flex, searchExtras, money, timeline, priceTools, booking, filterPanel, compare, favorites, map, destino, alerts, pwa };
+const features = { catalog, airportInput, datepicker, passengers, recent, share, flex, searchExtras, money, timeline, priceTools, booking, filterPanel, flightTimeline, exporter, compare, favorites, map, destino, alerts, pwa };
 
 for (const m of Object.values(core)) await m.init();
 for (const [name, m] of Object.entries(features)) {

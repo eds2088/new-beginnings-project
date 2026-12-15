@@ -45,11 +45,23 @@ public/
   js/price-tools.js     opt-in: month heat calendar (/api/price-calendar), round trip × 2 one-ways (/api/oneways)
   js/booking.js         opt-in per card: "Onde comprar" sellers (/api/search + bookingToken, +1 consulta)
   css/money.css         styles of the "Preços e moedas" group
-  js/compare.js         placeholder — side-by-side comparison tray
-  js/favorites.js       placeholder — saved offers / searches
-  js/map.js             placeholder — Explore map (Leaflet)
-  js/destino.js         placeholder — destination info
-  js/alerts.js          placeholder — price alerts
+  js/flight-timeline.js  card slot 'itinerary': proportional segment/layover bars, times + codes, per-leg list,
+                        "+1" day markers, time-zone note (catalog tz) — lib/itinerary.js
+  js/airline-logo.js    logoBadge()/logoHtml(): provider airline_logo or colored initials (CSS ::before);
+                        capturing 'error' listener drops broken logos
+  js/compare.js         ⇄ Comparar toggle (≤4, localStorage voa:compare), #compare-tray, <dialog id=cmp-dialog> table
+  js/favorites.js       ☆ Salvar (localStorage voa:favs), #favorites panel, ★ header shortcut, price seen again
+  js/export.js          #results-actions (in the results toolbar): CSV download (lib/offers-core toCsv) + print/PDF
+  js/map.js             Explore map: Leaflet 1.9.4 (unpkg + SRI, lazy) + OSM tiles, price markers, popup "+1 consulta";
+                        SVG fallback when the CDN fails
+  js/destino.js         #destino: GET /api/destino (Open-Meteo weather / last-year climate, tz, currency, language,
+                        plugs, visa + vaccines for a Brazilian passport, "confirme em fontes oficiais")
+  js/alerts.js          #alerts panel + "Criar alerta" dialog; owner token in localStorage voa:alerts-owner
+  js/toast.js           toast(text, kind) — shared non-blocking messages (#toasts, aria-live)
+  css/results-info.css  styles of "Resultados e informações" (+ @media print)
+  js/lib/itinerary.js   parseLocal, tzOffset (Intl), buildItinerary (parts, pct, plusDays, tz), fmtDuration
+  js/lib/offers-core.js offerKey (price-independent), snapshot, initials/hue, toCsv/csvName, compareRows, toggleCapped
+  js/lib/country-info.js COUNTRIES (58, reviewed 2026-12), countryInfo, plugAdvice, flag, weatherInfo (WMO codes)
   js/pwa.js             placeholder — manifest / service worker / install
 api/
   search.js             handler(req,res) + exports params, normalize, insights, noteFor
@@ -70,6 +82,10 @@ api/
   lib/oneways.js        runOneWays — round trip vs two one-ways (2 calls, confirmed)
   lib/awards.js         runAwards — seats.aero Cached Search (SEATS_AERO_KEY), 501 otherwise; mock fixture
   lib/price-calendar.js runPriceCalendar — month sample (2..8 calls, confirmed, capped)
+  lib/destino.js        destinoInfo — catalog (JSON import) + country-info + Open-Meteo forecast / archive (3 h cache, mock-aware)
+  lib/alerts.js         validate/create/list/delete, checkOne/checkNow/runChecks (daily budget d/<date>), alertsConfig
+  lib/alerts-store.js   alertStore(): @netlify/blobs "voa-alerts" (strong) or in-memory (VOA_MOCK / VOA_ALERTS_MEMORY)
+  lib/notify.js         notify(): Telegram sendMessage (TELEGRAM_BOT_TOKEN) / Resend e-mail (RESEND_API_KEY)
 netlify/functions/search.mjs      Netlify v2 wrapper, config.path = /api/search
 netlify/functions/flex.mjs        POST /api/flex
 netlify/functions/cheapest.mjs    POST /api/cheapest
@@ -77,6 +93,9 @@ netlify/functions/rates.mjs       GET  /api/rates?base=BRL (no access code; no S
 netlify/functions/oneways.mjs     POST /api/oneways
 netlify/functions/price-calendar.mjs POST /api/price-calendar
 netlify/functions/awards.mjs      GET /api/awards (status) · POST /api/awards (seats.aero; 501 without key)
+netlify/functions/destino.mjs     GET /api/destino?iata=&date=&back= (no SerpApi quota)
+netlify/functions/alerts.mjs      GET ?owner= · POST create | {action:'check'} (+1 search) · DELETE /api/alerts
+netlify/functions/check-alerts.mjs scheduled @daily: ≤ ALERT_MAX_DAILY checks/day (local dev: /api/check-alerts, mock only)
 server.js               local dev server (static + generic function router)
 test/*.test.js          node --test unit tests
 test/fixtures/*.json    SerpApi / Travelpayouts fixtures
@@ -141,6 +160,9 @@ listener errors are caught and logged (`console.error`, which fails the e2e).
 | `geo:nearest` | `{airport, km}` | airport-input.js |
 | `flex:done` / `cheapest:done` | `{result}` | flex.js |
 | `price-tools:change` | `{}` | price-tools.js (shown/hidden) → timeline.js visibility |
+| `compare:add` | `{offer}` | favorites.js (or anyone) → compare.js adds the offer |
+| `compare:ready` | `{count}` | compare.js after init |
+| `favorites:change` | `{count}` | favorites.js |
 
 Shared `state`: `offers, lastQuery, lastResponse, initialOffers, selectedOutbound, initialNote, busy`.
 
@@ -156,7 +178,7 @@ Shared `state`: `offers, lastQuery, lastResponse, initialOffers, selectedOutboun
   `setPassengers({adults, ages, infantSeat})` / `getPassengers()`.
 - **catalog.js** `loadAirports, findAirport, searchAirports, resolveAirport, nearest, label`.
 - **results.js** `registerCardSlot(slot, (offer, index) => html)` with slots
-  `badges`, `price` (under the price), `body`, `actions`, `footer`; `registerCardAction(name, (offer, el, index) => …)`
+  `badges`, `price` (under the price), `itinerary` (flight-timeline.js, above the collapsed segment details), `body`, `actions`, `footer`; `registerCardAction(name, (offer, el, index) => …)`
   for buttons with `data-action="name"`; `render()`, `setStatus`, `setNote`.
   Cards are `<article class="offer" data-index>` (index into `state.offers`).
   Always escape provider data with `esc()`.
@@ -208,6 +230,10 @@ separate, requests: [{url, fields, label}]}], baggage, currency, note}` (request
   Changing the currency never re-searches automatically (a "+1 consulta" button is offered).
 - `/api/rates` uses open.er-api.com (free, no key), not SerpApi.
 - Explore results (cheapest weekend / month) are labeled **estimativa**.
+- Price alerts: creating is free; each check (daily scheduled run or "Verificar agora" with a
+  second confirmation click) = 1 search, all counted in a daily budget `d/<date>` in Blobs and
+  capped by `ALERT_MAX_DAILY` (default 5). `/api/destino` (Open-Meteo) never touches SerpApi.
+  Map / compare / favorites / export never call the provider.
 - `/api/awards` (seats.aero) never touches SerpApi; it is a button click (1 call per direction).
   Miles accrual / award-chart / reach are local estimates labeled **estimativa**.
 
@@ -246,6 +272,8 @@ separate, requests: [{url, fields, label}]}], baggage, currency, note}` (request
 | google_travel_explore | `google_travel_explore.json` |
 | Travelpayouts prices_for_dates | `travelpayouts_prices.json` |
 | seats.aero search (only with `SEATS_AERO_KEY` set) | `seats_aero_search.json` |
+| Open-Meteo forecast / archive (`/api/destino`) | `open_meteo_forecast.json` / `open_meteo_archive.json` (re-dated) |
+| alerts storage | in-memory store (no Netlify Blobs) |
 
 It shifts fixture dates to the requested dates, relabels first origin / last
 destination to the requested airports, labels `search_parameters.currency`

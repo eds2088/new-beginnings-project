@@ -24,6 +24,9 @@
 //   geo:nearest          {airport, km}              nearest airport found
 //   flex:done            {result}                   flexible dates matrix loaded (/api/flex)
 //   cheapest:done        {result}                   cheapest weekend/month loaded (/api/cheapest)
+//   compare:add          {offer}                    add an offer to the comparison tray (compare.js)
+//   compare:ready        {count}                    compare.js initialized
+//   favorites:change     {count}                    favorites saved/removed (favorites.js)
 
 const listeners = new Map();
 

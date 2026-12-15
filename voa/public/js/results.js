@@ -4,6 +4,7 @@
 //   registerCardSlot(slot, fn)    fn(offer, index) => HTML string ('' to skip).
 //                                 Slots: 'badges' (next to the source tag),
 //                                 'price' (under the price: conversions, per person, bags),
+//                                 'itinerary' (visual timeline, above the segment details),
 //                                 'body' (after segments/layovers),
 //                                 'actions' (inside .actions), 'footer' (end of card).
 //                                 Escape provider data with esc().
@@ -17,8 +18,9 @@
 import { $, esc, money } from './util.js';
 import { state, on, emit } from './state.js';
 import { applyFilters, sortOffers } from './filters.js';
+import { logoHtml } from './airline-logo.js';
 
-const slots = { badges: [], price: [], body: [], actions: [], footer: [] };
+const slots = { badges: [], price: [], itinerary: [], body: [], actions: [], footer: [] };
 const actions = new Map();
 const renderHooks = [];
 
@@ -46,13 +48,16 @@ function card(o) {
   const q = state.lastQuery;
   return `<article class="offer" data-index="${i}">
   <div class="row">
-    <div><span class="tag">${esc(o.source)}</span> <span class="offer-badges">${slot('badges', o, i)}</span><h3>${esc(o.name || o.destination)} · ${esc(o.airline || 'Companhia não informada')}</h3></div>
+    <div><span class="tag">${esc(o.source)}</span> <span class="offer-badges">${slot('badges', o, i)}</span><h3 class="offer-title">${logoHtml(o)}<span>${esc(o.name || o.destination)} · ${esc(o.airline || 'Companhia não informada')}</span></h3></div>
     <div class="price-col"><span class="price">${priceOf(o)}</span><br><small>${o.kind === 'cache' ? 'Referência individual' : o.partial ? 'Preço indicado para o roteiro' : 'Preço informado pelo provedor'}</small>${slot('price', o, i)}</div>
   </div>
   <p>${o.minutes != null ? o.minutes + ' min · ' : ''}${o.stops != null ? o.stops + ' conexão(ões)' : ''}</p>
   ${o.date ? `<p>${esc(o.date)} ${o.back ? ' → ' + esc(o.back) : ''}</p>` : ''}
-  ${(o.segments || []).map(t => `<div class="line"><b>${esc(t.from)} → ${esc(t.to)}</b> · ${esc(t.depart)} — ${esc(t.arrive)}<br><small>${esc(t.airline)} ${esc(t.flight)} · ${esc(t.aircraft || 'Aeronave não informada')} · ${esc(t.legroom || '')}<br>${esc((t.features || []).join(' · '))}</small></div>`).join('')}
+  ${slot('itinerary', o, i)}
+  ${o.segments?.length ? `<details class="seg-details"><summary>Detalhes dos trechos</summary>
+  ${o.segments.map(t => `<div class="line"><b>${esc(t.from)} → ${esc(t.to)}</b> · ${esc(t.depart)} — ${esc(t.arrive)}<br><small>${esc(t.airline)} ${esc(t.flight)} · ${esc(t.aircraft || 'Aeronave não informada')} · ${esc(t.legroom || '')}<br>${esc((t.features || []).join(' · '))}</small></div>`).join('')}
   ${(o.layovers || []).map(t => `<small>Conexão ${esc(t.id)}: ${esc(t.duration)} min${t.overnight ? ' (noturna)' : ''} </small>`).join('')}
+  </details>` : ''}
   <p><small>${esc((o.features || []).join(' · '))}</small></p>
   ${slot('body', o, i)}
   <div class="actions">
