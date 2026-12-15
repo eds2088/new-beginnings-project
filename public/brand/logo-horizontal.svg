@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 64" width="330" height="64">
+  <rect x="2" y="2" width="60" height="60" rx="17" fill="#0B7A55"/>
+  <path d="M21 12h16.5L48 22.5V48a4 4 0 0 1-4 4H21a4 4 0 0 1-4-4V16a4 4 0 0 1 4-4z" fill="#FFFFFF"/>
+  <path d="M37.5 12v6.5a4 4 0 0 0 4 4H48z" fill="#FFC23A"/>
+  <g fill="none" stroke="#0F1B2D" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 36h16"/><path d="M34 29.5l6.5 6.5-6.5 6.5"/>
+  </g>
+<text x="76" y="44" font-family="Bricolage Grotesque, Inter, sans-serif" font-weight="800" font-size="38" letter-spacing="-0.5" fill="#0F1B2D">bora<tspan fill="#0B7A55">pdf</tspan></text></svg>

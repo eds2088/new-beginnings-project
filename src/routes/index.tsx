@@ -1,26 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { HomePage } from "@/components/home/HomePage";
+import { HOME_FAQ } from "@/components/home/home-content";
+import { BRAND } from "@/config/brand";
+import { faqLd, seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () =>
+    seo({
+      title: `${BRAND.name} — juntar, comprimir e converter PDF grátis, em português`,
+      description: BRAND.pitch,
+      path: "/",
+      jsonLd: faqLd(HOME_FAQ),
+    }),
+  component: HomePage,
 });
-
-// IMPORTANT: Replace this placeholder. For sites with multiple pages (About, Services, Contact, etc.),
-// create separate route files (about.tsx, services.tsx, contact.tsx) — don't put all pages in this file.
-function PlaceholderIndex() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
-}
-
-function Index() {
-  return <PlaceholderIndex />;
-}
