@@ -711,6 +711,7 @@ async function resultsInfo(browser, width) {
   check(!(await page.isVisible('#cmp-dialog')), 'Esc closes comparison');
   for (const i of [3, 4, 5]) await cmp(i);
   check(await page.locator('#compare-tray .cmp-chip').count() === 4 && /até 4/.test(await page.textContent('#toasts')), 'max 4 flights, with a toast');
+  check(await page.isVisible('#compare-tray .cmp-chip >> nth=0 >> .al-logo') && await page.isVisible(`#compare-tray .cmp-chip >> nth=0 >> ${width <= 700 ? '.cmp-time' : '.cmp-label'}`), 'each tray chip shows its airline logo and flight (time on phones)');
   await page.click('#cmp-clear');
   check(await page.isHidden('#compare-tray'), '"Limpar" empties the tray');
 

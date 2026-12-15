@@ -30,6 +30,9 @@ const fmtDate = iso => {
 
 function save() { store.set(KEY, list); }
 
+/** Departure time (HH:MM) of the first leg; shown next to the logo on phones. */
+const depTime = o => (o.kind === 'explore' ? '' : String(o.segments?.[0]?.depart || '').match(/\d{2}:\d{2}/)?.[0] || '');
+
 const short = o => {
   const s = o.segments || [];
   const from = s[0]?.from || '', to = s.at(-1)?.to || o.destination || '';
@@ -47,7 +50,7 @@ function trayHtml() {
   const n = list.length;
   return `<div class="cmp-inner">
     <div class="cmp-info"><b>${esc(t('cmp.count', '{n} de {max} para comparar', { n, max: COMPARE_MAX }))}</b>
-      <ul class="cmp-chips">${list.map(x => `<li class="cmp-chip">${logoHtml(x.offer)}<span>${esc(short(x.offer))} · ${esc(money(x.offer.price, x.offer.currency || 'BRL'))}</span><button type="button" class="cmp-x" data-cmp-remove="${esc(x.key)}" aria-label="${esc(t('cmp.remove', 'Remover {f} da comparação', { f: short(x.offer) }))}">✕</button></li>`).join('')}</ul>
+      <ul class="cmp-chips">${list.map(x => `<li class="cmp-chip">${logoHtml(x.offer)}<span class="cmp-label">${esc(short(x.offer))} · ${esc(money(x.offer.price, x.offer.currency || 'BRL'))}</span>${depTime(x.offer) ? `<span class="cmp-time" aria-hidden="true">${esc(depTime(x.offer))}</span>` : ''}<button type="button" class="cmp-x" data-cmp-remove="${esc(x.key)}" aria-label="${esc(t('cmp.remove', 'Remover {f} da comparação', { f: short(x.offer) }))}">✕</button></li>`).join('')}</ul>
     </div>
     <div class="cmp-btns">
       <button type="button" class="secondary" id="cmp-clear">${esc(t('cmp.clear', 'Limpar'))}</button>
