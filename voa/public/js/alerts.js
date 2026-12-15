@@ -11,7 +11,7 @@
 // capped by ALERT_MAX_DAILY searches per day for the whole site.
 import { $, esc, money, store } from './util.js';
 import { state, on } from './state.js';
-import { t } from './i18n.js';
+import { t, intlLocale } from './i18n.js';
 import { api } from './api.js';
 import { resultsActions } from './export.js';
 import { toast } from './toast.js';
@@ -32,8 +32,8 @@ function owner(create = false) {
 
 const eligible = q => q && q.mode === 'single' && ['one', 'round'].includes(q.type) && (q.provider || 'google') === 'google' && !state.selectedOutbound;
 
-const fmtDay = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', timeZone: 'UTC' }).replace('.', '');
-const when = s => (s ? new Date(s).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '');
+const fmtDay = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString(intlLocale(), { day: '2-digit', month: 'short', timeZone: 'UTC' }).replace('.', '');
+const when = s => (s ? new Date(s).toLocaleString(intlLocale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '');
 
 const STATUS = {
   active: () => ({ cls: 'st-active', txt: t('al.active', 'Ativo') }),

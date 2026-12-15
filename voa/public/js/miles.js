@@ -18,7 +18,7 @@
 // Pure logic: public/js/lib/miles-core.js (unit-tested in test/miles.test.js).
 import { $, esc, money, store, debounce } from './util.js';
 import { state, on } from './state.js';
-import { t } from './i18n.js';
+import { t, intlLocale } from './i18n.js';
 import { api } from './api.js';
 import { readQuery } from './form.js';
 import { registerCardSlot, registerCardAction, render } from './results.js';
@@ -49,8 +49,8 @@ function sanitizeWallet(w) {
 }
 
 // ---------- formatting ----------
-const int = n => Math.round(Number(n) || 0).toLocaleString('pt-BR');
-const kMiles = n => (n >= 1000 ? (n / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil' : int(n));
+const int = n => Math.round(Number(n) || 0).toLocaleString(intlLocale());
+const kMiles = n => (n >= 1000 ? (n / 1000).toLocaleString(intlLocale(), { maximumFractionDigits: 1 }) + ' mil' : int(n));
 const brl = n => money(n, 'BRL');
 const EST = () => `<span class="tag est">${esc(T('estimate', 'estimativa'))}</span>`;
 const programOptions = sel => PROGRAMS.map(p => `<option value="${p.id}"${p.id === sel ? ' selected' : ''}>${esc(p.name)}${p.legacy ? ' (ex-' + esc(p.legacy) + ')' : ''}</option>`).join('');

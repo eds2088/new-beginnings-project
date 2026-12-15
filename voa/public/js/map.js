@@ -9,7 +9,7 @@
 //    (equirectangular projection, same markers and buttons) is shown instead.
 import { $, esc, money } from './util.js';
 import { state, on, emit } from './state.js';
-import { t } from './i18n.js';
+import { t, intlLocale } from './i18n.js';
 import { findAirport } from './catalog.js';
 import { offerKey } from './lib/offers-core.js';
 
@@ -41,7 +41,7 @@ function loadLeaflet() {
 }
 
 const withCoords = list => list.filter(o => o.kind === 'explore' && Number.isFinite(o.lat) && Number.isFinite(o.lng));
-const priceShort = o => { try { return Number(o.price).toLocaleString('pt-BR', { style: 'currency', currency: o.currency || 'BRL', maximumFractionDigits: 0 }); } catch { return money(o.price, o.currency); } };
+const priceShort = o => { try { return Number(o.price).toLocaleString(intlLocale(), { style: 'currency', currency: o.currency || 'BRL', maximumFractionDigits: 0 }); } catch { return money(o.price, o.currency); } };
 
 function originAirport() {
   const code = String(state.lastQuery?.slices?.[0]?.origin || '').split(',')[0];
@@ -51,8 +51,8 @@ function originAirport() {
 }
 
 function cardHtml(o) {
-  const d = o.date ? new Date(o.date + 'T00:00:00Z').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', timeZone: 'UTC' }) : '';
-  const b = o.back ? new Date(o.back + 'T00:00:00Z').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', timeZone: 'UTC' }) : '';
+  const d = o.date ? new Date(o.date + 'T00:00:00Z').toLocaleDateString(intlLocale(), { day: '2-digit', month: 'short', timeZone: 'UTC' }) : '';
+  const b = o.back ? new Date(o.back + 'T00:00:00Z').toLocaleDateString(intlLocale(), { day: '2-digit', month: 'short', timeZone: 'UTC' }) : '';
   return `<div class="mp-card">
     ${o.image && /^(https:|data:image\/)/.test(o.image) ? `<img src="${esc(o.image)}" alt="" class="mp-img" loading="lazy">` : ''}
     <b>${esc(o.name || o.destination)}</b> <span class="muted">${esc(o.country || '')} · ${esc(o.destination)}</span>

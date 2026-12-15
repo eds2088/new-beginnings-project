@@ -9,6 +9,7 @@
 // Put extra controls inside #filters-extra so they trigger re-render automatically.
 import { $, time, contains } from './util.js';
 import { emit } from './state.js';
+import { scorer } from './lib/summary.js';
 
 const extraFilters = new Map();
 const sorters = new Map();
@@ -50,8 +51,7 @@ export function applyFilters(offers) {
 
 export function sortOffers(a) {
   const mode = $('sort').value;
-  const minPrice = Math.max(1, Math.min(...a.map(x => x.price)));
-  const score = o => o.price / minPrice + (o.minutes ?? 10000) / 600 + (o.stops ?? 5) * 0.4;
+  const score = scorer(a);
   const custom = sorters.get(mode);
   return a.sort((x, y) =>
     custom ? custom(x, y, a)

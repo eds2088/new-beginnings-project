@@ -2,7 +2,7 @@
 //  - After each search the address bar is updated (history.replaceState) with the
 //    search encoded in the query string (lib/query-url.js: ?v=1&tipo=round&o=SAO&d=MIA...).
 //  - Opening such a link prefills the form (it does NOT search automatically, to
-//    save the free quota) and tells the user to click "Pesquisar preços".
+//    save the free quota) and tells the user to click "Buscar voos".
 //  - #share-bar (results panel): "Copiar link", WhatsApp and the native share sheet.
 import { $, esc, money, today } from './util.js';
 import { state, on } from './state.js';
@@ -84,8 +84,8 @@ export function init() {
     on('app:ready', () => {
       applyQuery(q);
       setStatus(datesValid(q, today)
-        ? t('share.loaded', 'Busca carregada do link compartilhado. Confira e clique em Pesquisar preços (1 consulta).')
-        : t('share.loadedOld', 'Busca carregada do link, mas as datas já passaram. Escolha novas datas e clique em Pesquisar preços.'));
+        ? t('share.loaded', 'Busca carregada do link compartilhado. Confira e clique em Buscar voos (1 consulta).')
+        : t('share.loadedOld', 'Busca carregada do link, mas as datas já passaram. Escolha novas datas e clique em Buscar voos.'));
     });
   }
 }

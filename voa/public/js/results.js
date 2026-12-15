@@ -19,6 +19,8 @@ import { $, esc, money } from './util.js';
 import { state, on, emit } from './state.js';
 import { applyFilters, sortOffers } from './filters.js';
 import { logoHtml } from './airline-logo.js';
+import { t, getLocale } from './i18n.js';
+import { shortDuration } from './lib/summary.js';
 
 const slots = { badges: [], price: [], itinerary: [], body: [], actions: [], footer: [] };
 const actions = new Map();
@@ -43,28 +45,40 @@ const slot = (name, o, i) => slots[name].map(fn => {
 
 const priceOf = o => money(o.price, o.currency || 'BRL');
 
+const stopsLabel = n => (n === 0 ? t('res.direct', 'Direto') : n === 1 ? t('res.oneStop', '1 conexão') : t('res.nStops', '{n} conexões', { n }));
+const fmtDay = iso => {
+  try { return new Date(iso + 'T12:00:00Z').toLocaleDateString(getLocale() === 'pt-BR' ? 'pt-BR' : getLocale(), { day: '2-digit', month: 'short', timeZone: 'UTC' }).replace('.', ''); } catch { return iso; }
+};
+const providerUrl = () => `https://www.google.com/travel/flights?hl=${getLocale() === 'pt-BR' ? 'pt-BR' : getLocale()}&curr=${esc(state.lastResponse?.currency || 'BRL')}`;
+
 function card(o) {
   const i = state.offers.indexOf(o);
   const q = state.lastQuery;
-  return `<article class="offer" data-index="${i}">
-  <div class="row">
-    <div><span class="tag">${esc(o.source)}</span> <span class="offer-badges">${slot('badges', o, i)}</span><h3 class="offer-title">${logoHtml(o)}<span>${esc(o.name || o.destination)} · ${esc(o.airline || 'Companhia não informada')}</span></h3></div>
-    <div class="price-col"><span class="price">${priceOf(o)}</span><br><small>${o.kind === 'cache' ? 'Referência individual' : o.partial ? 'Preço indicado para o roteiro' : 'Preço informado pelo provedor'}</small>${slot('price', o, i)}</div>
+  const meta = [
+    o.minutes != null ? `<span class="meta-chip"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg>${esc(shortDuration(o.minutes))}</span>` : '',
+    o.stops != null ? `<span class="meta-chip${o.stops === 0 ? ' good' : ''}">${esc(stopsLabel(o.stops))}</span>` : '',
+    o.date ? `<span class="meta-chip">${esc(fmtDay(o.date))}${o.back ? ' → ' + esc(fmtDay(o.back)) : ''}</span>` : '',
+  ].join('');
+  const img = o.kind === 'explore' && /^(https:|data:image\/)/.test(o.image || '') ? `<div class="offer-img"><img src="${esc(o.image)}" alt="" loading="lazy" decoding="async"></div>` : '';
+  return `<article class="offer offer-${esc(o.kind || 'flight')}" data-index="${i}" id="offer-${i}" style="--i:${Math.min(i, 12)}">
+  ${img}
+  <div class="row offer-head">
+    <div class="offer-main"><span class="tag">${esc(o.source)}</span> <span class="offer-badges">${slot('badges', o, i)}</span><h3 class="offer-title">${logoHtml(o)}<span>${esc(o.name || o.destination)} · ${esc(o.airline || t('res.noAirline', 'Companhia não informada'))}</span></h3></div>
+    <div class="price-col"><span class="price">${priceOf(o)}</span><br><small>${o.kind === 'cache' ? t('res.refIndividual', 'Referência individual') : o.partial ? t('res.partial', 'Preço indicado para o roteiro') : t('res.providerPrice', 'Preço informado pelo provedor')}</small>${slot('price', o, i)}</div>
   </div>
-  <p>${o.minutes != null ? o.minutes + ' min · ' : ''}${o.stops != null ? o.stops + ' conexão(ões)' : ''}</p>
-  ${o.date ? `<p>${esc(o.date)} ${o.back ? ' → ' + esc(o.back) : ''}</p>` : ''}
+  ${meta ? `<p class="offer-meta">${meta}</p>` : ''}
   ${slot('itinerary', o, i)}
-  ${o.segments?.length ? `<details class="seg-details"><summary>Detalhes dos trechos</summary>
-  ${o.segments.map(t => `<div class="line"><b>${esc(t.from)} → ${esc(t.to)}</b> · ${esc(t.depart)} — ${esc(t.arrive)}<br><small>${esc(t.airline)} ${esc(t.flight)} · ${esc(t.aircraft || 'Aeronave não informada')} · ${esc(t.legroom || '')}<br>${esc((t.features || []).join(' · '))}</small></div>`).join('')}
-  ${(o.layovers || []).map(t => `<small>Conexão ${esc(t.id)}: ${esc(t.duration)} min${t.overnight ? ' (noturna)' : ''} </small>`).join('')}
+  ${o.segments?.length ? `<details class="seg-details"><summary>${t('res.segDetails', 'Detalhes dos trechos')}</summary>
+  ${o.segments.map(s => `<div class="line"><b>${esc(s.from)} → ${esc(s.to)}</b> · ${esc(s.depart)} — ${esc(s.arrive)}<br><small>${esc(s.airline)} ${esc(s.flight)} · ${esc(s.aircraft || t('res.noAircraft', 'Aeronave não informada'))} · ${esc(s.legroom || '')}<br>${esc((s.features || []).join(' · '))}</small></div>`).join('')}
+  ${(o.layovers || []).map(l => `<small>${t('res.layover', 'Conexão')} ${esc(l.id)}: ${esc(l.duration)} min${l.overnight ? ' ' + t('res.overnight', '(noturna)') : ''} </small>`).join('')}
   </details>` : ''}
-  <p><small>${esc((o.features || []).join(' · '))}</small></p>
+  ${o.features?.length ? `<p class="offer-features"><small>${esc(o.features.join(' · '))}</small></p>` : ''}
   ${slot('body', o, i)}
   <div class="actions">
-    ${o.departureToken && q?.type === 'round' && !state.selectedOutbound ? `<button class="return" data-action="return">Consultar volta (+1 consulta)</button>` : ''}
-    ${o.kind === 'explore' && o.destination ? `<button class="detail secondary" data-action="detail">Pesquisar este destino (+1 consulta)</button>` : ''}
-    <a class="action" href="${esc(o.link || 'https://www.google.com/travel/flights?hl=pt-BR&curr=BRL')}" target="_blank" rel="noopener noreferrer">Conferir no provedor</a>
-    ${o.kind !== 'cache' ? `<button class="compare secondary" data-action="compare">Comparar com milhas</button>` : ''}
+    ${o.departureToken && q?.type === 'round' && !state.selectedOutbound ? `<button class="return" data-action="return">${t('res.return', 'Consultar volta (+1 consulta)')}</button>` : ''}
+    ${o.kind === 'explore' && o.destination ? `<button class="detail secondary" data-action="detail">${t('res.detail', 'Pesquisar este destino (+1 consulta)')}</button>` : ''}
+    <a class="action" href="${esc(o.link || providerUrl())}" target="_blank" rel="noopener noreferrer">${t('res.provider', 'Conferir no provedor')}</a>
+    ${o.kind !== 'cache' ? `<button class="compare secondary" data-action="compare">${t('res.compareMiles', 'Comparar com milhas')}</button>` : ''}
     ${slot('actions', o, i)}
   </div>
   ${slot('footer', o, i)}
@@ -76,12 +90,16 @@ export function render() {
   for (const h of renderHooks) { try { h(all); } catch (e) { console.error('[voa] render hook failed', e); } }
   const a = sortOffers(applyFilters(all));
   state.visible = a;
-  setStatus(`${a.length} de ${all.length} resultados encontrados${state.selectedOutbound ? ' · opções de volta' : ''}.`);
+  setStatus(t('res.count', '{n} de {total} resultados encontrados{ret}.', { n: a.length, total: all.length, ret: state.selectedOutbound ? t('res.retSuffix', ' · opções de volta') : '' }));
   const cheap = new Map();
   a.forEach(o => { if (!cheap.has(o.destination) || cheap.get(o.destination).price > o.price) cheap.set(o.destination, o); });
-  $('destinations').innerHTML = a.length
-    ? '<h3>Menores preços por destino encontrado</h3>' + [...cheap.values()].sort((x, y) => x.price - y.price)
-      .map(o => `<div class="line row"><b>${esc(o.name || o.destination)} ${esc(o.country || '')}</b><span>${priceOf(o)}${o.kind === 'cache' ? ' / pessoa' : ''}</span></div>`).join('')
+  const dests = [...cheap.values()].sort((x, y) => x.price - y.price);
+  $('destinations').innerHTML = dests.length > 1
+    ? `<h3>${t('res.cheapestByDest', 'Menores preços por destino encontrado')}</h3><div class="dest-carousel" role="list">` + dests
+      .map(o => {
+        const img = /^(https:|data:image\/)/.test(o.image || '') ? `<img src="${esc(o.image)}" alt="" loading="lazy" decoding="async">` : '';
+        return `<a class="dest-card${img ? ' has-img' : ''}" role="listitem" href="#offer-${state.offers.indexOf(o)}">${img}<span class="dc-txt"><b>${esc(o.name || o.destination)}</b>${o.country ? `<small>${esc(o.country)}</small>` : ''}<span class="dc-price">${priceOf(o)}${o.kind === 'cache' ? ' ' + t('res.perPerson', '/ pessoa') : ''}</span></span></a>`;
+      }).join('') + '</div>'
     : '';
   $('results').innerHTML = a.map(card).join('');
   emit('results:rendered', { visible: a, total: all.length });
@@ -89,7 +107,7 @@ export function render() {
 
 /** Show/hide the "Voltar à lista de idas" button. */
 export function setReturnActions(show) {
-  $('returnActions').innerHTML = show ? '<button id="restore" class="secondary">Voltar à lista de idas</button>' : '';
+  $('returnActions').innerHTML = show ? `<button id="restore" class="secondary">${t('res.restore', 'Voltar à lista de idas')}</button>` : '';
   if (show) $('restore').addEventListener('click', () => emit('return:restore', {}));
 }
 

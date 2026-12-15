@@ -11,7 +11,7 @@
 // Results are cached per destination + dates in memory.
 import { $, esc } from './util.js';
 import { state, on } from './state.js';
-import { t } from './i18n.js';
+import { t, intlLocale } from './i18n.js';
 import { api } from './api.js';
 import { weatherInfo } from './lib/country-info.js';
 import { hoursText } from './lib/itinerary.js';
@@ -20,10 +20,10 @@ const cache = new Map();
 let seq = 0;
 
 const dn = (type, code) => {
-  try { return new Intl.DisplayNames(['pt-BR'], { type }).of(code) || code; } catch { return code; }
+  try { return new Intl.DisplayNames([intlLocale()], { type }).of(code) || code; } catch { return code; }
 };
 const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
-const dayLabel = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }).replace('.', '');
+const dayLabel = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString(intlLocale(), { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }).replace('.', '');
 const deg = v => (Number.isFinite(v) ? Math.round(v) + '°' : '–');
 
 const VISA_CLS = { domestic: 'ok', id: 'ok', free: 'ok', eta: 'warn', evisa: 'warn', visa: 'bad' };
@@ -59,7 +59,7 @@ function infoHtml(r) {
   const tiles = [];
   if (tz) {
     const d = tz.diffBrasilia;
-    const diff = d === null ? '' : d === 0 ? t('ds.sameTz', 'mesmo horário de Brasília') : t(d > 0 ? 'ds.aheadBr' : 'ds.behindBr', d > 0 ? '{h} à frente de Brasília' : '{h} atrás de Brasília', { h: hoursText(d) });
+    const diff = d === null ? '' : d === 0 ? t('ds.sameTz', 'mesmo horário de Brasília') : (d > 0 ? t('ds.aheadBr', '{h} à frente de Brasília', { h: hoursText(d) }) : t('ds.behindBr', '{h} atrás de Brasília', { h: hoursText(d) }));
     tiles.push(tile('🕒', t('ds.tz', 'Fuso horário'), `<p><b>${esc(tz.label)}</b> · ${esc(diff)}</p><p class="tiny muted">${esc(t('ds.now', 'Agora lá: {h}', { h: tz.localTime || '' }))} · ${esc(tz.tz)}</p>`));
   }
   if (i) {

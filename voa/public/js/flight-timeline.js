@@ -36,7 +36,7 @@ function tzNote(it) {
   const dest = cityOf(it.tz.to), orig = cityOf(it.tz.from);
   const txt = d === 0
     ? t('tl.sameTz', 'Mesmo fuso horário de {orig}.', { orig })
-    : t(d > 0 ? 'tl.ahead' : 'tl.behind', d > 0 ? '{dest} está {h} à frente de {orig}.' : '{dest} está {h} atrás de {orig}.', { dest, orig, h: hoursText(d) });
+    : (d > 0 ? t('tl.ahead', '{dest} está {h} à frente de {orig}.', { dest, orig, h: hoursText(d) }) : t('tl.behind', '{dest} está {h} atrás de {orig}.', { dest, orig, h: hoursText(d) }));
   return `<p class="itin-tz"><span aria-hidden="true">🕒</span> ${esc(t('tl.local', 'Horários locais.'))} ${esc(txt)}</p>`;
 }
 

@@ -1,7 +1,9 @@
 // fetch wrapper for the backend functions at /api/<name>.
 // Adds the access code header (x-voa-code), parses JSON errors into ApiError
 // and applies a timeout. Use it for every new backend function.
+// Emits api:done {name, method} after every successful call.
 import { emit } from './state.js';
+import { t } from './i18n.js';
 
 const ACCESS_KEY = 'voa';
 
@@ -50,14 +52,15 @@ export async function api(name, body, { method, timeout = 90000, signal, query }
       signal: signals.length > 1 && AbortSignal.any ? AbortSignal.any(signals) : signals[0],
     });
   } catch (e) {
-    if (e.name === 'TimeoutError') throw new ApiError('Tempo limite excedido. Tente novamente.', 0);
-    if (e.name === 'AbortError') throw new ApiError('Consulta cancelada.', 0);
-    throw new ApiError('Falha de conexão. Verifique sua internet e tente novamente.', 0);
+    if (e.name === 'TimeoutError') throw new ApiError(t('api.timeout', 'Tempo limite excedido. Tente novamente.'), 0);
+    if (e.name === 'AbortError') throw new ApiError(t('api.aborted', 'Consulta cancelada.'), 0);
+    throw new ApiError(t('api.network', 'Falha de conexão. Verifique sua internet e tente novamente.'), 0);
   }
   let j = null;
   try { j = await r.json(); } catch { /* non-JSON body */ }
   if (r.status === 401) emit('auth:required', {});
-  if (!r.ok) throw new ApiError(j?.error || 'Falha na pesquisa', r.status, j);
+  if (!r.ok) throw new ApiError(j?.error || t('api.failed', 'Falha na pesquisa'), r.status, j);
   rememberAccessCode(code);
+  emit('api:done', { name, method }); // e.g. quota.js refreshes the monthly counter
   return j ?? {};
 }

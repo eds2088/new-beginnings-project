@@ -136,7 +136,7 @@ function applyDates(depart, back) {
   set(leg, depart);
   if (back) set($('back'), back);
   emit('dates:picked', { start: depart, end: back || null });
-  setStatus(t('flex.applied', 'Datas aplicadas: {d}. Clique em Pesquisar preços para ver os voos (1 consulta).', {
+  setStatus(t('flex.applied', 'Datas aplicadas: {d}. Clique em Buscar voos para ver os voos (1 consulta).', {
     d: fmtDay(depart) + (back ? ' → ' + fmtDay(back) : ''),
   }));
   $('search').focus();

@@ -1,152 +1,203 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="light">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Voa | Buscador de viagens</title>
   <meta name="description" content="Voa: encontre a viagem que vale a pena. Busca de voos com Google Flights e Explore.">
-  <meta name="theme-color" content="#102e43">
+  <meta name="theme-color" content="#6d28d9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#120d24" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Voa">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <!-- pwa.js: <link rel="manifest" href="manifest.webmanifest"> goes here -->
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // theme.js runs later; apply the saved theme before the first paint (no flash).
+    (function () {
+      var pref = 'auto';
+      try { pref = JSON.parse(localStorage.getItem('voa:theme')) || 'auto'; } catch (e) {}
+      var dark = pref === 'dark' || (pref !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      document.documentElement.dataset.themePref = pref;
+    })();
+  </script>
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/easy.css">
   <link rel="stylesheet" href="css/money.css">
   <link rel="stylesheet" href="css/miles.css">
   <link rel="stylesheet" href="css/filters.css">
   <link rel="stylesheet" href="css/results-info.css">
+  <link rel="stylesheet" href="css/theme.css">
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
-  <header class="site-header">
-    <div>
-      <h1>voa.</h1>
-      <p>Encontre a viagem que vale a pena.</p>
+  <!-- Icon sprite (feature 48): <svg class="ico"><use href="#i-name"/></svg> -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="brand-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset=".55" stop-color="#db2777"/><stop offset="1" stop-color="#f97316"/></linearGradient>
+    </defs>
+    <symbol id="i-logo" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="url(#brand-grad)"/><polygon points="388,102 141,204 236,238" fill="#fff"/><polygon points="388,102 236,238 283,336" fill="#fff" fill-opacity=".82"/><polygon points="236,238 252,293 283,336" fill="#fff" fill-opacity=".6"/></symbol>
+    <symbol id="i-plane" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></g></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></g></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></symbol>
+    <symbol id="i-auto" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></g></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></g></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></g></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M15 9.5c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2c-1.3 0-2.4-.5-3-1.5M12 6.5v1.5M12 16v1.5"/></g></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></g></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 12V3h9l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5" fill="currentColor"/></g></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7zM19 16c.3 1.8 1 2.6 2.5 3-1.6.3-2.2 1-2.5 2.5-.3-1.6-1-2.2-2.5-2.5 1.6-.3 2.2-1.2 2.5-3z"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4.5 17a9 9 0 1 1 15 0"/><path d="m12 13 4-4"/><circle cx="12" cy="13" r="1.4" fill="currentColor"/></g></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></g></symbol>
+    <symbol id="i-whatsapp" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3c-.2.3-.9.9-.9 2.2s1 2.6 1.1 2.7c.1.2 1.9 2.9 4.6 4.1 1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.5-.3z"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#search-panel" data-i18n="ui.skip">Pular para a busca</a>
+
+  <div class="hero">
+    <header class="site-header">
+      <a class="brand" href="./" aria-label="Voa — início" data-i18n-aria="aria.home">
+        <svg class="brand-logo" aria-hidden="true"><use href="#i-logo"/></svg>
+        <span class="brand-name">voa<span class="brand-dot">.</span></span>
+      </a>
+      <!-- quota.js / money.js / i18n.js / theme.js / favorites.js / pwa.js -->
+      <div id="header-tools"></div>
+    </header>
+    <div class="hero-copy">
+      <h1 data-i18n="hero.title">Bora viajar?</h1>
+      <p data-i18n="hero.sub">Pra onde você quer ir? A gente acha o voo que vale a pena.</p>
     </div>
-    <!-- i18n.js / money.js / pwa.js: language, currency and install controls -->
-    <div id="header-tools"></div>
-  </header>
+  </div>
 
-  <main>
+  <main id="main">
     <!-- alerts.js: price alerts / notifications banner -->
-    <section id="alerts" hidden aria-label="Alertas de preço"></section>
+    <section id="alerts" hidden aria-label="Alertas de preço" data-i18n-aria="aria.alerts"></section>
 
-    <section id="search-panel">
-      <h2>Pesquisar voos</h2>
-      <div class="fields">
-        <label>Tipo
+    <section id="search-panel" class="search-card" aria-labelledby="search-title">
+      <h2 id="search-title" class="search-title" data-i18n="form.title">Pra onde vamos?</h2>
+      <div class="fields trip-row">
+        <label class="pill-field"><span class="lbl" data-i18n="form.type">Tipo</span>
           <select id="type">
-            <option value="round">Ida e volta</option>
-            <option value="one">Só ida</option>
-            <option value="multi">Múltiplos destinos</option>
+            <option value="round" data-i18n="form.round">Ida e volta</option>
+            <option value="one" data-i18n="form.one">Só ida</option>
+            <option value="multi" data-i18n="form.multi">Múltiplos destinos</option>
           </select>
         </label>
-        <label>Adultos<input id="adults" type="number" min="1" max="9" value="2"></label>
-        <label>Crianças e adolescentes<input id="children" type="number" min="0" max="8" value="0"></label>
-        <label>Classe
+        <label><span class="lbl" data-i18n="form.adults">Adultos</span><input id="adults" type="number" min="1" max="9" value="2"></label>
+        <label><span class="lbl" data-i18n="form.children">Crianças e adolescentes</span><input id="children" type="number" min="0" max="8" value="0"></label>
+        <label class="pill-field"><span class="lbl" data-i18n="form.cabin">Classe</span>
           <select id="cabin">
-            <option value="economy">Econômica</option>
-            <option value="premium_economy">Premium</option>
-            <option value="business">Executiva</option>
-            <option value="first">Primeira</option>
+            <option value="economy" data-i18n="form.economy">Econômica</option>
+            <option value="premium_economy" data-i18n="form.premium">Premium</option>
+            <option value="business" data-i18n="form.business">Executiva</option>
+            <option value="first" data-i18n="form.first">Primeira</option>
+          </select>
+        </label>
+        <label class="pill-field"><span class="lbl" data-i18n="form.mode">Modo de busca</span>
+          <select id="mode">
+            <option value="single" data-i18n="form.modeSingle">Destino específico</option>
+            <option value="alternatives" data-i18n="form.modeAlt">Destinos alternativos</option>
+            <option value="br" data-i18n="form.modeBr">Explorar Brasil</option>
+            <option value="world" data-i18n="form.modeWorld">Explorar exterior</option>
+            <option value="all" data-i18n="form.modeAll">Qualquer lugar</option>
           </select>
         </label>
       </div>
       <div class="fields" id="ages"></div>
-      <div class="fields spaced">
-        <label>Modo de busca
-          <select id="mode">
-            <option value="single">Destino específico</option>
-            <option value="alternatives">Destinos alternativos</option>
-            <option value="br">Explorar Brasil</option>
-            <option value="world">Explorar exterior</option>
-            <option value="all">Qualquer lugar</option>
-          </select>
-        </label>
-        <label id="alternativesBox" hidden>Destinos alternativos<input id="alternatives" placeholder="MIA, MCO, JFK"></label>
-        <label>Fonte
-          <select id="provider">
-            <option value="google">Google Flights / Explore (franquia grátis)</option>
-            <option value="cache">Travelpayouts (referência)</option>
-          </select>
-        </label>
-        <label>Bebês menores de 2 anos
-          <select id="infantSeat">
-            <option value="0">No colo</option>
-            <option value="1">Com assento</option>
-          </select>
-        </label>
-        <label class="access-field">🔒 Senha do site (obrigatória)<input id="access" type="password" autocomplete="off" placeholder="digite a senha de acesso"></label>
+      <div class="fields">
+        <label id="alternativesBox" hidden><span class="lbl" data-i18n="form.alternatives">Destinos alternativos</span><input id="alternatives" placeholder="MIA, MCO, JFK"></label>
       </div>
-      <div id="legs"></div>
-      <div class="fields spaced" id="returnBox"><label>Volta<input type="date" id="back"></label></div>
+      <div class="route">
+        <div id="legs"></div>
+        <div class="fields" id="returnBox"><label><span class="lbl" data-i18n="form.back">Volta</span><input type="date" id="back"></label></div>
+      </div>
       <!-- search-extras.js: advanced SerpApi filters (stops, bags, airlines, times, ...) -->
       <div id="search-extras"></div>
       <div class="form-actions">
-        <button id="add" class="secondary" hidden>+ Trecho</button>
-        <button id="search">Pesquisar preços</button>
-        <button class="secondary" id="latam">Consultar LATAM Pass</button>
+        <button id="search" class="btn-go" type="button"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><span data-i18n="form.search">Buscar voos</span></button>
+        <button id="add" class="secondary" type="button" hidden data-i18n="form.addLeg">+ Trecho</button>
+        <button class="secondary" id="latam" type="button" data-i18n="form.latam">Consultar LATAM Pass</button>
       </div>
-      <small>Digite cidade, aeroporto ou código IATA; escolha vários aeroportos ou "todos os aeroportos" da cidade (ex.: São Paulo = GRU, CGH, VCP). Google: uma consulta por pesquisa inicial, outra para selecionar a volta. Mantenha a conta no plano gratuito. Travelpayouts: referência histórica por passageiro, não cotação do grupo.</small>
+      <div class="access-row">
+        <label class="access-field"><span class="lbl"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg> <span data-i18n="form.access">Senha do site (obrigatória)</span></span><input id="access" type="password" autocomplete="off" placeholder="digite a senha de acesso" data-i18n-placeholder="form.accessPh"></label>
+      </div>
+      <details class="more-options" id="more-options">
+        <summary><svg class="ico" aria-hidden="true"><use href="#i-sliders"/></svg> <span data-i18n="form.more">Mais opções</span></summary>
+        <div class="more-body">
+          <div class="fields">
+            <label><span class="lbl" data-i18n="form.provider">Fonte</span>
+              <select id="provider">
+                <option value="google" data-i18n="form.providerGoogle">Google Flights / Explore (franquia grátis)</option>
+                <option value="cache" data-i18n="form.providerCache">Travelpayouts (referência)</option>
+              </select>
+            </label>
+            <label><span class="lbl" data-i18n="form.infantSeat">Bebês menores de 2 anos</span>
+              <select id="infantSeat">
+                <option value="0" data-i18n="form.lap">No colo</option>
+                <option value="1" data-i18n="form.seat">Com assento</option>
+              </select>
+            </label>
+          </div>
+          <p class="help" data-i18n="form.help">Digite cidade, aeroporto ou código IATA; escolha vários aeroportos ou "todos os aeroportos" da cidade (ex.: São Paulo = GRU, CGH, VCP). Google: uma consulta por pesquisa inicial, outra para selecionar a volta. Mantenha a conta no plano gratuito. Travelpayouts: referência histórica por passageiro, não cotação do grupo.</p>
+        </div>
+      </details>
     </section>
 
     <div class="layout">
       <section class="filters" id="filters">
-        <h2>Filtros</h2>
-        <label>Ordenar
+        <h2 data-i18n="flt.title">Filtros</h2>
+        <label data-i18n-label="flt.sort">Ordenar
           <select id="sort">
-            <option value="price">Menor custo total</option>
-            <option value="best">Custo-benefício</option>
-            <option value="duration">Menor duração</option>
+            <option value="price" data-i18n="sort.price">Menor custo total</option>
+            <option value="best" data-i18n="sort.best">Custo-benefício</option>
+            <option value="duration" data-i18n="sort.duration">Menor duração</option>
           </select>
         </label>
-        <label>Preço máximo (R$)<input id="max" type="number" min="0" placeholder="Sem limite"></label>
-        <label>Conexões por trecho
+        <label data-i18n-label="flt.maxPrice">Preço máximo (R$)<input id="max" type="number" min="0" placeholder="Sem limite" data-i18n-placeholder="flt.noLimitPh"></label>
+        <label data-i18n-label="flt.stops">Conexões por trecho
           <select id="stops">
-            <option value="99">Qualquer</option>
-            <option value="2">Até 2</option>
-            <option value="1">Até 1</option>
-            <option value="0">Direto</option>
+            <option value="99" data-i18n="flt.any">Qualquer</option>
+            <option value="2" data-i18n="flt.upTo2">Até 2</option>
+            <option value="1" data-i18n="flt.upTo1">Até 1</option>
+            <option value="0" data-i18n="flt.direct0">Direto</option>
           </select>
         </label>
-        <label>Companhia<input id="airline" placeholder="Qualquer"></label>
-        <label>Duração máxima do trecho exibido (h)<input id="hours" type="number" min="1"></label>
-        <label>Saída a partir de<input id="early" type="time"></label>
-        <label>Saída até<input id="late" type="time"></label>
-        <label>Aeroporto de conexão<input id="via" placeholder="Ex.: BSB"></label>
-        <label>Chegada a partir de<input id="arrEarly" type="time"></label>
-        <label>Chegada até<input id="arrLate" type="time"></label>
-        <label>Aeronave<input id="aircraft" placeholder="Ex.: A320"></label>
-        <label>Conexão máxima (h)<input id="layover" type="number" min="0"></label>
-        <label>Voo noturno
+        <label data-i18n-label="flt.airline">Companhia<input id="airline" placeholder="Qualquer" data-i18n-placeholder="flt.any"></label>
+        <label data-i18n-label="flt.hours">Duração máxima do trecho exibido (h)<input id="hours" type="number" min="1"></label>
+        <label data-i18n-label="flt.early">Saída a partir de<input id="early" type="time"></label>
+        <label data-i18n-label="flt.late">Saída até<input id="late" type="time"></label>
+        <label data-i18n-label="flt.via">Aeroporto de conexão<input id="via" placeholder="Ex.: BSB" data-i18n-placeholder="flt.viaPh"></label>
+        <label data-i18n-label="flt.arrEarly">Chegada a partir de<input id="arrEarly" type="time"></label>
+        <label data-i18n-label="flt.arrLate">Chegada até<input id="arrLate" type="time"></label>
+        <label data-i18n-label="flt.aircraft">Aeronave<input id="aircraft" placeholder="Ex.: A320" data-i18n-placeholder="flt.aircraftPh"></label>
+        <label data-i18n-label="flt.layover">Conexão máxima (h)<input id="layover" type="number" min="0"></label>
+        <label data-i18n-label="flt.night">Voo noturno
           <select id="night">
-            <option value="">Qualquer</option>
-            <option value="no">Evitar</option>
+            <option value="" data-i18n="flt.any">Qualquer</option>
+            <option value="no" data-i18n="flt.avoid">Evitar</option>
           </select>
         </label>
         <!-- filters.js: registerFilter() extensions append controls here -->
         <div id="filters-extra"></div>
-        <small>Filtros com informações ausentes excluem o resultado, em vez de presumir. Bagagem, reembolso e alterações devem ser confirmados na tarifa final.</small>
+        <small data-i18n="flt.missingNote">Filtros com informações ausentes excluem o resultado, em vez de presumir. Bagagem, reembolso e alterações devem ser confirmados na tarifa final.</small>
       </section>
 
       <div class="content">
-        <!-- money.js: currency conversion, price per person, budget tools -->
-        <section id="money-tools" hidden aria-label="Ferramentas de preço"></section>
-
-        <!-- miles.js: calculator, wallet, real award prices, program links, values, simulator -->
-        <section id="miles-panel" aria-label="Milhas e pontos">
-          <h2>Milhas e pontos</h2>
-          <p class="muted">Carregando a calculadora de milhas…</p>
-        </section>
-
-        <!-- destino.js: destination guide for the selected destination -->
-        <section id="destino" hidden aria-label="Sobre o destino"></section>
-
-        <!-- map.js: Explore results on a map (Leaflet) -->
-        <section id="map" hidden aria-label="Mapa de destinos"></section>
-
-        <section id="results-panel">
-          <h2>Resultados</h2>
-          <div id="status" role="status">Faça uma pesquisa para consultar o provedor.</div>
+        <section id="results-panel" aria-labelledby="results-title">
+          <h2 id="results-title" data-i18n="res.title">Resultados</h2>
+          <div id="status" role="status" data-i18n="res.initial">Faça uma pesquisa para consultar o provedor.</div>
           <p id="note" class="muted"></p>
           <!-- timeline.js: price insights / history / calendar for the current search -->
           <div id="timeline" hidden></div>
@@ -155,17 +206,36 @@
           <div id="results"></div>
         </section>
 
+        <!-- map.js: Explore results on a map (Leaflet) -->
+        <section id="map" hidden aria-label="Mapa de destinos" data-i18n-aria="aria.map"></section>
+
+        <!-- destino.js: destination guide for the selected destination -->
+        <section id="destino" hidden aria-label="Sobre o destino" data-i18n-aria="aria.destino"></section>
+
         <!-- favorites.js: saved flights and searches -->
-        <section id="favorites" hidden aria-label="Favoritos"></section>
+        <section id="favorites" hidden aria-label="Favoritos" data-i18n-aria="aria.favorites"></section>
+
+        <!-- money.js: currency conversion, price per person, budget tools -->
+        <section id="money-tools" hidden aria-label="Ferramentas de preço" data-i18n-aria="aria.money"></section>
+
+        <!-- miles.js: calculator, wallet, real award prices, program links, values, simulator -->
+        <section id="miles-panel" aria-label="Milhas e pontos" data-i18n-aria="aria.miles">
+          <h2>Milhas e pontos</h2>
+          <p class="muted">Carregando a calculadora de milhas…</p>
+        </section>
       </div>
     </div>
   </main>
 
   <!-- compare.js: floating side-by-side comparison tray -->
-  <section id="compare-tray" hidden aria-label="Comparar voos"></section>
+  <section id="compare-tray" hidden aria-label="Comparar voos" data-i18n-aria="aria.compare"></section>
+
+  <!-- ui.js: phone bottom navigation (Buscar / Filtros / Favoritos / Milhas) -->
+  <nav id="bottom-nav" class="bottom-nav" aria-label="Navegação rápida" data-i18n-aria="nav.label"></nav>
 
   <footer class="site-footer" id="site-footer">
-    <small>Preços informados pelos provedores; confirme na compra.</small>
+    <small data-i18n="footer.note">Preços informados pelos provedores; confirme na compra.</small>
+    <small class="footer-credits" data-i18n="footer.font">Fonte Plus Jakarta Sans (SIL OFL).</small>
   </footer>
 </body>
 </html>

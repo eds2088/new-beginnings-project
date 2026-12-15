@@ -117,7 +117,9 @@ All are present in `index.html`; feature containers start `hidden` — remove
 
 | id | where | owner |
 |---|---|---|
-| `#header-tools` | header, right side | i18n (language), money (currency), pwa (install) |
+| `#header-tools` | header, right side | i18n (language `#lang`), theme.js (`#theme-toggle`), quota.js (`#quota-pill` + `#quota-panel`), money (currency), pwa (`#pwa-install`) |
+| `#bottom-nav` | fixed bottom bar, phones only (≤700px) | ui.js (moves `#filters-fab` inside) |
+| `#summary-bar`, `#search-progress`, `#skeletons` | inside `#results-panel` | ui.js |
 | `#alerts` | top of `<main>` | alerts.js |
 | `#search-panel` | search form | form.js |
 | `#search-extras` | inside the form, above the buttons | search-extras.js |
@@ -163,6 +165,10 @@ listener errors are caught and logged (`console.error`, which fails the e2e).
 | `compare:add` | `{offer}` | favorites.js (or anyone) → compare.js adds the offer |
 | `compare:ready` | `{count}` | compare.js after init |
 | `favorites:change` | `{count}` | favorites.js |
+| `api:done` | `{name, method}` | api.js after every successful call → quota.js refreshes the counter |
+| `theme:change` | `{pref, theme}` | theme.js (`pref` auto/light/dark, `theme` light/dark) |
+| `quota:update` | `{used, limit, month, left, source}` | quota.js |
+| `pwa:installable` / `pwa:installed` | `{}` | pwa.js |
 
 Shared `state`: `offers, lastQuery, lastResponse, initialOffers, selectedOutbound, initialNote, busy`.
 
@@ -194,7 +200,17 @@ Shared `state`: `offers, lastQuery, lastResponse, initialOffers, selectedOutboun
 - **util.js** `fmt.currency` / `fmt.locale` are the defaults of `money()`.
 - **i18n.js** `t(key, ptBrFallback, vars)` — wrap new user-facing strings.
 - **api.js** `api(name, body?, {method, timeout, signal, query})` for every backend call.
-- **CSS**: reuse tokens from `:root`; append a labeled block at the end of `app.css`
+- **i18n**: `public/js/lib/i18n-core.js` (pure: locales, `pickLocale`, `interpolate`), dictionaries
+  `public/js/locales/{en,es}.js` (pt-BR is the fallback text in the code). Use literal keys
+  (`t('a.b', '…')`, never `t(cond ? 'a' : 'b')`) so `scripts/i18n-extract.mjs` finds them; static
+  HTML uses `data-i18n`, `data-i18n-placeholder|aria|title|label`. `intlLocale()` for `Intl` formatting.
+  Backend notes are sent as `noteKey` and translated on the client.
+- **Aparência e uso**: theme.js (light/dark/auto, `<html data-theme>` set by an inline script in
+  `<head>`), quota.js (header counter, `GET /api/quota`), ui.js (progress + skeletons, summary tabs via
+  `lib/summary.js`, bottom nav, access chip, `share` card action via `lib/offer-share.js`), pwa.js
+  (install prompt, offline bar, registers `sw.js`). Icons: `<svg><use href="#i-name"/></svg>` from the
+  sprite in `index.html`.
+- **CSS**: reuse tokens from `:root` (dark values under `:root[data-theme="dark"]`); `theme.css` is loaded last; append a labeled block at the end of `app.css`
   or add `public/css/<feature>.css` linked in `<head>`.
 
 ### Offer shape (from the backend)
@@ -234,6 +250,12 @@ separate, requests: [{url, fields, label}]}], baggage, currency, note}` (request
   second confirmation click) = 1 search, all counted in a daily budget `d/<date>` in Blobs and
   capped by `ALERT_MAX_DAILY` (default 5). `/api/destino` (Open-Meteo) never touches SerpApi.
   Map / compare / favorites / export never call the provider.
+- Monthly counter: `api/lib/quota.js` `recordSearch()` adds +1 per **real** SerpApi call (called from
+  `cachedFetch`'s `onFetched`, so cache hits do not count; also by the mock so tests see it) in Blobs
+  store `voa-quota`, key `m/YYYY-MM`, with etag-conditional writes. `GET /api/quota` (no access code)
+  combines it with `serpapi.com/account.json` (free, cached 10 min; fixture in mock). Never forward
+  the account's `api_key`.
+- The service worker (`public/sw.js`) never caches `/api/*` or cross-origin requests.
 - `/api/awards` (seats.aero) never touches SerpApi; it is a button click (1 call per direction).
   Miles accrual / award-chart / reach are local estimates labeled **estimativa**.
 

@@ -8,7 +8,7 @@
 // Buttons live in #results-actions (inside the results toolbar). No provider calls.
 import { $, esc } from './util.js';
 import { state, on } from './state.js';
-import { t } from './i18n.js';
+import { t, intlLocale } from './i18n.js';
 import { toCsv, csvName } from './lib/offers-core.js';
 import { toast } from './toast.js';
 
@@ -64,7 +64,7 @@ function fillPrintHead() {
   }
   const n = (state.visible || []).length;
   h.innerHTML = `<p class="ph-brand">voa.</p><h2>${esc(summary() || t('exp.results', 'Resultados'))}</h2>
-    <p>${esc(t('exp.generated', 'Gerado em {d} · {n} resultado(s) · preços informados pelo provedor no momento da busca; confirme na compra.', { d: new Date().toLocaleString('pt-BR'), n }))}</p>`;
+    <p>${esc(t('exp.generated', 'Gerado em {d} · {n} resultado(s) · preços informados pelo provedor no momento da busca; confirme na compra.', { d: new Date().toLocaleString(intlLocale()), n }))}</p>`;
 }
 
 export function printResults() {

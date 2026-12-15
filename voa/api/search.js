@@ -12,6 +12,11 @@ import { mockEnabled } from './lib/providers/mock.js';
 
 export { params, normalize, insights, bookingOptions };
 
+/** Stable id of noteFor(b) so the UI can translate it (i18n key note.<id>). */
+export function noteKey(b) {
+  return isExplore(b.mode) ? 'explore' : b.type === 'one' ? 'one' : b.type === 'multi' ? 'multi' : 'round';
+}
+
 export function noteFor(b) {
   if (isExplore(b.mode)) return 'Preços indicados pelo Explore para as datas selecionadas; confirme o valor para o grupo ao pesquisar um destino.';
   if (b.type === 'one') return 'Preços do provedor para a pesquisa; confirme na compra.';
@@ -42,7 +47,7 @@ export default async function handler(req, res) {
       const unsupported = cacheUnsupported(b);
       if (unsupported) return res.status(400).json({ error: unsupported });
       const offers = await travelpayoutsOffers(b);
-      return res.status(200).json({ offers, note: TP_NOTE, ...(mock && { mock: true }) });
+      return res.status(200).json({ offers, note: TP_NOTE, noteKey: 'cache', ...(mock && { mock: true }) });
     }
     if (!serpAvailable()) return res.status(503).json({ error: 'Configure SERPAPI_KEY (plano Free) para consultar Google Flights e Explore.' });
     if (p.booking_token) {
@@ -61,6 +66,7 @@ export default async function handler(req, res) {
     return res.status(200).json({
       offers: normalize(j, b),
       note: noteFor(b),
+      noteKey: noteKey(b),
       currency: p.currency,
       insights: insights(j),
       // Raw SerpApi price_insights passthrough (null when absent); `insights` is the normalized form.

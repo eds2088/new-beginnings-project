@@ -8,7 +8,7 @@
 // that shows the cost. Emits favorites:change {count}.
 import { $, esc, money, store } from './util.js';
 import { state, on, emit } from './state.js';
-import { t } from './i18n.js';
+import { t, intlLocale } from './i18n.js';
 import { registerCardSlot, registerCardAction } from './results.js';
 import { applyQuery } from './form.js';
 import { offerKey, snapshot } from './lib/offers-core.js';
@@ -32,7 +32,7 @@ const cleanQuery = q => {
 function dateLabel(iso) {
   if (!iso) return '';
   try {
-    return new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: '2-digit', month: 'short', timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z')).replace(/\./g, '');
+    return new Intl.DateTimeFormat(intlLocale(), { weekday: 'short', day: '2-digit', month: 'short', timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z')).replace(/\./g, '');
   } catch { return iso; }
 }
 
@@ -74,13 +74,13 @@ function itemHtml(f) {
   const cur = o.currency || 'BRL';
   const diff = Number.isFinite(f.lastPrice) && f.lastPrice !== f.savedPrice ? f.lastPrice - f.savedPrice : 0;
   const change = diff
-    ? `<span class="fav-change ${diff < 0 ? 'down' : 'up'}">${esc(t(diff < 0 ? 'fav.down' : 'fav.up', diff < 0 ? 'caiu {v}' : 'subiu {v}', { v: money(Math.abs(diff), cur) }))}</span>`
+    ? `<span class="fav-change ${diff < 0 ? 'down' : 'up'}">${esc((diff < 0 ? t('fav.down', 'caiu {v}', { v: money(Math.abs(diff), cur) }) : t('fav.up', 'subiu {v}', { v: money(Math.abs(diff), cur) })))}</span>`
     : '';
   const q = f.query;
   return `<li class="fav-item" data-fav="${esc(f.key)}">
     <div class="fav-main">${logoHtml(o)}
       <div class="fav-txt"><b>${esc(title)}</b> <span class="muted">· ${esc(o.airline || '')}</span><br><small>${esc(sub)}</small></div>
-      <div class="fav-price"><b>${esc(money(Number.isFinite(f.lastPrice) ? f.lastPrice : f.savedPrice, cur))}</b>${change}<small>${esc(t('fav.savedOn', 'salvo em {d}', { d: new Date(f.savedAt).toLocaleDateString('pt-BR') }))}</small></div>
+      <div class="fav-price"><b>${esc(money(Number.isFinite(f.lastPrice) ? f.lastPrice : f.savedPrice, cur))}</b>${change}<small>${esc(t('fav.savedOn', 'salvo em {d}', { d: new Date(f.savedAt).toLocaleDateString(intlLocale()) }))}</small></div>
     </div>
     <div class="fav-actions">
       ${q ? `<button type="button" class="secondary ri-mini" data-fav-act="rerun">${esc(t('fav.rerun', 'Refazer busca'))} <span class="cost">${esc(t('fav.cost', '+1 consulta'))}</span></button>` : ''}

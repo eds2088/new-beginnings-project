@@ -62,8 +62,8 @@ function renderAges() {
   const n = Math.max(0, Math.min(8, Math.floor(+$('children').value || 0)));
   const old = [...$('ages').querySelectorAll('select')].map(e => e.value);
   $('ages').innerHTML = Array.from({ length: n }, (_, i) =>
-    `<label>Idade na viagem — passageiro ${i + 1}<select required><option value="" ${old[i] == null ? 'selected' : ''}>Selecione</option>${
-      Array.from({ length: 18 }, (_, j) => `<option value="${j}" ${String(j) === old[i] ? 'selected' : ''}>${j === 0 ? 'Menos de 1 ano' : j + ' anos'}</option>`).join('')
+    `<label>${t('form.ageN', 'Idade na viagem — passageiro {n}', { n: i + 1 })}<select required><option value="" ${old[i] == null ? 'selected' : ''}>${t('form.pick', 'Selecione')}</option>${
+      Array.from({ length: 18 }, (_, j) => `<option value="${j}" ${String(j) === old[i] ? 'selected' : ''}>${j === 0 ? t('form.under1', 'Menos de 1 ano') : t('form.years', '{n} anos', { n: j })}</option>`).join('')
     }</select></label>`).join('');
 }
 

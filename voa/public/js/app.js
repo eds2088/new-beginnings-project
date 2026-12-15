@@ -34,9 +34,13 @@ import * as map from './map.js';
 import * as destino from './destino.js';
 import * as alerts from './alerts.js';
 import * as pwa from './pwa.js';
+// "Aparência e uso" group
+import * as theme from './theme.js';
+import * as quota from './quota.js';
+import * as ui from './ui.js';
 
 const core = { i18n, form, filters, results, search, miles };
-const features = { catalog, airportInput, datepicker, passengers, recent, share, flex, searchExtras, money, timeline, priceTools, booking, filterPanel, flightTimeline, exporter, compare, favorites, map, destino, alerts, pwa };
+const features = { catalog, airportInput, datepicker, passengers, recent, share, flex, searchExtras, money, timeline, priceTools, booking, filterPanel, flightTimeline, exporter, compare, favorites, map, destino, alerts, theme, quota, pwa, ui };
 
 for (const m of Object.values(core)) await m.init();
 for (const [name, m] of Object.entries(features)) {

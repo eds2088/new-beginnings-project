@@ -11,7 +11,11 @@ export class ProviderError extends Error {
   }
 }
 
-export async function cachedFetch(url, ttl) {
+/**
+ * @param {object} [opts] onFetched(): called once after a successful network fetch
+ *   (not for cache hits) — e.g. the SerpApi monthly counter.
+ */
+export async function cachedFetch(url, ttl, { onFetched } = {}) {
   const old = cache.get(url);
   if (old && Date.now() - old.at < ttl) return old.data;
   let r, j;
@@ -30,6 +34,7 @@ export async function cachedFetch(url, ttl) {
       'Provedor recusou a consulta ou a franquia foi atingida. Verifique a conta e a chave.',
       typeof j.error === 'string' ? j.error : '');
   }
+  if (onFetched) await onFetched();
   if (cache.size >= MAX_ENTRIES) cache.delete(cache.keys().next().value);
   cache.set(url, { at: Date.now(), data: j });
   return j;

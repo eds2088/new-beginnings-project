@@ -1,0 +1,28 @@
+{
+  "id": "/",
+  "name": "Voa — buscador de voos",
+  "short_name": "Voa",
+  "description": "Encontre a viagem que vale a pena: voos com Google Flights, datas flexíveis, milhas e alertas de preço.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "portrait-primary",
+  "background_color": "#0f0a1e",
+  "theme_color": "#7c3aed",
+  "categories": ["travel"],
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Buscar voos", "short_name": "Buscar", "url": "/?source=pwa#search-panel", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Favoritos", "url": "/?source=pwa#favorites", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

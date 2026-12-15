@@ -7,7 +7,7 @@
 // Checks at 360px and 1280px: page loads, a mocked search renders results,
 // no console errors / page errors / failed requests, no horizontal scroll.
 // At 1280px also: round trip -> "Consultar volta" -> restore, Explore Brasil,
-// client filter, miles comparison.
+// client filter, miles comparison. "Aparência e uso": theme, quota, tabs, skeletons, PWA, i18n.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -798,6 +798,126 @@ async function resultsInfo(browser, width) {
   }
 }
 
+// "Aparência e uso" (48 redesign + dark mode, 49 PWA, 50 i18n + quota counter)
+async function appearance(browser, width) {
+  console.log(`\n[${width}px — aparência e uso]`);
+  const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: 'light' });
+  const page = await ctx.newPage();
+  const errors = watch(page);
+  const apiCalls = [];
+  page.on('request', r => { const m = r.url().match(/\/api\/([\w-]+)/); if (m) apiCalls.push(m[1]); });
+  const count = name => apiCalls.filter(c => c === name).length;
+  await page.goto(BASE + '/', { waitUntil: 'load' });
+  await page.waitForFunction(() => document.documentElement.dataset.voaReady === '1');
+
+  // 50 — quota counter in the header (GET /api/quota, no SerpApi cost)
+  await page.waitForSelector('#quota-pill:not([hidden])', { timeout: 10000 });
+  const usedOf = async () => +(await page.getAttribute('#quota-pill', 'aria-label')).match(/^(\d+)/)[1];
+  check(/^\d+ de 250 consultas usadas este mês$/.test(await page.getAttribute('#quota-pill', 'aria-label')), 'header: "X de 250 consultas usadas este mês"');
+  const used0 = await usedOf();
+  await page.click('#quota-pill');
+  check(await page.isVisible('#quota-panel') && /Restam \d+ consultas/.test(await page.textContent('#quota-panel')) && /simulado/.test(await page.textContent('#quota-panel')), 'quota panel: searches left + mock label');
+  await page.keyboard.press('Escape');
+  check(await page.isHidden('#quota-panel'), 'Esc closes the quota panel');
+
+  // 48 — design tokens, theme toggle (auto -> light -> dark), saved and applied before paint
+  check(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--c-primary').trim() !== ''), 'design tokens on :root');
+  check(await page.getAttribute('html', 'data-theme') === 'light' && await page.getAttribute('#theme-toggle', 'data-pref') === 'auto', 'theme follows the system (light) by default');
+  const bgLight = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await page.click('#theme-toggle'); // auto -> light
+  await page.click('#theme-toggle'); // light -> dark
+  check(await page.getAttribute('html', 'data-theme') === 'dark' && await page.evaluate(() => JSON.parse(localStorage.getItem('voa:theme'))) === 'dark', 'manual dark mode saved');
+  check(await page.evaluate(() => getComputedStyle(document.body).backgroundColor) !== bgLight, 'dark mode changes the colors');
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => document.documentElement.dataset.voaReady === '1');
+  check(await page.getAttribute('html', 'data-theme') === 'dark', 'dark mode persists after reload');
+
+  // search with a slow provider: progress bar + skeleton cards, then summary tabs
+  await page.route('**/api/search', async r => { await new Promise(res => setTimeout(res, 900)); await r.continue(); });
+  await page.selectOption('#type', 'one');
+  await page.fill('#legs .destination', 'MIA');
+  await page.fill('#legs .date', OUT);
+  await page.click('#search');
+  await page.waitForSelector('#search-progress[role="progressbar"]', { timeout: 3000 });
+  check(await page.locator('#skeletons .skel-card').count() >= 3 && await page.getAttribute('#search', 'aria-busy') === 'true', 'skeleton cards + animated progress while searching');
+  await page.waitForFunction(() => !document.getElementById('search').disabled && /resultados/.test(document.getElementById('status').textContent), null, { timeout: 15000 });
+  await page.waitForSelector('#skeletons', { state: 'detached' });
+  await page.unroute('**/api/search');
+  check(await page.locator('#results article').count() >= 5, 'results replace the skeletons');
+  check(await page.locator('#summary-bar .sum-tab').count() === 3 && /Melhores/.test(await page.textContent('#summary-bar')) && /Mais baratos/.test(await page.textContent('#summary-bar')) && /Mais rápidos/.test(await page.textContent('#summary-bar')), 'summary tabs "Melhores / Mais baratos / Mais rápidos"');
+  check(await page.getAttribute('.sum-tab[data-tab="cheapest"]', 'aria-pressed') === 'true', 'tab follows the current sort (price)');
+  await page.click('.sum-tab[data-tab="fastest"]');
+  const mins = await page.$$eval('#results article', as => as.length);
+  check(await page.inputValue('#sort') === 'duration' && await page.getAttribute('.sum-tab[data-tab="fastest"]', 'aria-pressed') === 'true' && mins > 0, '"Mais rápidos" sorts by duration');
+  const fastest = await page.textContent('.sum-tab[data-tab="fastest"] .st-dur');
+  check((await page.textContent('#results article:first-child .offer-meta')).includes(fastest.split(' · ')[0].trim()), 'fastest tab = first card after sorting');
+  await page.click('.sum-tab[data-tab="best"]');
+  check(await page.inputValue('#sort') === 'best', '"Melhores" sorts by best value');
+  await page.waitForFunction(n => +(document.getElementById('quota-pill').getAttribute('aria-label').match(/^(\d+)/)[1]) > n, used0, { timeout: 5000 }).catch(() => {});
+  check(await usedOf() === used0 + 1, `quota counter +1 after one search (${used0} → ${await usedOf()})`);
+
+  // share one flight (no Web Share API in headless Chromium -> WhatsApp / copy)
+  await page.click('#results article:first-child [data-action="share"]');
+  const wa = await page.getAttribute('#results article:first-child .share-pop a', 'href').catch(() => '');
+  check(/^https:\/\/wa\.me\/\?text=.*GRU.*MIA/.test(decodeURIComponent(wa || '')), 'share a flight: WhatsApp text with the route');
+
+  // phone bottom nav
+  if (width < 700) {
+    check(await page.isVisible('#bottom-nav') && await page.locator('#bottom-nav #filters-fab').count() === 1, 'phone: bottom nav (Buscar / Filtros / Favoritos / Milhas)');
+    await page.click('#bn-miles');
+    const inView = await page.waitForFunction(() => { const r = document.getElementById('miles-panel').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }, null, { timeout: 4000 }).then(() => true, () => false);
+    check(inView, 'bottom nav "Milhas" scrolls to the miles panel');
+    const navBox = await page.locator('#bottom-nav').boundingBox();
+    check(navBox && Math.round(navBox.y + navBox.height) === 900 && Math.round(navBox.width) === width, 'bottom nav fixed at the bottom, full width');
+  } else {
+    check(!(await page.isVisible('#bottom-nav')), 'desktop: no bottom nav');
+  }
+  check(await noHorizontalScroll(page), 'no horizontal scroll (dark mode, results)');
+  const tapTargets = await page.$$eval('#header-tools button, #header-tools select, .sum-tab, #search', els => els.filter(e => e.offsetParent).every(e => e.getBoundingClientRect().height >= 36));
+  check(tapTargets, 'header / tabs / search button are comfortable tap targets');
+
+  // 49 — PWA: manifest, service worker (never /api), install button slot
+  const mf = await page.evaluate(async () => { const l = document.querySelector('link[rel="manifest"]'); const r = await fetch(l.href); return r.ok && (await r.json()).icons.length; });
+  check(mf >= 4, 'manifest linked and served with icons');
+  const sw = await page.evaluate(async () => { const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 5000))]); return reg ? reg.active?.scriptURL : null; });
+  check(/\/sw\.js$/.test(sw || ''), 'service worker active');
+  const cachedApi = await page.evaluate(async () => { const ks = await caches.keys(); for (const k of ks) { const c = await caches.open(k); if ((await c.keys()).some(r => r.url.includes('/api/'))) return true; } return false; });
+  check(!cachedApi && (await page.evaluate(async () => (await caches.keys()).some(k => k.startsWith('voa-shell-')))), 'app shell cached, /api/* never cached');
+  check(await page.locator('#pwa-install').count() === 1, 'install button slot in the header');
+
+  // 50 — language switcher: English, then Spanish (reload; no search is repeated)
+  const s0 = count('search');
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.selectOption('#lang', 'en')]);
+  await page.waitForFunction(() => document.documentElement.dataset.voaReady === '1');
+  check(await page.getAttribute('html', 'lang') === 'en' && /Search flights/.test(await page.textContent('#search')) && /Ready to fly/.test(await page.textContent('.hero h1')), 'English UI after switching');
+  check(/searches used this month/.test(await page.getAttribute('#quota-pill', 'aria-label') || '') || await page.isHidden('#quota-pill'), 'quota counter translated');
+  check(count('search') === s0, 'switching language does not search again');
+  await page.selectOption('#type', 'one');
+  await page.fill('#legs .date', OUT);
+  if (!(await page.textContent('.leg-destination')).includes('MIA')) await page.fill('#legs .destination', 'MIA');
+  await page.click('#search');
+  await page.waitForFunction(() => !document.getElementById('search').disabled && /results found/.test(document.getElementById('status').textContent), null, { timeout: 15000 });
+  check(/We found/.test(await page.textContent('#summary-bar')) && /Cheapest/.test(await page.textContent('#summary-bar')), 'English results + tabs');
+  check(/^R\$\s?[\d,]+\.\d{2}$/.test((await page.textContent('#results article:first-child .price')).trim()), 'numbers follow the locale (R$2,994.00)');
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.selectOption('#lang', 'es')]);
+  await page.waitForFunction(() => document.documentElement.dataset.voaReady === '1');
+  check(await page.getAttribute('html', 'lang') === 'es' && /Buscar vuelos/.test(await page.textContent('#search')), 'Spanish UI');
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.selectOption('#lang', 'pt-BR')]);
+  await page.waitForFunction(() => document.documentElement.dataset.voaReady === '1');
+  check(await page.getAttribute('html', 'lang') === 'pt-BR' && /Buscar voos/.test(await page.textContent('#search')), 'back to pt-BR');
+
+  // access code chip when a code is saved
+  await page.evaluate(() => localStorage.setItem('voa', 'qualquer'));
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => document.documentElement.dataset.voaReady === '1');
+  check(await page.isVisible('#access-chip') && !(await page.isVisible('#access')), 'saved access code collapses into a chip');
+  await page.click('#access-chip');
+  check(await page.isVisible('#access'), 'chip reopens the password field');
+  check(await noHorizontalScroll(page), 'no horizontal scroll at the end');
+  check(errors.length === 0, 'no console errors / failed requests' + (errors.length ? ':\n    ' + errors.join('\n    ') : ''));
+  await ctx.close();
+}
+
 let server, browser;
 try {
   server = await startServer();
@@ -814,6 +934,8 @@ try {
   await filtersGroup(browser, 1280);
   await resultsInfo(browser, 360);
   await resultsInfo(browser, 1280);
+  await appearance(browser, 360);
+  await appearance(browser, 1280);
 } catch (e) {
   failures.push('crash: ' + (e.stack || e.message));
 } finally {

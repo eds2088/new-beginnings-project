@@ -34,7 +34,7 @@ function use(i) {
   if (!e) return;
   applyQuery(e.q);
   if (!datesValid(e.q, today)) {
-    setStatus(t('recent.pickDates', 'Busca recente carregada. As datas já passaram: escolha novas datas e clique em Pesquisar preços.'));
+    setStatus(t('recent.pickDates', 'Busca recente carregada. As datas já passaram: escolha novas datas e clique em Buscar voos.'));
     document.querySelector('#legs .date')?.focus();
     return;
   }
