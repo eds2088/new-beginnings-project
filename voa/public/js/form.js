@@ -138,8 +138,8 @@ const CODE_LIST = /^[A-Z]{3}(,[A-Z]{3})*$/;
  * Build the /api/search body from the form. Returns null (and shows a message) if invalid.
  * With {quiet: true} nothing is shown (used to preview costs while the user types).
  */
-export function readQuery({ quiet = false } = {}) {
-  const setStatus = quiet ? () => {} : showStatus;
+export function readQuery({ quiet = false, onInvalid = null } = {}) {
+  const setStatus = quiet ? () => {} : (msg, field) => (onInvalid ? onInvalid(msg, field) : showStatus(msg));
   const mode = $('mode').value, type = $('type').value;
   const raw = [...document.querySelectorAll('.leg')].map(d => ({
     origin: readCodes(d.querySelector('.origin')),
@@ -148,7 +148,7 @@ export function readQuery({ quiet = false } = {}) {
   }));
   const ages = [...$('ages').querySelectorAll('select')].map(e => e.value);
   if (ages.some(x => x === '') || ages.length !== Number($('children').value)) {
-    setStatus(t('form.ages', 'Selecione a idade de cada criança ou adolescente.'));
+    setStatus(t('form.ages', 'Selecione a idade de cada criança ou adolescente.'), $('pax-button') || $('ages'));
     return null;
   }
   if (mode === 'alternatives') raw[0].destination = readCodes($('alternatives'));
@@ -156,11 +156,11 @@ export function readQuery({ quiet = false } = {}) {
   for (const [i, s] of raw.entries()) {
     const leg = raw.length > 1 ? ' ' + t('form.legN', '(trecho {n})', { n: i + 1 }) : '';
     if (!s.origin || !CODE_LIST.test(s.origin)) {
-      setStatus(t('form.pickOrigin', 'Escolha a origem{leg} na lista de sugestões (cidade, aeroporto ou código IATA).', { leg }));
+      setStatus(t('form.pickOrigin', 'Escolha a origem{leg} na lista de sugestões (cidade, aeroporto ou código IATA).', { leg }), document.querySelectorAll('.leg')[i]?.querySelector('.origin'));
       return null;
     }
     if (!explore && (!s.destination || !CODE_LIST.test(s.destination))) {
-      setStatus(t('form.pickDestination', 'Escolha o destino{leg} na lista de sugestões (cidade, aeroporto ou código IATA).', { leg }));
+      setStatus(t('form.pickDestination', 'Escolha o destino{leg} na lista de sugestões (cidade, aeroporto ou código IATA).', { leg }), mode === 'alternatives' ? $('alternatives') : document.querySelectorAll('.leg')[i]?.querySelector('.destination'));
       return null;
     }
     if (expandMetros(s.origin).length > MAX_CODES || expandMetros(s.destination).length > MAX_CODES) {
@@ -235,11 +235,55 @@ export function init() {
   $('mode').addEventListener('change', modeChange);
   $('add').addEventListener('click', () => { if ($('legs').children.length < 6) addLeg(); });
   $('search').addEventListener('click', () => {
-    const query = readQuery();
-    if (query) emit('search:request', { query });
+    clearFormMsg();
+    const query = readQuery({ onInvalid: formError });
+    if (!query) return;
+    // Checks the page can do before asking the server (saves a round trip).
+    const legs = [...document.querySelectorAll('.leg')];
+    const noDate = legs.find(l => !l.querySelector('.date').value);
+    if (noDate) return formError(t('form.pickDate', 'Escolha a data da viagem.'), noDate.querySelector('.date'));
+    if ($('type').value === 'round' && !$('back').value) return formError(t('form.pickBack', 'Escolha a data de volta.'), $('back'));
+    emit('search:request', { query });
   });
   on('auth:required', () => {
-    $('access').scrollIntoView({ block: 'center' });
-    $('access').focus();
+    const empty = !$('access').value.trim();
+    // Run after the "scroll to results" started by search.js, so the password field wins.
+    setTimeout(() => formError(empty
+      ? t('form.needCode', 'Digite a senha do site para buscar.')
+      : t('form.wrongCode', 'Senha do site incorreta. Confira e tente de novo.'), $('access')), 450);
   });
+}
+
+
+// --- Visible feedback next to the search button (the #status line sits far below on phones). ---
+function formMsgEl() {
+  let el = document.getElementById('search-msg');
+  if (!el) {
+    el = document.createElement('p');
+    el.id = 'search-msg';
+    el.className = 'search-msg';
+    el.setAttribute('role', 'alert');
+    $('search').insertAdjacentElement('afterend', el);
+  }
+  return el;
+}
+export function clearFormMsg() {
+  const el = document.getElementById('search-msg');
+  if (el) { el.textContent = ''; el.hidden = true; }
+  document.querySelectorAll('.field-error').forEach(e => e.classList.remove('field-error'));
+}
+export function formError(msg, field) {
+  const el = formMsgEl();
+  el.textContent = msg;
+  el.hidden = false;
+  showStatus(msg);
+  const box = field && (field.closest('.airport-input, .chip-input, label, .field') || field);
+  if (box) {
+    box.classList.remove('field-error');
+    void box.offsetWidth; // restart the shake animation
+    box.classList.add('field-error');
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => { try { field.focus({ preventScroll: true }); } catch {} }, 350);
+  }
+  return null;
 }

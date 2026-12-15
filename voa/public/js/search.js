@@ -8,6 +8,7 @@
 import { $, money } from './util.js';
 import { state, on, emit } from './state.js';
 import { api } from './api.js';
+import { toast } from './toast.js';
 import { render, setStatus, setNote, getNote, setReturnActions } from './results.js';
 import { t } from './i18n.js';
 
@@ -28,6 +29,10 @@ export async function run(q, ret = false) {
   $('search').disabled = true;
   setStatus(t('search.running', 'Consultando…'));
   $('search').setAttribute('aria-busy', 'true');
+  $('search').dataset.label ??= $('search').querySelector('span')?.textContent || '';
+  { const sp = $('search').querySelector('span'); if (sp) sp.textContent = t('search.searching', 'Buscando voos…'); }
+  // Bring the results area into view so the user sees progress (it is below the fold on phones).
+  if (!ret) requestAnimationFrame(() => $('status').scrollIntoView({ behavior: 'smooth', block: 'start' }));
   emit('search:start', { query: q, isReturn: ret });
   try {
     const j = await api('search', q);
@@ -45,11 +50,13 @@ export async function run(q, ret = false) {
     state.offers = old;
     if (ret) state.selectedOutbound = null;
     setStatus(e.message + ' ' + t('search.kept', 'Resultados anteriores, se houver, não foram atualizados.'));
+    toast(e.message, 'error', 6000);
     emit('search:error', { query: q, isReturn: ret, error: e });
   } finally {
     state.busy = false;
     $('search').disabled = false;
     $('search').removeAttribute('aria-busy');
+    { const sp = $('search').querySelector('span'); if (sp && $('search').dataset.label) sp.textContent = $('search').dataset.label; }
   }
 }
 
