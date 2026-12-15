@@ -21,5 +21,19 @@ export const text = x => (typeof x === 'string' ? x : '');
 export const safeGoogle = s =>
   typeof s === 'string' && s.startsWith('https://www.google.com/travel/') ? s : null;
 
+/**
+ * Provider language (SerpApi `hl`) for the UI locale sent by the browser as `lang`
+ * (pt-BR | en | es, as in public/js/lib/i18n-core.js). Anything else -> pt-br.
+ */
+export function providerLang(lang) {
+  const l = typeof lang === 'string' ? lang.trim().toLowerCase() : '';
+  if (l === 'en' || l.startsWith('en-')) return 'en';
+  if (l === 'es' || l.startsWith('es-')) return 'es';
+  return 'pt-br';
+}
+
+/** Canonical UI locale code for a `lang` value (pt-BR | en | es). */
+export const uiLang = lang => ({ en: 'en', es: 'es' })[providerLang(lang)] || 'pt-BR';
+
 export const EXPLORE_MODES = ['br', 'world', 'all'];
 export const isExplore = mode => EXPLORE_MODES.includes(mode);

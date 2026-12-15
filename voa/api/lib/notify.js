@@ -16,7 +16,8 @@ export function flightsLink(a) {
   const s = a.query.slices[0];
   const o = s.origin.split(',')[0], d = s.destination.split(',')[0];
   const q = `Flights from ${o} to ${d} on ${s.departure_date}${a.query.type === 'round' ? ' returning ' + a.query.back : ''}`;
-  return `https://www.google.com/travel/flights?hl=pt-BR&curr=${encodeURIComponent(a.currency)}&q=${encodeURIComponent(q)}`;
+  const hl = ({ en: 'en', es: 'es' })[a.query.lang] || 'pt-BR';
+  return `https://www.google.com/travel/flights?hl=${hl}&curr=${encodeURIComponent(a.currency)}&q=${encodeURIComponent(q)}`;
 }
 
 export function message(a, price, siteUrl = '') {

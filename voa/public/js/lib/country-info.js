@@ -1,6 +1,8 @@
 // Static reference data for the destination panel (pure; used by
 // api/lib/destino.js and unit tests). Keyed by ISO 3166-1 alpha-2 country.
 //
+// Translations of the visa / vaccine prose: country-text.js (en, es) — keep them in sync.
+//
 // IMPORTANT: entry rules change. These are REFERENCE notes for a traveller with
 // a BRAZILIAN passport, reviewed in December 2026. The UI always says
 // "confirme em fontes oficiais" (Itamaraty / consulado / Anvisa).
@@ -133,20 +135,20 @@ export const flag = cc => (/^[A-Z]{2}$/i.test(cc || '') ? String.fromCodePoint(.
 /* ------------------------------------------------------------------ */
 
 const WMO = [
-  [[0], '☀️', 'Céu limpo'],
-  [[1], '🌤️', 'Poucas nuvens'],
-  [[2], '⛅', 'Parcialmente nublado'],
-  [[3], '☁️', 'Nublado'],
-  [[45, 48], '🌫️', 'Neblina'],
-  [[51, 53, 55, 56, 57], '🌦️', 'Garoa'],
-  [[61, 63, 66, 80, 81], '🌧️', 'Chuva'],
-  [[65, 67, 82], '🌧️', 'Chuva forte'],
-  [[71, 73, 75, 77, 85, 86], '🌨️', 'Neve'],
-  [[95, 96, 99], '⛈️', 'Tempestade'],
+  [[0], '☀️', 'Céu limpo', 'clear'],
+  [[1], '🌤️', 'Poucas nuvens', 'fewClouds'],
+  [[2], '⛅', 'Parcialmente nublado', 'partly'],
+  [[3], '☁️', 'Nublado', 'cloudy'],
+  [[45, 48], '🌫️', 'Neblina', 'fog'],
+  [[51, 53, 55, 56, 57], '🌦️', 'Garoa', 'drizzle'],
+  [[61, 63, 66, 80, 81], '🌧️', 'Chuva', 'rain'],
+  [[65, 67, 82], '🌧️', 'Chuva forte', 'heavyRain'],
+  [[71, 73, 75, 77, 85, 86], '🌨️', 'Neve', 'snow'],
+  [[95, 96, 99], '⛈️', 'Tempestade', 'storm'],
 ];
 
-/** {icon, label} for a WMO weather code. */
+/** {icon, label (pt-BR), key (for the UI dictionary: ds.w*)} for a WMO weather code. */
 export function weatherInfo(code) {
   const row = WMO.find(([codes]) => codes.includes(Number(code)));
-  return row ? { icon: row[1], label: row[2] } : { icon: '🌡️', label: 'Sem descrição' };
+  return row ? { icon: row[1], label: row[2], key: row[3] } : { icon: '🌡️', label: 'Sem descrição', key: 'none' };
 }

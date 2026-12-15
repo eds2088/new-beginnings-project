@@ -70,13 +70,28 @@ export function init() {
   tools.prepend(wrap);
   pill = wrap.querySelector('#quota-pill');
   panel = wrap.querySelector('#quota-panel');
+  // The hero is its own stacking context (isolation + overflow:hidden) and the search card is
+  // pulled up over it, so a panel inside the header would open behind the card. Host it on
+  // <body> and place it under the pill in page coordinates instead.
+  document.body.append(panel);
+  const place = () => {
+    if (panel.hidden) return;
+    const r = pill.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    const w = panel.offsetWidth;
+    const left = Math.max(8, Math.min(r.left, vw - w - 8, window.innerWidth >= 900 ? r.right - w : Infinity));
+    panel.style.top = `${Math.round(r.bottom + window.scrollY + 8)}px`;
+    panel.style.left = `${Math.round(left + window.scrollX)}px`;
+  };
   const close = () => { panel.hidden = true; pill.setAttribute('aria-expanded', 'false'); };
   pill.addEventListener('click', () => {
     const open = panel.hidden;
     panel.hidden = !open;
     pill.setAttribute('aria-expanded', String(open));
+    place();
   });
-  document.addEventListener('click', e => { if (!wrap.contains(e.target)) close(); });
+  window.addEventListener('resize', place);
+  document.addEventListener('click', e => { if (!wrap.contains(e.target) && !panel.contains(e.target)) close(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) { close(); pill.focus(); } });
   const later = debounce(refresh, 700);
   on('api:done', ({ name }) => { if (!FREE.has(name)) later(); });

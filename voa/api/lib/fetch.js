@@ -2,6 +2,7 @@
 // The cache lives per process (not shared across serverless instances).
 
 const cache = new Map();
+const inflight = new Map(); // url -> Promise: identical parallel requests share one provider call
 const MAX_ENTRIES = 150;
 
 export class ProviderError extends Error {
@@ -15,9 +16,17 @@ export class ProviderError extends Error {
  * @param {object} [opts] onFetched(): called once after a successful network fetch
  *   (not for cache hits) — e.g. the SerpApi monthly counter.
  */
-export async function cachedFetch(url, ttl, { onFetched } = {}) {
+export async function cachedFetch(url, ttl, opts = {}) {
   const old = cache.get(url);
   if (old && Date.now() - old.at < ttl) return old.data;
+  const running = inflight.get(url);
+  if (running) return running;
+  const p = fetchOnce(url, opts);
+  inflight.set(url, p);
+  try { return await p; } finally { inflight.delete(url); }
+}
+
+async function fetchOnce(url, { onFetched } = {}) {
   let r, j;
   for (let i = 0; i < 2; i++) {
     try {
@@ -40,4 +49,4 @@ export async function cachedFetch(url, ttl, { onFetched } = {}) {
   return j;
 }
 
-export function clearCache() { cache.clear(); }
+export function clearCache() { cache.clear(); inflight.clear(); }

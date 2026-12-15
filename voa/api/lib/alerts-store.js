@@ -6,7 +6,8 @@
 //
 // Interface (subset of @netlify/blobs Store):
 //   get(key, {type:'json'}) -> object | null
-//   setJSON(key, value)
+//   getWithMetadata(key, {type:'json'}) -> {data, etag} | null
+//   setJSON(key, value, {onlyIfMatch?, onlyIfNew?}) -> {modified, etag}
 //   delete(key)
 //   list({prefix}) -> {blobs: [{key}]}
 import { mockEnabled } from './providers/mock.js';
@@ -16,10 +17,19 @@ export const STORE_NAME = 'voa-alerts';
 
 export function memoryStore() {
   const m = new Map();
+  const tags = new Map();
+  let v = 0;
   return {
     async get(key) { return m.has(key) ? JSON.parse(m.get(key)) : null; },
-    async setJSON(key, value) { m.set(key, JSON.stringify(value)); },
-    async delete(key) { m.delete(key); },
+    async getWithMetadata(key) { return m.has(key) ? { data: JSON.parse(m.get(key)), etag: tags.get(key), metadata: {} } : null; },
+    async setJSON(key, value, opts = {}) {
+      if (opts.onlyIfMatch && (!m.has(key) || tags.get(key) !== opts.onlyIfMatch)) return { modified: false };
+      if (opts.onlyIfNew && m.has(key)) return { modified: false };
+      m.set(key, JSON.stringify(value));
+      tags.set(key, `"${++v}"`);
+      return { modified: true, etag: tags.get(key) };
+    },
+    async delete(key) { m.delete(key); tags.delete(key); },
     async list({ prefix = '' } = {}) { return { blobs: [...m.keys()].filter(k => k.startsWith(prefix)).sort().map(key => ({ key })) }; },
     _map: m,
   };

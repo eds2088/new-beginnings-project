@@ -75,7 +75,8 @@
 .quota-pill[data-level="warn"] .q-meter span { background: #fde047; }
 .quota-pill[data-level="over"] { background: rgba(239, 68, 68, .38); border-color: rgba(254, 202, 202, .8); }
 .quota-panel {
-  position: absolute; z-index: 70; top: calc(100% + 8px); left: 0; width: min(320px, calc(100vw - 32px));
+  /* hosted on <body> by quota.js (top/left set from the pill), above the search card */
+  position: absolute; z-index: 70; top: 0; left: 0; width: min(320px, calc(100vw - 32px));
   background: var(--c-surface); color: var(--c-text); border: 1px solid var(--c-border); border-radius: 18px;
   box-shadow: var(--shadow-float); padding: 14px 16px; font-size: 14px; animation: ui-pop .16s var(--ease);
 }
@@ -87,7 +88,6 @@
 @media (min-width: 900px) {
   .quota-pill .q-long { display: inline; }
   .quota-pill .q-short { display: none; }
-  .quota-panel { left: auto; right: 0; }
 }
 
 /* ---------- 2. search card ---------- */
@@ -98,6 +98,10 @@ main { position: relative; }
   border: 0; border-radius: 28px; box-shadow: var(--shadow-2);
   padding: clamp(16px, 3vw, 28px);
 }
+/* When the price-alerts panel is shown it sits first in <main>: it takes the pull-up over the
+   hero, and the search card follows it with normal spacing (otherwise the card covers it). */
+#alerts:not([hidden]) { margin-top: clamp(-112px, -11vw, -76px); position: relative; }
+#alerts:not([hidden]) + .search-card { margin-top: var(--sp-4, 16px); }
 .search-title { font-size: clamp(19px, 2.6vw, 24px); margin-bottom: 12px; }
 .sr-only, .lbl.sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 

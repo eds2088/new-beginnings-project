@@ -238,7 +238,7 @@ test('alerts: validation', () => {
   const v = validateAlert(body({ contact: { type: 'telegram', value: ' 123456789 ' }, query: { ...q(), departureToken: 'x', extra: 1 } }));
   assert.equal(v.contact.value, '123456789');
   assert.equal(v.query.departureToken, undefined, 'only whitelisted query fields are stored');
-  assert.deepEqual(limits({}), { maxDaily: 5, perOwner: 5, total: 30 });
+  assert.deepEqual(limits({}), { maxDaily: 5, perOwner: 5, total: 30, minCheckMinutes: 30 });
   assert.equal(limits({ ALERT_MAX_DAILY: '2' }).maxDaily, 2);
 });
 
@@ -269,7 +269,7 @@ test('alerts: create / list / delete with owner isolation and caps', async () =>
 
 test('alerts: checks spend at most ALERT_MAX_DAILY searches, trigger and notify once', async () => {
   const store = memoryStore();
-  const env = { ALERT_MAX_DAILY: '2', TELEGRAM_BOT_TOKEN: 'T' };
+  const env = { ALERT_MAX_DAILY: '2', TELEGRAM_BOT_TOKEN: 'T', ALERT_MIN_CHECK_MINUTES: '0' };
   const ids = [];
   for (const d of ['MIA', 'MCO', 'JFK']) ids.push((await createAlert(store, OWNER, { ...body({ contact: { type: 'telegram', value: '12345678' } }), query: q(d) }, { env: { ...env, ALERT_MAX_PER_OWNER: '5' } })).id);
   let searches = 0;

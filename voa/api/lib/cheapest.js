@@ -5,7 +5,7 @@
 // QUOTA: opt-in only; confirmCalls must equal the plan (max 4, VOA_CHEAPEST_MAX_CALLS lowers it).
 import { params, paxParams, checkPax, expandCodes } from './params.js';
 import { normalize } from './normalize.js';
-import { validCode, validCurrency, num, safeGoogle } from './validate.js';
+import { validCode, validCurrency, num, safeGoogle, providerLang } from './validate.js';
 import { HttpError, pool } from './errors.js';
 import { cheapestOffer, confirmCost } from './flex.js';
 import { serpSearch } from './providers/serpapi.js';
@@ -23,7 +23,7 @@ export function exploreMonthParams(body, month, duration) {
   return {
     engine: 'google_travel_explore',
     gl: 'br',
-    hl: 'pt-br',
+    hl: providerLang(body.lang),
     currency: validCurrency(body.currency) ? body.currency : 'BRL',
     departure_id: origin,
     arrival_id: dest,

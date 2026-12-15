@@ -45,7 +45,9 @@
 .fp-group.active .fp-dot { visibility: visible; }
 .fp-body { display: flex; flex-direction: column; gap: var(--sp-2); padding-bottom: var(--sp-2); }
 .fp-body label, .fp-grid label { margin-bottom: 0; }
-.fp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: var(--sp-2); }
+.fp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(110px, 100%), 1fr)); gap: var(--sp-2); }
+.fp-grid > label { min-width: 0; }
+.fp-grid input, .fp-grid select { min-width: 0; width: 100%; box-sizing: border-box; }
 .fp-sub h4 { margin: var(--sp-2) 0 6px; font-size: 13px; }
 .fp-sub h4 small { font-weight: 500; }
 .fp-field { gap: 6px; }

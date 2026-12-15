@@ -3,7 +3,7 @@
 // and applies a timeout. Use it for every new backend function.
 // Emits api:done {name, method} after every successful call.
 import { emit } from './state.js';
-import { t } from './i18n.js';
+import { t, getLocale } from './i18n.js';
 
 const ACCESS_KEY = 'voa';
 
@@ -31,6 +31,24 @@ export function rememberAccessCode(v) {
   try { localStorage.setItem(ACCESS_KEY, v); } catch { /* storage blocked */ }
 }
 
+const withLang = body => (body && typeof body === 'object' && !Array.isArray(body) && body.lang === undefined
+  ? { ...body, lang: getLocale() } : body ?? {});
+
+/** Translated text for a backend message code (dictionary key err.<code>), else `fallback`. */
+export function serverText(code, fallback, vars) {
+  const key = 'err.' + code;
+  return t(key, fallback, vars);
+}
+
+/**
+ * Text of a backend error. The backend answers in pt-BR plus a stable `code` (api/lib/messages.js);
+ * translate `err.<code>` and fall back to the server text.
+ */
+export function errorText(j) {
+  if (j?.code) return serverText(j.code, j.error || t('api.failed', 'Falha na pesquisa'), j.vars);
+  return j?.error || t('api.failed', 'Falha na pesquisa');
+}
+
 /**
  * Call /api/<name>.
  * @param {string} name   function name, e.g. 'search'
@@ -47,8 +65,9 @@ export async function api(name, body, { method, timeout = 90000, signal, query }
   try {
     r = await fetch(url, {
       method,
-      headers: { 'Content-Type': 'application/json', 'X-Voa-Code': code },
-      body: method === 'GET' || method === 'HEAD' ? undefined : JSON.stringify(body ?? {}),
+      headers: { 'Content-Type': 'application/json', 'X-Voa-Code': code, 'X-Voa-Lang': getLocale() },
+      // `lang` = UI locale: the backend asks the provider for text in this language (hl)
+      body: method === 'GET' || method === 'HEAD' ? undefined : JSON.stringify(withLang(body)),
       signal: signals.length > 1 && AbortSignal.any ? AbortSignal.any(signals) : signals[0],
     });
   } catch (e) {
@@ -59,7 +78,7 @@ export async function api(name, body, { method, timeout = 90000, signal, query }
   let j = null;
   try { j = await r.json(); } catch { /* non-JSON body */ }
   if (r.status === 401) emit('auth:required', {});
-  if (!r.ok) throw new ApiError(j?.error || t('api.failed', 'Falha na pesquisa'), r.status, j);
+  if (!r.ok) throw new ApiError(errorText(j), r.status, j);
   rememberAccessCode(code);
   emit('api:done', { name, method }); // e.g. quota.js refreshes the monthly counter
   return j ?? {};

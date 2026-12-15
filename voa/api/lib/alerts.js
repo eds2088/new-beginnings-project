@@ -10,12 +10,19 @@
 //
 // Keys in the store:  a/<ownerHash>/<id>  -> alert JSON
 //                     d/<YYYY-MM-DD>      -> {checks: n}  (daily budget)
+// Concurrency: the daily budget is reserved BEFORE searching with a conditional write
+// (getWithMetadata + setJSON onlyIfMatch/onlyIfNew, retried), so parallel "Verificar agora"
+// clicks or function instances cannot spend past ALERT_MAX_DAILY. A manual check also claims
+// the alert itself (conditional write of checkingAt) and is refused within
+// ALERT_MIN_CHECK_MINUTES (default 30) of the previous check. createAlert re-lists after
+// writing and backs out when a concurrent create pushed it over a cap.
 // The owner token is a random secret kept in the browser; only its SHA-256 is stored.
 import { createHash, randomUUID } from 'node:crypto';
 import { params } from './params.js';
 import { normalize } from './normalize.js';
 import { serpSearch } from './providers/serpapi.js';
 import { HttpError } from './errors.js';
+import { uiLang } from './validate.js';
 import { notify as defaultNotify, channels } from './notify.js';
 
 const intEnv = (v, def, max) => {
@@ -26,7 +33,26 @@ export const limits = (env = process.env) => ({
   maxDaily: intEnv(env.ALERT_MAX_DAILY, 5, 50),
   perOwner: intEnv(env.ALERT_MAX_PER_OWNER, 5, 50),
   total: intEnv(env.ALERT_MAX_TOTAL, 30, 500),
+  minCheckMinutes: intEnv(env.ALERT_MIN_CHECK_MINUTES, 30, 24 * 60),
 });
+
+/** {data, etag} of a key (etag null when the store has no conditional writes). */
+async function readMeta(store, key) {
+  if (store.getWithMetadata) {
+    const r = await store.getWithMetadata(key, { type: 'json' });
+    return r ? { data: r.data ?? null, etag: r.etag || null } : { data: null, etag: null };
+  }
+  return { data: await store.get(key, { type: 'json' }), etag: null };
+}
+
+/** Write only if the key is unchanged since readMeta (etag) / still absent. Returns true when written. */
+async function writeIf(store, key, value, etag) {
+  const res = await store.setJSON(key, value, etag ? { onlyIfMatch: etag } : { onlyIfNew: true });
+  // Stores without conditional writes return undefined: accept.
+  return !res || res.modified !== false;
+}
+
+const pause = i => new Promise(r => setTimeout(r, Math.random() * 20 * i));
 
 export const ownerHash = token => createHash('sha256').update('voa-alerts:' + token).digest('hex').slice(0, 32);
 export const validOwner = t => typeof t === 'string' && /^[A-Za-z0-9_-]{20,80}$/.test(t);
@@ -55,6 +81,9 @@ export function validateAlert(body) {
     currency: typeof q.currency === 'string' && /^[A-Z]{3}$/.test(q.currency) ? q.currency : 'BRL',
     provider: 'google',
   };
+  // UI language of whoever created the alert (provider text in checks, Google Flights link)
+  const lang = uiLang(q.lang || body.lang);
+  if (lang !== 'pt-BR') query.lang = lang;
   try { params(query); } catch (e) { throw new HttpError(400, e.message); }
   const target = Number(body.target);
   if (!Number.isFinite(target) || target <= 0 || target > 1e8) throw new HttpError(400, 'Informe o preço-alvo (maior que zero).');
@@ -130,7 +159,26 @@ export async function createAlert(store, token, body, { env = process.env, now =
     lastError: null,
     channelReady: v.contact.type === 'none' ? true : !!ch[v.contact.type],
   };
-  await store.setJSON(`a/${owner}/${a.id}`, a);
+  const key = `a/${owner}/${a.id}`;
+  await store.setJSON(key, a);
+  // Check after write: a create running at the same time may have passed the checks above
+  // too. Whoever lists after both writes sees both and backs out, so the caps hold.
+  const after = (await readAll(store, `a/${owner}/`)).filter(x => x.alert.status !== 'expired');
+  // Canonical order (oldest first, then key): earlier alerts win, later ones back out.
+  const before = x => x.alert.createdAt < a.createdAt || (x.alert.createdAt === a.createdAt && x.key < key);
+  if (after.some(x => x.key !== key && before(x) && JSON.stringify(x.alert.query) === JSON.stringify(v.query))) {
+    await store.delete(key);
+    throw new HttpError(409, 'Você já tem um alerta para esta mesma busca.');
+  }
+  if (after.filter(before).length >= L.perOwner) {
+    await store.delete(key);
+    throw new HttpError(409, `Limite de ${L.perOwner} alertas ativos por pessoa. Apague um para criar outro.`);
+  }
+  const { blobs: allNow = [] } = await store.list({ prefix: 'a/' });
+  if (allNow.length > L.total) {
+    await store.delete(key);
+    throw new HttpError(409, 'O site atingiu o limite de alertas (protege a franquia gratuita). Tente mais tarde.');
+  }
   return a;
 }
 
@@ -153,13 +201,25 @@ export async function budget(store, env = process.env, now = Date.now()) {
   return { used: d.checks, max, left: Math.max(0, max - d.checks) };
 }
 
-async function spend(store, now) {
+/**
+ * Atomically take one search from today's budget. Returns the new count, or null when the
+ * budget is used up (or the counter kept conflicting).
+ */
+export async function reserve(store, env = process.env, now = Date.now()) {
   const key = `d/${today(now)}`;
-  const d = (await store.get(key, { type: 'json' })) || { checks: 0 };
-  d.checks++;
-  await store.setJSON(key, d);
-  return d.checks;
+  const max = limits(env).maxDaily;
+  for (let i = 0; i < 12; i++) {
+    if (i) await pause(i);
+    const { data, etag } = await readMeta(store, key);
+    const checks = data?.checks || 0;
+    if (checks >= max) return null;
+    if (await writeIf(store, key, { ...(data || {}), checks: checks + 1 }, etag)) return checks + 1;
+  }
+  console.error('[voa] alerts: daily budget update conflicted 12 times');
+  return null;
 }
+
+const dailyLimitError = max => new HttpError(429, `Limite diário de ${max} verificações atingido (protege a franquia). Tente amanhã.`);
 
 /** Default search: one Google Flights call through the normal pipeline (mock-aware). */
 export async function defaultSearch(query, env = process.env) {
@@ -173,8 +233,9 @@ const expired = (a, now) => a.query.slices[0].departure_date < today(now);
  * Check one alert (spends 1 search). Updates and saves it.
  * @returns {Promise<{alert, price, triggered, notified}>}
  */
-export async function checkOne(store, key, a, { env = process.env, now = Date.now(), search = defaultSearch, notify = defaultNotify } = {}) {
-  await spend(store, now);
+export async function checkOne(store, key, a, { env = process.env, now = Date.now(), search = defaultSearch, notify = defaultNotify, reserved = false } = {}) {
+  if (!reserved && (await reserve(store, env, now)) === null) throw dailyLimitError(limits(env).maxDaily);
+  delete a.checkingAt;
   let price = null;
   a.lastCheckedAt = new Date(now).toISOString();
   try {
@@ -213,17 +274,31 @@ export async function checkOne(store, key, a, { env = process.env, now = Date.no
 export async function checkNow(store, token, id, opts = {}) {
   const env = opts.env || process.env, now = opts.now || Date.now();
   if (!validOwner(token)) throw new HttpError(400, 'Token de alertas inválido.');
+  if (typeof id !== 'string' || !/^[a-f0-9]{16}$/.test(id)) throw new HttpError(400, 'Alerta inválido.');
   const key = `a/${ownerHash(token)}/${id}`;
-  const a = await store.get(key, { type: 'json' });
+  const { data: a, etag } = await readMeta(store, key);
   if (!a) throw new HttpError(404, 'Alerta não encontrado.');
   if (expired(a, now)) {
     a.status = 'expired';
     await store.setJSON(key, a);
     throw new HttpError(409, 'A data da viagem já passou; o alerta expirou.');
   }
-  const b = await budget(store, env, now);
-  if (b.left <= 0) throw new HttpError(429, `Limite diário de ${b.max} verificações atingido (protege a franquia). Tente amanhã.`);
-  return checkOne(store, key, a, opts);
+  const L = limits(env);
+  const minMs = L.minCheckMinutes * 60000;
+  const since = a.lastCheckedAt ? now - Date.parse(a.lastCheckedAt) : Infinity;
+  if (minMs && since >= 0 && since < minMs)
+    throw new HttpError(429, `Este alerta foi verificado há pouco. Tente de novo em ${Math.max(1, Math.ceil((minMs - since) / 60000))} min.`);
+  // Claim the alert so parallel clicks on it run one search at most (stale claims expire in 2 min).
+  if (a.checkingAt && now - Date.parse(a.checkingAt) < 120000 && now >= Date.parse(a.checkingAt))
+    throw new HttpError(409, 'Outra verificação está em andamento. Tente de novo em instantes.');
+  const claimed = { ...a, checkingAt: new Date(now).toISOString() };
+  if (!(await writeIf(store, key, claimed, etag))) throw new HttpError(409, 'Outra verificação está em andamento. Tente de novo em instantes.');
+  if ((await reserve(store, env, now)) === null) {
+    delete claimed.checkingAt;
+    await store.setJSON(key, claimed);
+    throw dailyLimitError(L.maxDaily);
+  }
+  return checkOne(store, key, claimed, { ...opts, reserved: true });
 }
 
 /**
@@ -251,10 +326,12 @@ export async function runChecks(store, opts = {}) {
   const due = all
     .filter(x => !x.purged && x.alert.status !== 'expired')
     .sort((a, b) => String(a.alert.lastCheckedAt || '').localeCompare(String(b.alert.lastCheckedAt || '')));
-  const b = await budget(store, env, now);
-  const pick = due.slice(0, b.left);
   const results = [];
-  for (const x of pick) results.push(await checkOne(store, x.key, x.alert, opts));
+  for (const x of due) {
+    // reserve each search atomically (manual checks may be spending at the same time)
+    if ((await reserve(store, env, now)) === null) break;
+    results.push(await checkOne(store, x.key, x.alert, { ...opts, reserved: true }));
+  }
   return {
     total: all.length,
     expired: expiredN,

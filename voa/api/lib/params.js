@@ -1,6 +1,6 @@
 // Translate the Voa search body into SerpApi query parameters.
 // Throws Error(message in pt-BR) on invalid input; the handler maps it to 400.
-import { validCode, validDate, validCurrency, isExplore } from './validate.js';
+import { validCode, validDate, validCurrency, isExplore, providerLang } from './validate.js';
 import { expandMetros } from '../../public/js/lib/metros.js';
 
 /** Expand metro codes (SAO -> GRU,CGH,VCP) in a code list string; non-strings pass through. */
@@ -55,7 +55,8 @@ export function params(b) {
   const p = {
     engine: explore ? 'google_travel_explore' : 'google_flights',
     gl: 'br',
-    hl: 'pt-br',
+    // provider text (airport names, amenities, baggage, fare names) in the UI language
+    hl: providerLang(b.lang),
     currency: validCurrency(b.currency) ? b.currency : 'BRL',
     ...paxParams({ adults, ages, infantSeat: b.infantSeat, cabin }),
     type: ({ one: 2, round: 1, multi: 3 })[type],

@@ -19,7 +19,7 @@
 import { $, esc, money, store, debounce } from './util.js';
 import { state, on } from './state.js';
 import { t, intlLocale } from './i18n.js';
-import { api } from './api.js';
+import { api, serverText } from './api.js';
 import { readQuery } from './form.js';
 import { registerCardSlot, registerCardAction, render } from './results.js';
 import { registerFilter } from './filters.js';
@@ -50,7 +50,10 @@ function sanitizeWallet(w) {
 
 // ---------- formatting ----------
 const int = n => Math.round(Number(n) || 0).toLocaleString(intlLocale());
-const kMiles = n => (n >= 1000 ? (n / 1000).toLocaleString(intlLocale(), { maximumFractionDigits: 1 }) + ' mil' : int(n));
+const kMiles = n => (n >= 1000 ? T('thousand', '{n} mil', { n: (n / 1000).toLocaleString(intlLocale(), { maximumFractionDigits: 1 }) }) : int(n));
+const dec = n => Number(n).toLocaleString(intlLocale(), { maximumFractionDigits: 2 });
+/** Program unit ('milhas' | 'pontos' in miles-core data) in the UI language. */
+const unitName = u => (u === 'pontos' ? T('unitPoints', 'pontos') : T('unitMiles', 'milhas'));
 const brl = n => money(n, 'BRL');
 const EST = () => `<span class="tag est">${esc(T('estimate', 'estimativa'))}</span>`;
 const programOptions = sel => PROGRAMS.map(p => `<option value="${p.id}"${p.id === sel ? ' selected' : ''}>${esc(p.name)}${p.legacy ? ' (ex-' + esc(p.legacy) + ')' : ''}</option>`).join('');
@@ -173,7 +176,7 @@ function verdictHtml(o) {
   return `<div class="mi-verdict mi-${v.choice}" role="status">
     <p>${head}</p>
     <p class="tiny">${esc(T('verdictLine', '{m} {u} {p} + {tx} de taxas ≈ {c} (milheiro a {r}) × {cash} em dinheiro. Você obteria {o} por milheiro.', {
-      m: int(q.miles), u: p?.unit || 'milhas', p: p?.name || '', tx: money(q.taxes || 0, v.cur), c: money(v.milesCost, v.cur),
+      m: int(q.miles), u: unitName(p?.unit), p: p?.name || '', tx: money(q.taxes || 0, v.cur), c: money(v.milesCost, v.cur),
       r: money(valueIn(v.program, v.cur), v.cur), cash: money(o.price, v.cur), o: money(v.obtained, v.cur),
     }))}</p></div>`;
 }
@@ -215,7 +218,7 @@ function moreHtml(o) {
     <div class="mi-more-body">
       ${realBest ? realBestHtml(o, realBest, tr) : ''}
       ${acc.length ? `<div><h4>${esc(T('accTitle', 'Acúmulo estimado com a compra em dinheiro'))}</h4>
-        <ul class="mi-list">${acc.slice(0, 4).map(a => `<li><span>${esc(a.name)}</span><b>~${esc(int(a.units * (tr?.seats || 1)))} ${esc(a.unit)}</b><small class="muted">≈ ${esc(brl(a.brl * (tr?.seats || 1)))}${a.credited < a.total ? ' · ' + esc(T('partial', '{c} de {t} trechos', { c: a.credited, t: a.total })) : ''}</small></li>`).join('')}</ul>
+        <ul class="mi-list">${acc.slice(0, 4).map(a => `<li><span>${esc(a.name)}</span><b>~${esc(int(a.units * (tr?.seats || 1)))} ${esc(unitName(a.unit))}</b><small class="muted">≈ ${esc(brl(a.brl * (tr?.seats || 1)))}${a.credited < a.total ? ' · ' + esc(T('partial', '{c} de {t} trechos', { c: a.credited, t: a.total })) : ''}</small></li>`).join('')}</ul>
         <p class="tiny muted">${esc(T('accNote', 'Regra prática para {n} pessoa(s){rt}, categoria básica e tarifa intermediária. Tarifas promocionais podem acumular menos (ou nada); confira a regra da tarifa.', { n: tr?.seats || 1, rt: acc[0].dirs > 1 ? T('rtAssumed', ', ida e volta (volta presumida parecida)') : '' }))}</p></div>`
         : o.kind === 'flight' ? `<p class="tiny muted">${esc(T('accNone', 'Nenhum dos 7 programas acumula com estas companhias (pela nossa tabela).'))}</p>` : ''}
       ${tr ? `<div><h4>${esc(T('estTitle', 'Quanto custaria em milhas'))} ${EST()}</h4>
@@ -374,7 +377,7 @@ async function runAwards() {
     awards.key = awardKey(q);
   } catch (e) {
     awards.error = e.message;
-    if (e.status === 501) awards.status = { enabled: false, reason: e.message };
+    if (e.status === 501) awards.status = { enabled: false, reason: e.message, reasonCode: e.body?.code };
   } finally {
     awards.loading = false;
     renderAwards();
@@ -398,7 +401,8 @@ function renderAwards() {
   const st = awards.status;
   if (!st) { box.innerHTML = `<p class="tiny muted">${esc(T('awChecking', 'Verificando…'))}</p>`; return; }
   if (!st.enabled) {
-    box.innerHTML = `<p class="mi-off">${esc(st.reason || T('awOff', 'Preços reais em milhas não estão ativados.'))}</p>
+    const reason = st.reasonCode ? serverText(st.reasonCode, st.reason) : st.reason;
+    box.innerHTML = `<p class="mi-off">${esc(reason || T('awOff', 'Preços reais em milhas não estão ativados.'))}</p>
       <p class="tiny">${esc(T('awManual', 'Entrada manual: abra o programa pelos links, veja o preço e toque em "Tenho o preço em milhas" no voo para o veredito.'))}</p>`;
     return;
   }
@@ -540,7 +544,7 @@ function updateSim() {
   const tr = transferPoints({ pointCost: sim.stCost, ratio: sim.stRatio, bonusPct: sim.stBonus, points: sim.stPts });
   const partner = src?.partners.includes(sim.stTo);
   $('st-out').innerHTML = tr ? `<div class="cs-big"><span>${esc(T('effective', 'Custo efetivo'))}</span> <b>${esc(brl(tr.effective))}</b> <span>${esc(T('perK', '/ mil'))}</span></div>
-    ${tr.received != null ? `<p class="tiny">${esc(T('trTotal', '{p} pontos viram {r} {u} ({m} por ponto).', { p: int(sim.stPts), r: int(tr.received), u: getProgram(sim.stTo).unit, m: String(tr.milesPerPoint).replace('.', ',') }))}</p>` : ''}
+    ${tr.received != null ? `<p class="tiny">${esc(T('trTotal', '{p} pontos viram {r} {u} ({m} por ponto).', { p: int(sim.stPts), r: int(tr.received), u: unitName(getProgram(sim.stTo).unit), m: dec(tr.milesPerPoint) }))}</p>` : ''}
     ${worth(tr.effective, sim.stTo)}
     ${partner ? '' : `<p class="tiny muted">${esc(T('notPartner', 'Parceria {a} → {b} não consta na nossa lista; confira se existe.', { a: src?.name, b: getProgram(sim.stTo).name }))}</p>`}` : `<p class="tiny muted">${esc(T('fill', 'Preencha os valores.'))}</p>`;
 }

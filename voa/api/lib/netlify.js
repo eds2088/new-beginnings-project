@@ -2,13 +2,15 @@
 //
 // - toNetlify(handler): wraps a Vercel/Express-style handler(req, res) where
 //   res has .status(n).json(x), so the same code runs on Netlify and server.js.
-// - json(body, status): JSON Response with no-store caching.
+// - json(body, status): JSON Response with no-store caching; known pt-BR messages in
+//   `error` / `reason` get a stable `code` / `reasonCode` (messages.js) for the UI to translate.
 // - readJson(request): parse body, returning null on invalid JSON.
 // - requireAccess(request): returns a 401 Response when the access code is wrong.
 import { accessOk, ACCESS_ERROR } from './access.js';
+import { withCodes } from './messages.js';
 
 export const json = (body, status = 200, headers = {}) =>
-  new Response(JSON.stringify(body), {
+  new Response(JSON.stringify(withCodes(body)), {
     status,
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers },
   });

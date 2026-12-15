@@ -156,10 +156,12 @@ test('awards: 501 with explanation when SEATS_AERO_KEY is missing', async () => 
     await assert.rejects(runAwards({ origin: 'GRU', destination: 'MIA', date: D }), e => e.status === 501);
     const g = await awardsFn(req('GET'));
     assert.equal(g.status, 200);
-    assert.deepEqual(await g.json(), { enabled: false, provider: null, reason: NOT_CONFIGURED });
+    assert.deepEqual(await g.json(), { enabled: false, provider: null, reason: NOT_CONFIGURED, reasonCode: 'awards_not_configured' });
     const p = await awardsFn(req('POST', { origin: 'GRU', destination: 'MIA', date: D }));
     assert.equal(p.status, 501);
-    assert.match((await p.json()).error, /SEATS_AERO_KEY/);
+    const pj = await p.json();
+    assert.match(pj.error, /SEATS_AERO_KEY/);
+    assert.equal(pj.code, 'awards_not_configured', 'stable code for the UI dictionary');
   });
 });
 

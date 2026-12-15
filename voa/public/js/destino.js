@@ -11,9 +11,10 @@
 // Results are cached per destination + dates in memory.
 import { $, esc } from './util.js';
 import { state, on } from './state.js';
-import { t, intlLocale } from './i18n.js';
+import { t, intlLocale, getLocale } from './i18n.js';
 import { api } from './api.js';
 import { weatherInfo } from './lib/country-info.js';
+import { localizeCountry } from './lib/country-text.js';
 import { hoursText } from './lib/itinerary.js';
 
 const cache = new Map();
@@ -28,6 +29,37 @@ const deg = v => (Number.isFinite(v) ? Math.round(v) + '°' : '–');
 
 const VISA_CLS = { domestic: 'ok', id: 'ok', free: 'ok', eta: 'warn', evisa: 'warn', visa: 'bad' };
 const YF_CLS = { none: 'ok', check: 'warn', required: 'bad' };
+const VISA_LABEL = {
+  domestic: () => t('ds.vlDomestic', 'Viagem nacional'),
+  id: () => t('ds.vlId', 'Sem visto · RG aceito'),
+  free: () => t('ds.vlFree', 'Sem visto'),
+  eta: () => t('ds.vlEta', 'Autorização eletrônica'),
+  evisa: () => t('ds.vlEvisa', 'Visto eletrônico / na chegada'),
+  visa: () => t('ds.vlVisa', 'Visto obrigatório'),
+};
+const YF_LABEL = {
+  required: () => t('ds.yfRequired', 'Febre amarela: certificado exigido'),
+  check: () => t('ds.yfCheck', 'Febre amarela: pode ser exigida'),
+  none: () => t('ds.yfNone', 'Sem vacina obrigatória'),
+};
+const WEATHER = {
+  clear: () => t('ds.wClear', 'Céu limpo'),
+  fewClouds: () => t('ds.wFewClouds', 'Poucas nuvens'),
+  partly: () => t('ds.wPartly', 'Parcialmente nublado'),
+  cloudy: () => t('ds.wCloudy', 'Nublado'),
+  fog: () => t('ds.wFog', 'Neblina'),
+  drizzle: () => t('ds.wDrizzle', 'Garoa'),
+  rain: () => t('ds.wRain', 'Chuva'),
+  heavyRain: () => t('ds.wHeavyRain', 'Chuva forte'),
+  snow: () => t('ds.wSnow', 'Neve'),
+  storm: () => t('ds.wStorm', 'Tempestade'),
+  none: () => t('ds.wNone', 'Sem descrição'),
+};
+/** weatherInfo() with its label in the UI language. */
+const weather = code => {
+  const wi = weatherInfo(code);
+  return { ...wi, label: WEATHER[wi.key] ? WEATHER[wi.key]() : wi.label };
+};
 
 function weatherHtml(w, err) {
   if (!w) return `<div class="ds-weather"><h3>${esc(t('ds.weather', 'Tempo'))}</h3><p class="muted">${esc(err || t('ds.noWeather', 'Clima indisponível para este destino.'))}</p></div>`;
@@ -42,7 +74,7 @@ function weatherHtml(w, err) {
     <div class="ds-sum"><span><b>${deg(s.avgMax)}</b> / ${deg(s.avgMin)} <small>${esc(t('ds.avg', 'média máx./mín.'))}</small></span>${s.rainyDays != null ? `<span><b>${s.rainyDays}</b> <small>${esc(t('ds.rainy', 'dia(s) com chuva (≥1 mm)'))}</small></span>` : ''}</div>
     <ol class="ds-days">${w.days.map(d => {
       const label = forecast ? dayLabel(d.date) : d.date.slice(8, 10) + '/' + d.date.slice(5, 7);
-      const wi = weatherInfo(d.code);
+      const wi = weather(d.code);
       return `<li title="${esc(wi.label)}"><small>${esc(label)}</small><span class="ds-ico" aria-hidden="true">${wi.icon}</span><span class="sr-only">${esc(wi.label)}</span><b>${deg(d.max)}</b><small>${deg(d.min)}</small>${Number.isFinite(d.rainProb) ? `<small class="ds-rain">💧${Math.round(d.rainProb)}%</small>` : Number.isFinite(d.rain) && d.rain >= 1 ? `<small class="ds-rain">💧${Math.round(d.rain)} mm</small>` : ''}</li>`;
     }).join('')}</ol>
     <p class="tiny muted">${esc(t('ds.wsrc', 'Dados: Open-Meteo.'))}</p>
@@ -54,7 +86,12 @@ function tile(icon, title, body, cls = '') {
 }
 
 function infoHtml(r) {
-  const i = r.info;
+  // visa / vaccine prose and labels in the UI language (country-text.js; pt-BR is the source)
+  const i = r.info && localizeCountry({
+    ...r.info,
+    visaLabel: VISA_LABEL[r.info.visa?.level]?.() || r.info.visaLabel,
+    yfLabel: YF_LABEL[r.info.yf]?.() || r.info.yfLabel,
+  }, getLocale());
   const tz = r.time;
   const tiles = [];
   if (tz) {
@@ -77,7 +114,7 @@ function infoHtml(r) {
 
 function html(r) {
   const a = r.airport;
-  return `<div class="ri-head"><h2><span aria-hidden="true">${esc(r.flag || '📍')}</span> ${esc(t('ds.title', 'Sobre {city}', { city: a.city }))}</h2><span class="tiny muted">${esc(a.country)}${a.uf ? ' · ' + esc(a.uf) : ''} · ${esc(a.iata)}</span></div>
+  return `<div class="ri-head"><h2><span aria-hidden="true">${esc(r.flag || '📍')}</span> ${esc(t('ds.title', 'Sobre {city}', { city: a.city }))}</h2><span class="tiny muted">${esc(r.info?.cc ? cap(dn('region', r.info.cc)) : a.country)}${a.uf ? ' · ' + esc(a.uf) : ''} · ${esc(a.iata)}</span></div>
     ${weatherHtml(r.weather, r.weatherError)}
     ${infoHtml(r)}
     <p class="ds-warn" role="note"><b>⚠️ ${esc(t('ds.confirm', 'Confirme em fontes oficiais.'))}</b> ${esc(t('ds.confirmTxt', 'Regras de entrada e de vacinação mudam. Dados de referência revisados em {d}.', { d: r.info?.reviewed ? r.info.reviewed.split('-').reverse().join('/') : '—' }))}

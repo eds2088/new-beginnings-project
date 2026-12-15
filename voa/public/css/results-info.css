@@ -196,9 +196,14 @@ body.cmp-on main { padding-bottom: 96px; }
 @media (max-width: 700px) {
   .map-canvas { height: 300px; }
   .cmp-info > b { font-size: 13px; }
-  .cmp-chip span { display: none; }
+  /* keep the airline logo so each ✕ says which flight it removes; hide only the long label */
+  .cmp-chip > span:not(.al-logo) { display: none; }
+  .cmp-info { flex: 1 1 100%; flex-wrap: nowrap; }
+  .cmp-info > b { white-space: nowrap; }
+  .cmp-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+  .cmp-chip { flex: none; }
   .cmp-btns { flex: 1; }
-  .cmp-btns button { flex: 1; }
+  .cmp-btns button { flex: 1; white-space: nowrap; padding: 0 14px; }
   body.cmp-on.has-results .flt-fab { bottom: calc(max(var(--sp-4), env(safe-area-inset-bottom)) + 84px); }
   body.cmp-on .toasts { bottom: 150px; }
   .cmp-dialog { width: 100vw; max-width: 100vw; max-height: 92vh; margin: auto 0 0; border-radius: 24px 24px 0 0; padding: 0 var(--sp-3) max(var(--sp-3), env(safe-area-inset-bottom)); }
