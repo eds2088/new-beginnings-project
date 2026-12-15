@@ -9,6 +9,7 @@ import { json } from '../../api/lib/netlify.js';
 import { alertStore } from '../../api/lib/alerts-store.js';
 import { runChecks } from '../../api/lib/alerts.js';
 import { mockEnabled } from '../../api/lib/providers/mock.js';
+import { purgeGuard } from '../../api/lib/access.js';
 
 export default async (request, context) => {
   // local server.js: only with the mock (never spend real quota by opening a URL)
@@ -16,6 +17,7 @@ export default async (request, context) => {
   try {
     const store = await alertStore();
     const summary = await runChecks(store);
+    try { summary.guardPurged = await purgeGuard(); } catch { /* best effort */ }
     console.log('[voa] check-alerts', JSON.stringify(summary));
     return json(summary);
   } catch (e) {

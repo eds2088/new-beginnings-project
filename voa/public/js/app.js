@@ -1,7 +1,7 @@
 // Entry point (ES module). Initializes every module in order.
 // Core modules first, then feature modules. A failing feature module is
 // logged and skipped so the core search keeps working.
-import { emit } from './state.js';
+import { emit, on } from './state.js';
 import * as i18n from './i18n.js';
 import * as form from './form.js';
 import * as filters from './filters.js';
@@ -48,3 +48,7 @@ for (const [name, m] of Object.entries(features)) {
 }
 emit('app:ready', {});
 document.documentElement.dataset.voaReady = '1';
+
+// Result-dependent panels (filters sidebar, "Preço no bolso") appear after the first search
+// (css: body:not(.searched)); before that they would only show empty controls.
+on('search:done', () => document.body.classList.add('searched'));

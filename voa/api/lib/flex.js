@@ -21,7 +21,7 @@ export const cheapestOffer = offers => offers.reduce((m, o) => (typeof o.price =
 /** Validate cost confirmation: the user must have seen and accepted exactly `calls`. */
 export function confirmCost(body, calls) {
   if (body.confirmCalls !== calls) {
-    throw new HttpError(409, `Esta ação usa ${calls} consulta(s) da franquia. Confirme o custo para continuar.`, { calls });
+    throw new HttpError(409, `Esta ação usa ${calls} ${calls === 1 ? 'consulta' : 'consultas'} da franquia. Confirme o custo para continuar.`, { calls });
   }
 }
 

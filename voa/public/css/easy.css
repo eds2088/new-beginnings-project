@@ -16,6 +16,11 @@ button.small, a.small { padding: 6px 10px; font-size: 13px; }
   gap: var(--sp-3);
 }
 .fields.leg > label { min-width: 0; }
+/* multi-city: "Trecho N" heading and a divider per leg (out of the grid flow) */
+#legs.multi .fields.leg { position: relative; padding-top: 26px; }
+#legs.multi .fields.leg + .fields.leg { border-top: 1px solid var(--c-line); padding-top: 34px; }
+#legs.multi .fields.leg::before { content: attr(data-title); position: absolute; left: 0; top: 4px; font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--c-primary); }
+#legs.multi .fields.leg + .fields.leg::before { top: 12px; }
 .fields.leg .ap-near { grid-column: 1 / -1; }
 @media (max-width: 700px) {
   .fields.leg { grid-template-columns: minmax(0, 1fr) auto; }
@@ -35,6 +40,7 @@ button.small, a.small { padding: 6px 10px; font-size: 13px; }
 .ap-field.disabled { background: var(--c-bg); opacity: .6; cursor: not-allowed; }
 .ap-field.with-geo { padding-right: 40px; }
 .ap-field input { border: 0; padding: 7px 4px; flex: 1 1 90px; min-width: 70px; background: transparent; outline: none; box-shadow: none; }
+.ap-field.has-chips input { min-width: 7.5em; }
 .ap-chips { display: contents; list-style: none; margin: 0; padding: 0; }
 .ap-chip {
   display: inline-flex; align-items: center; gap: 5px; max-width: 100%;
@@ -122,7 +128,8 @@ button.small, a.small { padding: 6px 10px; font-size: 13px; }
 .pax-ages { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; padding: 8px 0; }
 .pax-age { min-width: 0; font-weight: 500; }
 .pax-age select { padding: 8px; }
-.pax-age select.missing { border-color: var(--c-bad); background: #fff4f2; }
+.pax-age select.missing { border-color: var(--c-bad); background-color: #fff4f2; }
+.pax-head, .pax-backdrop { display: none; }
 .pax-seat { border: 0; padding: 4px 0 8px; margin: 0; display: flex; gap: var(--sp-4); flex-wrap: wrap; }
 .pax-seat legend { font-size: var(--fs-xs); font-weight: 650; padding: 0; margin-bottom: 4px; }
 .pax-seat label { flex-direction: row; align-items: center; min-width: 0; flex: none; font-weight: 500; font-size: 14px; }
@@ -132,7 +139,11 @@ button.small, a.small { padding: 6px 10px; font-size: 13px; }
 .pax-foot small { font-weight: 400; }
 .pax-foot button { flex: none; }
 @media (max-width: 600px) {
-  .pop-card.pax-pop { position: fixed; top: auto; bottom: 0; left: 0; right: 0; width: auto; border-radius: var(--radius-lg) var(--radius-lg) 0 0; max-height: 85vh; overflow-y: auto; }
+  .pop-card.pax-pop { position: fixed; top: auto; bottom: 0; left: 0; right: 0; width: auto; border-radius: var(--radius-lg) var(--radius-lg) 0 0; max-height: 85vh; overflow-y: auto; z-index: 60; padding-top: 8px; }
+  /* bottom sheet: title + close, page dimmed behind */
+  .pax-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--c-line); font-size: 17px; }
+  .pax-x { width: 40px; height: 40px; padding: 0; border-radius: 999px; background: var(--c-bg); color: var(--c-text); font-size: 16px; }
+  .pax-backdrop:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 59; background: rgba(10, 8, 30, .5); }
 }
 
 /* --- recent searches --- */

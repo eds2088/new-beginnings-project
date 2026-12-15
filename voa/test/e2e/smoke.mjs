@@ -98,6 +98,13 @@ async function search(page) {
   await page.waitForFunction(() => !document.getElementById('search').disabled && /resultados|indispon|inválid|Confira|Selecione/.test(document.getElementById('status').textContent), null, { timeout: 15000 });
 }
 
+/** Click a card action; on phones the secondary actions sit under the card's "⋯" button. */
+async function cardAction(page, art, action) {
+  const sel = `${art} [data-action="${action}"]`;
+  if (!(await page.isVisible(sel)) && await page.isVisible(`${art} [data-act-more]`)) await page.click(`${art} [data-act-more]`);
+  await page.click(sel);
+}
+
 async function viewport(browser, width) {
   console.log(`\n[${width}px]`);
   const page = await browser.newPage({ viewport: { width, height: 900 } });
@@ -284,11 +291,12 @@ async function prices(browser, width) {
   await page.waitForFunction(() => document.documentElement.dataset.voaReady === '1', null, { timeout: 10000 });
 
   check(await page.locator('#currency option').count() >= 14 && await page.inputValue('#currency') === 'BRL', 'currency selector (>= 14 currencies, BRL default)');
-  check(await page.isVisible('#money-tools'), 'money tools panel visible');
+  check(!(await page.isVisible('#money-tools')) && !(await page.isVisible('#filters')), 'price panel and filters hidden before the first search');
   await page.selectOption('#type', 'one');
   await page.fill('#legs .destination', 'MIA');
   await page.fill('#legs .date', OUT);
   await search(page);
+  check(await page.isVisible('#money-tools'), 'money tools panel visible after a search');
   await page.waitForSelector('#results article .pm-alt', { timeout: 5000 }).catch(() => {});
   check(/US\$/.test(await page.textContent('#results article:first-child .pm-alt').catch(() => '')), 'secondary currency (≈ US$) beside price');
   check(/\/pessoa/.test(await page.textContent('#results article:first-child .pm-split').catch(() => '')), 'group total and per person shown (2 adults)');
@@ -309,7 +317,7 @@ async function prices(browser, width) {
   check(await page.locator('#results .pm-bags').count() === 0, 'bags off removes estimate');
 
   // card simulator
-  await page.click('#results article:first-child [data-action="card-sim"]');
+  await cardAction(page, '#results article:first-child', 'card-sim');
   const simPrice = Number(await page.inputValue('#cs-price'));
   check(simPrice === Number(await page.$eval('#results article:first-child .price', el => el.textContent.replace(/[^\d,]/g, '').replace(',', '.'))), 'card simulator prefilled from the flight');
   await page.check('#cs-intl');
@@ -445,7 +453,7 @@ async function milesGroup(browser, width) {
 
   // per-card verdict
   const card = page.locator('#results article').first();
-  await card.locator('[data-action="miles-quote"]').click();
+  await cardAction(page, '#results article:first-child', 'miles-quote');
   await card.locator('[data-mq="miles"]').fill('20000');
   await card.locator('[data-mq="taxes"]').fill('100');
   check(/Use milhas/.test(await card.locator('.mi-verdict').textContent()) && /economia de/.test(await card.locator('.mi-verdict').textContent()), 'card verdict "Use milhas" with savings');
@@ -689,7 +697,7 @@ async function resultsInfo(browser, width) {
   check(await page.locator('#results article:first-child details.seg-details').count() === 1, 'segment details kept (collapsed)');
 
   // 42 compare (cap 4)
-  const cmp = i => page.click(`#results article:nth-child(${i}) [data-action="cmp-toggle"]`);
+  const cmp = i => cardAction(page, `#results article:nth-child(${i})`, 'cmp-toggle');
   await cmp(1);
   check(await page.isVisible('#compare-tray') && await page.isDisabled('#cmp-open'), 'tray appears; needs 2 to compare');
   await cmp(2);
@@ -707,7 +715,7 @@ async function resultsInfo(browser, width) {
   check(await page.isHidden('#compare-tray'), '"Limpar" empties the tray');
 
   // 43 favorites (persist across reload)
-  await page.click('#results article:first-child [data-action="fav"]');
+  await cardAction(page, '#results article:first-child', 'fav');
   check(await page.isVisible('#favorites') && await page.locator('#favorites .fav-item').count() === 1, 'favorite saved in the panel');
   check((await page.textContent('#fav-shortcut')).includes('1'), 'header shortcut ★ 1');
   await page.reload({ waitUntil: 'load' });
@@ -857,7 +865,7 @@ async function appearance(browser, width) {
   check(await usedOf() === used0 + 1, `quota counter +1 after one search (${used0} → ${await usedOf()})`);
 
   // share one flight (no Web Share API in headless Chromium -> WhatsApp / copy)
-  await page.click('#results article:first-child [data-action="share"]');
+  await cardAction(page, '#results article:first-child', 'share');
   const wa = await page.getAttribute('#results article:first-child .share-pop a', 'href').catch(() => '');
   check(/^https:\/\/wa\.me\/\?text=.*GRU.*MIA/.test(decodeURIComponent(wa || '')), 'share a flight: WhatsApp text with the route');
 

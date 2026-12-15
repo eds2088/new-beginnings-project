@@ -9,7 +9,7 @@
 // Renders into #price-tools (created by timeline.js inside #timeline).
 import { $, esc, money, fmt, today } from './util.js';
 import { state, on, emit } from './state.js';
-import { t } from './i18n.js';
+import { t, pl } from './i18n.js';
 import { api } from './api.js';
 import { setStatus } from './results.js';
 import { typeChange } from './form.js';
@@ -27,8 +27,14 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const fmtMonth = ym => cap(new Intl.DateTimeFormat(fmt.locale, { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(ym + '-01T00:00:00Z')));
 const fmtDay = iso => new Intl.DateTimeFormat(fmt.locale, { timeZone: 'UTC', weekday: 'short', day: '2-digit', month: '2-digit' }).format(new Date(iso + 'T00:00:00Z'));
 /** Compact number for small calendar cells ("2,3 mil"); the currency is in the heading. */
-const compact = n => Number(n).toLocaleString(fmt.locale, { notation: 'compact', maximumFractionDigits: n >= 10000 ? 0 : 1 });
-const stopsTxt = s => (s == null ? '' : s === 0 ? t('pt.direct', 'direto') : t('pt.stops', '{n} conexão(ões)', { n: s }));
+/** Short price for the narrow calendar cells: 2300 -> "2,3k", 12400 -> "12k", 870 -> "870" (fits a 360px phone). */
+const compact = n => {
+  const v = Number(n);
+  if (!(Math.abs(v) >= 1000)) return Math.round(v).toLocaleString(fmt.locale);
+  const k = v / 1000;
+  return t('cal.k', '{n}k', { n: k.toLocaleString(fmt.locale, { maximumFractionDigits: Math.abs(k) >= 10 ? 0 : 1 }) });
+};
+const stopsTxt = s => (s == null ? '' : s === 0 ? t('pt.direct', 'direto') : pl(s, t('pt.stops.one', '{n} conexão', { n: s }), t('pt.stops', '{n} conexões', { n: s })));
 const query = () => (baseQuery ? { ...baseQuery, departureToken: undefined, bookingToken: undefined } : null);
 
 function markup() {
@@ -157,7 +163,7 @@ async function runCalendar() {
       const r = await api('price-calendar', { ...p.q, calendar: { month: $('cal-month').value, samples: +$('cal-n').value }, confirmCalls: p.cal.calls });
       renderCalendar(r);
       const failed = r.days.filter(d => d.error).length;
-      $('cal-msg').textContent = failed ? t('cal.partial', '{n} data(s) sem resposta do provedor.', { n: failed }) : '';
+      $('cal-msg').textContent = failed ? pl(failed, t('cal.partial.one', '{n} data sem resposta do provedor.', { n: failed }), t('cal.partial', '{n} datas sem resposta do provedor.', { n: failed })) : '';
     } catch (e) {
       $('cal-out').innerHTML = '';
       $('cal-msg').textContent = e.message;

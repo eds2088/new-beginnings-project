@@ -8,7 +8,7 @@
 // that shows the cost. Emits favorites:change {count}.
 import { $, esc, money, store } from './util.js';
 import { state, on, emit } from './state.js';
-import { t, intlLocale } from './i18n.js';
+import { t, pl, intlLocale } from './i18n.js';
 import { registerCardSlot, registerCardAction } from './results.js';
 import { applyQuery } from './form.js';
 import { offerKey, snapshot } from './lib/offers-core.js';
@@ -69,7 +69,7 @@ function itemHtml(f) {
   const it = o.kind === 'flight' ? buildItinerary(o) : null;
   const title = it ? `${it.start.code} → ${it.end.code}` : (o.name || o.destination);
   const sub = it
-    ? `${dateLabel(it.start.date)} · ${it.start.time} → ${it.end.time}${it.end.plusDays ? ' (' + dayMark(it.end.plusDays) + ')' : ''} · ${fmtDuration(o.minutes)} · ${o.stops ? t('fav.stops', '{n} conexão(ões)', { n: o.stops }) : t('fav.direct', 'direto')}`
+    ? `${dateLabel(it.start.date)} · ${it.start.time} → ${it.end.time}${it.end.plusDays ? ' (' + dayMark(it.end.plusDays) + ')' : ''} · ${fmtDuration(o.minutes)} · ${o.stops ? pl(o.stops, t('fav.stops.one', '{n} conexão', { n: o.stops }), t('fav.stops', '{n} conexões', { n: o.stops })) : t('fav.direct', 'direto')}`
     : [o.country, o.date && `${dateLabel(o.date)}${o.back ? ' → ' + dateLabel(o.back) : ''}`].filter(Boolean).join(' · ');
   const cur = o.currency || 'BRL';
   const diff = Number.isFinite(f.lastPrice) && f.lastPrice !== f.savedPrice ? f.lastPrice - f.savedPrice : 0;

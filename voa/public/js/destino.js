@@ -11,7 +11,7 @@
 // Results are cached per destination + dates in memory.
 import { $, esc } from './util.js';
 import { state, on } from './state.js';
-import { t, intlLocale, getLocale } from './i18n.js';
+import { t, pl, intlLocale, getLocale } from './i18n.js';
 import { api } from './api.js';
 import { weatherInfo } from './lib/country-info.js';
 import { localizeCountry } from './lib/country-text.js';
@@ -71,7 +71,7 @@ function weatherHtml(w, err) {
   return `<div class="ds-weather">
     <h3>${esc(forecast ? t('ds.weatherF', 'Previsão do tempo') : t('ds.weatherC', 'Clima esperado'))} ${forecast ? '' : `<span class="tag est">${esc(t('ds.estimate', 'estimativa'))}</span>`}</h3>
     <p class="tiny muted">${esc(head)}${forecast ? '' : ' · ' + esc(t('ds.climateNote', 'referência histórica, não é previsão'))}</p>
-    <div class="ds-sum"><span><b>${deg(s.avgMax)}</b> / ${deg(s.avgMin)} <small>${esc(t('ds.avg', 'média máx./mín.'))}</small></span>${s.rainyDays != null ? `<span><b>${s.rainyDays}</b> <small>${esc(t('ds.rainy', 'dia(s) com chuva (≥1 mm)'))}</small></span>` : ''}</div>
+    <div class="ds-sum"><span><b>${deg(s.avgMax)}</b> / ${deg(s.avgMin)} <small>${esc(t('ds.avg', 'média máx./mín.'))}</small></span>${s.rainyDays != null ? `<span><b>${s.rainyDays}</b> <small>${esc(pl(s.rainyDays, t('ds.rainy.one', 'dia com chuva (≥1 mm)'), t('ds.rainy', 'dias com chuva (≥1 mm)')))}</small></span>` : ''}</div>
     <ol class="ds-days">${w.days.map(d => {
       const label = forecast ? dayLabel(d.date) : d.date.slice(8, 10) + '/' + d.date.slice(5, 7);
       const wi = weather(d.code);

@@ -9,7 +9,7 @@
 // No provider calls. Pure logic: lib/offers-core.js (compareRows, toggleCapped).
 import { $, esc, money, store } from './util.js';
 import { state, on, emit } from './state.js';
-import { t } from './i18n.js';
+import { t, intlLocale } from './i18n.js';
 import { registerCardSlot, registerCardAction } from './results.js';
 import { findAirport } from './catalog.js';
 import { offerKey, snapshot, compareRows, toggleCapped, COMPARE_MAX } from './lib/offers-core.js';
@@ -22,6 +22,11 @@ let list = (store.get(KEY, []) || []).filter(x => x && x.key && x.offer).slice(0
 const keyOf = x => x.key;
 const has = o => list.some(x => x.key === offerKey(o));
 const tzOf = code => findAirport(code)?.tz || null;
+/** "2027-01-14" -> "qui., 14/01" (UI locale); anything else passes through. */
+const fmtDate = iso => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) return String(iso || '');
+  try { return new Intl.DateTimeFormat(intlLocale(), { timeZone: 'UTC', weekday: 'short', day: '2-digit', month: '2-digit' }).format(new Date(iso + 'T00:00:00Z')); } catch { return iso; }
+};
 
 function save() { store.set(KEY, list); }
 
@@ -91,8 +96,8 @@ const fmtVal = (row, v, o) => {
     case 'co2': return esc(v + ' kg');
     case 'legroom': return esc(v + ' cm');
     case 'wifi': case 'power': return v ? `<span class="cmp-yes">${esc(t('cmp.yes', 'Sim'))}</span>` : `<span class="muted">${esc(t('cmp.no', 'Não'))}</span>`;
-    case 'depart': return `<b>${esc(v.time)}</b> ${esc(v.code)}<br><small>${esc(v.date)}</small>`;
-    case 'arrive': return `<b>${esc(v.time)}</b>${v.plusDays ? `<sup class="itin-plus">${esc(dayMark(v.plusDays))}</sup>` : ''} ${esc(v.code)}<br><small>${esc(v.date)}</small>`;
+    case 'depart': return `<b>${esc(v.time)}</b> ${esc(v.code)}<br><small>${esc(fmtDate(v.date))}</small>`;
+    case 'arrive': return `<b>${esc(v.time)}</b>${v.plusDays ? `<sup class="itin-plus">${esc(dayMark(v.plusDays))}</sup>` : ''} ${esc(v.code)}<br><small>${esc(fmtDate(v.date))}</small>`;
     default: return esc(v);
   }
 };

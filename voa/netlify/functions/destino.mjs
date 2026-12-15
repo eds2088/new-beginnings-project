@@ -7,7 +7,7 @@ import { destinoInfo } from '../../api/lib/destino.js';
 
 export default async request => {
   if (request.method !== 'GET') return json({ error: 'Use GET' }, 405);
-  const denied = requireAccess(request);
+  const denied = await requireAccess(request);
   if (denied) return denied;
   const u = new URL(request.url).searchParams;
   const iata = String(u.get('iata') || '').toUpperCase();

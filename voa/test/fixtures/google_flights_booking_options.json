@@ -66,6 +66,7 @@
     {
       "together": {
         "book_with": "LATAM",
+        "airline": true,
         "airline_logos": [
           "https://www.gstatic.com/flights/airline_logos/70px/LA.png"
         ],
@@ -98,6 +99,7 @@
     {
       "together": {
         "book_with": "LATAM",
+        "airline": true,
         "airline_logos": [
           "https://www.gstatic.com/flights/airline_logos/70px/LA.png"
         ],

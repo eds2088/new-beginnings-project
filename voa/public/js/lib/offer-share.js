@@ -19,7 +19,7 @@ export function offerShareText(o, { url = '', price = '', t = id } = {}) {
   const dep = o?.segments?.[0]?.depart;
   if (dep) bits.push(String(dep).replace(/^(\d{4})-(\d{2})-(\d{2})\s*/, '$3/$2 '));
   else if (o?.date) bits.push(String(o.date).replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3/$2/$1') + (o.back ? ' → ' + String(o.back).replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3/$2/$1') : ''));
-  if (Number.isFinite(o?.stops)) bits.push(o.stops === 0 ? t('share.direct', 'direto') : t('share.stops', '{n} conexão(ões)', { n: o.stops }));
+  if (Number.isFinite(o?.stops)) bits.push(o.stops === 0 ? t('share.direct', 'direto') : (o.stops === 1 ? t('share.stops.one', '{n} conexão', { n: o.stops }) : t('share.stops', '{n} conexões', { n: o.stops })));
   if (bits.length) parts.push(bits.join(' · '));
   parts.push(t('share.found', 'Achei no Voa — confira o preço antes de comprar:'));
   if (url) parts.push(url);

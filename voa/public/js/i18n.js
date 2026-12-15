@@ -19,7 +19,7 @@
 // The language picker (#lang) lives in #header-tools.
 import { emit } from './state.js';
 import { fmt, store, esc } from './util.js';
-import { LOCALES, DEFAULT_LOCALE, pickLocale, localeInfo, interpolate } from './lib/i18n-core.js';
+import { LOCALES, DEFAULT_LOCALE, pickLocale, localeInfo, interpolate, pluralOne } from './lib/i18n-core.js';
 
 const KEY = 'voa:lang';
 let locale = DEFAULT_LOCALE;
@@ -29,6 +29,12 @@ export function t(key, fallback = key, vars) {
   const s = Object.prototype.hasOwnProperty.call(dict, key) ? dict[key] : fallback;
   return interpolate(s, vars);
 }
+
+/**
+ * Plural pick: pl(n, singularText, pluralText), where both texts are plain t() calls
+ * (keys "<key>.one" and "<key>") so the extractor and the dictionaries see them.
+ */
+export const pl = (n, one, other) => (pluralOne(intlLocale(), n) ? one : other);
 
 export const getLocale = () => locale;
 export const intlLocale = () => localeInfo(locale).intl;

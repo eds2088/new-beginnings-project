@@ -54,7 +54,7 @@ test('backend messages get stable codes (+ vars) and every code is translated', 
   assert.deepEqual(messageCode('Consulta indisponível (provedor: quota). Verifique a chave, a franquia e a disponibilidade do provedor.'), { code: 'provider_unavailable', vars: { provider: 'quota' } });
   assert.equal(messageCode('algo novo'), null);
   assert.deepEqual(withCodes({ error: 'Alerta não encontrado.' }), { error: 'Alerta não encontrado.', code: 'alerts_not_found' });
-  const denied = requireAccess({ headers: new Headers({ 'x-voa-code': 'x' }) }, { VOA_ACCESS_CODE: 'segredo' });
+  const denied = await requireAccess({ headers: new Headers({ 'x-voa-code': 'x' }) }, { VOA_ACCESS_CODE: 'segredo', VOA_MOCK: '1' });
   assert.equal(denied.status, 401);
   assert.deepEqual(await denied.json(), { error: 'Código de acesso incorreto.', code: 'access_denied' });
   assert.deepEqual(await json({ ok: 1 }).json(), { ok: 1 });

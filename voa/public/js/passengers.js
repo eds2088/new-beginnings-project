@@ -15,7 +15,10 @@ import { getPassengers, setPassengers } from './form.js';
 
 const MAX = 9;
 let st = { adults: 1, kids: [], babies: [], seat: false };
-let btn, pop, syncing = false;
+let btn, pop, backdrop, syncing = false;
+// Validation state: a missing child age is flagged only after that select lost focus
+// (touched) or after "Concluir" / Buscar (showAll) — not as soon as the child is added.
+let touched = new Set(), showAll = false;
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -53,13 +56,15 @@ function stepper(key, label, hint, value, canDec, canInc) {
     </div></div>`;
 }
 
+const flagged = (kind, i, value) => value === '' && kind === 'kids' && (showAll || touched.has(i));
+
 function ageSelect(kind, i, value) {
   const opts = kind === 'kids'
     ? Array.from({ length: 16 }, (_, j) => j + 2).map(a => [a, t('pax.years', '{n} anos', { n: a })])
     : [[0, t('pax.under1', 'Menos de 1 ano')], [1, t('pax.one', '1 ano')]];
   const n = i + 1;
   const label = kind === 'kids' ? t('pax.childAge', 'Idade da criança {n}', { n }) : t('pax.babyAge', 'Idade do bebê {n}', { n });
-  return `<label class="pax-age">${esc(label)}<select data-kind="${kind}" data-i="${i}" ${value === '' ? 'class="missing"' : ''}>
+  return `<label class="pax-age">${esc(label)}<select data-kind="${kind}" data-i="${i}" ${flagged(kind, i, value) ? 'class="missing" aria-invalid="true"' : ''}>
     ${kind === 'kids' ? `<option value="" ${value === '' ? 'selected' : ''}>${esc(t('pax.choose', 'Selecione'))}</option>` : ''}
     ${opts.map(([v, l]) => `<option value="${v}" ${String(v) === String(value) ? 'selected' : ''}>${esc(l)}</option>`).join('')}
   </select></label>`;
@@ -67,7 +72,7 @@ function ageSelect(kind, i, value) {
 
 function render() {
   const full = total() >= MAX;
-  const missing = st.kids.some(a => a === '');
+  const missing = st.kids.some((a, i) => flagged('kids', i, a));
   pop.querySelector('.pax-body').innerHTML =
     stepper('adults', t('pax.adultsL', 'Adultos'), t('pax.adultsH', '18 anos ou mais'), st.adults, st.adults > Math.max(1, st.babies.length), !full) +
     stepper('kids', t('pax.kidsL', 'Crianças e adolescentes'), t('pax.kidsH', '2 a 17 anos'), st.kids.length, st.kids.length > 0, !full) +
@@ -91,10 +96,13 @@ function updateButton() {
   btn.classList.toggle('warn', missing);
 }
 
-function open() {
+function open(validate = false) {
   fromForm();
+  touched = new Set();
+  showAll = validate;
   render();
   pop.hidden = false;
+  backdrop.hidden = false;
   btn.setAttribute('aria-expanded', 'true');
   pop.querySelector('.step:not([disabled])')?.focus();
 }
@@ -102,6 +110,7 @@ function open() {
 function close(focus = true) {
   if (pop.hidden) return;
   pop.hidden = true;
+  backdrop.hidden = true;
   btn.setAttribute('aria-expanded', 'false');
   if (focus) btn.focus();
 }
@@ -131,7 +140,9 @@ export function init() {
     <button type="button" id="pax-btn" class="pax-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="pax-pop" aria-describedby="pax-title">
       <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-4 0-8 2-8 5v1h16v-1c0-3-4-5-8-5Z"/></svg>
       <span class="pax-sum"></span><span aria-hidden="true" class="caret">▾</span></button>
+    <div class="pax-backdrop" hidden></div>
     <div id="pax-pop" class="pax-pop pop-card" role="dialog" aria-label="${esc(t('pax.dialog', 'Escolher passageiros'))}" hidden>
+      <div class="pax-head"><span class="sheet-handle" aria-hidden="true"></span><b>${esc(t('pax.title', 'Passageiros'))}</b><button type="button" class="pax-x" aria-label="${esc(t('pax.close', 'Fechar'))}">✕</button></div>
       <div class="pax-body"></div>
       <p class="pax-msg" role="status"></p>
       <div class="pax-foot"><small>${esc(t('pax.note', 'Idades na data da viagem. Até 9 pessoas; regras de bebês e menores variam por companhia.'))}</small><button type="button" class="pax-done">${esc(t('pax.done', 'Concluir'))}</button></div>
@@ -141,9 +152,28 @@ export function init() {
   $('ages').hidden = true;
   btn = field.querySelector('#pax-btn');
   pop = field.querySelector('#pax-pop');
+  backdrop = field.querySelector('.pax-backdrop');
+  backdrop.addEventListener('click', () => close(false));
+  pop.querySelector('.pax-x').addEventListener('click', () => close());
+  pop.addEventListener('focusout', e => {
+    const s = e.target.closest?.('select[data-kind="kids"]');
+    if (!s) return;
+    touched.add(+s.dataset.i);
+    // flag in place (a re-render here would steal focus from the next control)
+    const bad = flagged('kids', +s.dataset.i, st.kids[+s.dataset.i]);
+    s.classList.toggle('missing', bad);
+    if (bad) s.setAttribute('aria-invalid', 'true'); else s.removeAttribute('aria-invalid');
+    if (bad) pop.querySelector('.pax-msg').textContent = t('pax.missing', 'Informe a idade de cada criança na data da viagem.');
+  });
   btn.addEventListener('click', () => (pop.hidden ? open() : close()));
   pop.addEventListener('click', onStep);
-  pop.querySelector('.pax-done').addEventListener('click', () => close());
+  pop.querySelector('.pax-done').addEventListener('click', () => {
+    const i = st.kids.findIndex(a => a === '');
+    if (i < 0) { close(); return; }
+    showAll = true;
+    render();
+    pop.querySelector(`select[data-kind="kids"][data-i="${i}"]`)?.focus();
+  });
   pop.addEventListener('change', e => {
     const s = e.target.closest('select[data-kind]');
     if (s) st[s.dataset.kind][+s.dataset.i] = s.value === '' ? '' : Number(s.value);
@@ -157,7 +187,7 @@ export function init() {
   on('form:passengers', () => { if (!syncing) { fromForm(); updateButton(); if (!pop.hidden) render(); } });
   on('search:request', () => { fromForm(); updateButton(); });
   // Searching with an age still missing: open the selector where it must be fixed.
-  $('search')?.addEventListener('click', () => { fromForm(); if (st.kids.some(a => a === '')) open(); });
+  $('search')?.addEventListener('click', () => { fromForm(); if (st.kids.some(a => a === '')) open(true); });
   fromForm();
   updateButton();
 }

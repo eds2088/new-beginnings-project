@@ -96,7 +96,7 @@ test('flight share text (pt-BR fallback) and WhatsApp link', () => {
   assert.equal(route(o), 'GRU → MIA');
   const txt = offerShareText(o, { url: 'https://voa.example/?v=1', price: 'R$ 2.994,00' });
   assert.match(txt, /✈️ GRU → MIA por R\$ 2\.994,00/);
-  assert.match(txt, /Copa Airlines · 10\/03 01:40 · 1 conexão\(ões\)/);
+  assert.match(txt, /Copa Airlines · 10\/03 01:40 · 1 conexão\n/);
   assert.match(txt, /https:\/\/voa\.example\/\?v=1$/);
   const ex = offerShareText({ kind: 'explore', name: 'Salvador', country: 'Brasil', date: '2027-03-10', back: '2027-03-17', stops: 0 }, { price: 'R$ 900' });
   assert.match(ex, /Salvador, Brasil por R\$ 900/);

@@ -6,7 +6,7 @@
 // each seller opens Google's booking redirect (POST form, new tab).
 import { esc, money } from './util.js';
 import { state, emit } from './state.js';
-import { t } from './i18n.js';
+import { t, pl } from './i18n.js';
 import { api } from './api.js';
 import { registerCardSlot, registerCardAction } from './results.js';
 
@@ -32,10 +32,12 @@ function listHtml(o, r) {
   }
   const min = Math.min(...r.options.filter(x => x.price != null).map(x => x.price));
   const airlines = String(o.airline || '').toLowerCase();
+  // Prefer the provider's flag (SerpApi `airline`); match seller vs airline names only when no option carries it.
+  const flagged = r.options.some(x => typeof x.airlineSeller === 'boolean');
   return `<div class="bk-box" ${r.open ? '' : 'hidden'}>
-    <h4>${esc(t('bk.title', 'Onde comprar'))} <small class="muted">· ${esc(t('bk.count', '{n} opção(ões)', { n: r.options.length }))}</small></h4>
+    <h4>${esc(t('bk.title', 'Onde comprar'))} <small class="muted">· ${esc(pl(r.options.length, t('bk.count.one', '{n} opção', { n: r.options.length }), t('bk.count', '{n} opções', { n: r.options.length })))}</small></h4>
     <ul class="bk-list">${r.options.map(x => {
-      const direct = x.seller.toLowerCase().split(/\s*\+\s*/).every(s => airlines.includes(s.toLowerCase()));
+      const direct = flagged ? x.airlineSeller === true : x.seller.toLowerCase().split(/\s*\+\s*/).every(s => airlines.includes(s.toLowerCase()));
       const diff = x.price != null && Number.isFinite(o.price) ? x.price - o.price : null;
       return `<li class="bk-row${x.price === min ? ' best' : ''}">
         <div class="bk-main"><span class="bk-seller"><b>${esc(x.seller)}</b>${direct ? ` <span class="tag">${esc(t('bk.airline', 'companhia'))}</span>` : ` <span class="tag bk-agency">${esc(t('bk.agency', 'agência'))}</span>`}${x.separate ? ` <span class="tag est">${esc(t('bk.separate', 'bilhetes separados'))}</span>` : ''}</span>

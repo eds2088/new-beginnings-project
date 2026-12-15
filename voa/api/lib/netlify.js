@@ -5,8 +5,9 @@
 // - json(body, status): JSON Response with no-store caching; known pt-BR messages in
 //   `error` / `reason` get a stable `code` / `reasonCode` (messages.js) for the UI to translate.
 // - readJson(request): parse body, returning null on invalid JSON.
-// - requireAccess(request): returns a 401 Response when the access code is wrong.
-import { accessOk, ACCESS_ERROR } from './access.js';
+// - requireAccess(request): async; a 401 Response when the access code is wrong, 429 after
+//   too many wrong codes from the same IP (api/lib/access.js).
+import { checkAccess, clientIp } from './access.js';
 import { withCodes } from './messages.js';
 
 export const json = (body, status = 200, headers = {}) =>
@@ -19,8 +20,10 @@ export async function readJson(request) {
   try { return JSON.parse(await request.text()); } catch { return null; }
 }
 
-export function requireAccess(request, env = process.env) {
-  return accessOk(request.headers.get('x-voa-code'), env) ? null : json({ error: ACCESS_ERROR }, 401);
+/** null when allowed, else a 401 (wrong code) / 429 (too many wrong codes from this IP) Response. */
+export async function requireAccess(request, env = process.env) {
+  const r = await checkAccess(request.headers.get('x-voa-code'), { env, ip: clientIp(k => request.headers.get(k)) });
+  return r ? json({ error: r.error }, r.status) : null;
 }
 
 export function toNetlify(handler) {

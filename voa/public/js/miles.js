@@ -18,7 +18,7 @@
 // Pure logic: public/js/lib/miles-core.js (unit-tested in test/miles.test.js).
 import { $, esc, money, store, debounce } from './util.js';
 import { state, on } from './state.js';
-import { t, intlLocale } from './i18n.js';
+import { t, pl, intlLocale } from './i18n.js';
 import { api, serverText } from './api.js';
 import { readQuery } from './form.js';
 import { registerCardSlot, registerCardAction, render } from './results.js';
@@ -32,6 +32,8 @@ import {
 } from './lib/miles-core.js';
 
 const T = (k, f, v) => t('mi.' + k, f, v);
+/** Singular/plural pick for T() strings (see pl() in i18n.js). */
+const TP = (n, one, other) => pl(n, one, other);
 const K = { values: 'voa:miles-values', wallet: 'voa:miles-wallet', quotes: 'voa:miles-quotes', sim: 'voa:miles-sim', calc: 'voa:miles-calc' };
 const MAX_QUOTES = 60;
 
@@ -187,7 +189,7 @@ function quoteForm(o) {
   const prog = q.program || 'latam';
   const id = 'mq' + Math.abs(hash(sig(o)));
   return `<div class="mi-quote" data-sig="${esc(sig(o))}">
-    <p class="tiny muted">${esc(T('quoteHelp', 'Cotou este voo no programa? Informe o total em milhas para {n} pessoa(s){rt} e as taxas.', { n: tr?.seats || 1, rt: state.lastQuery?.type === 'round' && !state.selectedOutbound ? T('rt', ', ida e volta') : '' }))}</p>
+    <p class="tiny muted">${esc(TP(tr?.seats || 1, T('quoteHelp.one', 'Cotou este voo no programa? Informe o total em milhas para {n} pessoa{rt} e as taxas.', { n: tr?.seats || 1, rt: state.lastQuery?.type === 'round' && !state.selectedOutbound ? T('rt', ', ida e volta') : '' }), T('quoteHelp', 'Cotou este voo no programa? Informe o total em milhas para {n} pessoas{rt} e as taxas.', { n: tr?.seats || 1, rt: state.lastQuery?.type === 'round' && !state.selectedOutbound ? T('rt', ', ida e volta') : '' })))}</p>
     <div class="mi-qfields">
       <label for="${id}-p">${esc(T('program', 'Programa'))}<select id="${id}-p" data-mq="program">${programOptions(prog)}</select></label>
       <label for="${id}-m">${esc(T('milesTotal', 'Milhas (total)'))}<input id="${id}-m" data-mq="miles" type="number" min="0" step="500" inputmode="numeric" value="${q.miles || ''}" placeholder="ex.: 90000"></label>
@@ -219,11 +221,11 @@ function moreHtml(o) {
       ${realBest ? realBestHtml(o, realBest, tr) : ''}
       ${acc.length ? `<div><h4>${esc(T('accTitle', 'Acúmulo estimado com a compra em dinheiro'))}</h4>
         <ul class="mi-list">${acc.slice(0, 4).map(a => `<li><span>${esc(a.name)}</span><b>~${esc(int(a.units * (tr?.seats || 1)))} ${esc(unitName(a.unit))}</b><small class="muted">≈ ${esc(brl(a.brl * (tr?.seats || 1)))}${a.credited < a.total ? ' · ' + esc(T('partial', '{c} de {t} trechos', { c: a.credited, t: a.total })) : ''}</small></li>`).join('')}</ul>
-        <p class="tiny muted">${esc(T('accNote', 'Regra prática para {n} pessoa(s){rt}, categoria básica e tarifa intermediária. Tarifas promocionais podem acumular menos (ou nada); confira a regra da tarifa.', { n: tr?.seats || 1, rt: acc[0].dirs > 1 ? T('rtAssumed', ', ida e volta (volta presumida parecida)') : '' }))}</p></div>`
+        <p class="tiny muted">${esc(TP(tr?.seats || 1, T('accNote.one', 'Regra prática para {n} pessoa{rt}, categoria básica e tarifa intermediária. Tarifas promocionais podem acumular menos (ou nada); confira a regra da tarifa.', { n: tr?.seats || 1, rt: acc[0].dirs > 1 ? T('rtAssumed', ', ida e volta (volta presumida parecida)') : '' }), T('accNote', 'Regra prática para {n} pessoas{rt}, categoria básica e tarifa intermediária. Tarifas promocionais podem acumular menos (ou nada); confira a regra da tarifa.', { n: tr?.seats || 1, rt: acc[0].dirs > 1 ? T('rtAssumed', ', ida e volta (volta presumida parecida)') : '' })))}</p></div>`
         : o.kind === 'flight' ? `<p class="tiny muted">${esc(T('accNone', 'Nenhum dos 7 programas acumula com estas companhias (pela nossa tabela).'))}</p>` : ''}
       ${tr ? `<div><h4>${esc(T('estTitle', 'Quanto custaria em milhas'))} ${EST()}</h4>
         ${estListHtml(tr, o)}
-        <p class="tiny muted">${esc(T('estNote', 'Tabela típica {z} ({cab}), {n} pessoa(s){rt}. Programas com preço dinâmico podem cobrar bem mais ou menos.', {
+        <p class="tiny muted">${esc(((v) => TP(tr.seats, T('estNote.one', 'Tabela típica {z} ({cab}), {n} pessoa{rt}. Programas com preço dinâmico podem cobrar bem mais ou menos.', v), T('estNote', 'Tabela típica {z} ({cab}), {n} pessoas{rt}. Programas com preço dinâmico podem cobrar bem mais ou menos.', v)))({
           z: z ? z.split('-').map(r => REGION_NAMES[r]).join(' ↔ ') : '', cab: cabinName(tr.cabin), n: tr.seats, rt: tr.legs.length > 1 ? T('legsN', ', {n} trechos', { n: tr.legs.length }) : '',
         }))}</p></div>` : ''}
       ${reach.length ? `<p class="mi-reach-line">✓ ${esc(T('reachLine', 'Ao alcance da sua carteira: {p}', { p: reach.map(r => `${r.name} (${kMiles(r.need)} de ${kMiles(r.have)})`).join(', ') }))}</p>` : ''}
@@ -322,7 +324,7 @@ function realBestHtml(o, best, tr) {
     return { a, miles, taxes: a.taxes != null ? (a.taxes + (needBack ? back.taxes || 0 : 0)) * seats : null, cur: a.taxesCurrency };
   }).filter(Boolean);
   if (!rows.length) return '';
-  return `<div><h4>${esc(T('realTitle', 'Preço real encontrado (seats.aero)'))}</h4><p class="tiny muted">${esc(T('realTotal', 'Total para {n} pessoa(s){rt}, com a menor tarifa de cada programa.', { n: seats, rt: state.lastQuery?.type === 'round' && !state.selectedOutbound ? T('rt', ', ida e volta') : '' }))}</p><ul class="mi-list">${rows.map(r => `<li><span>${esc(r.a.programName)}</span><b>${esc(int(r.miles))}</b><small>${r.taxes != null ? '+ ' + esc(money(r.taxes, r.cur)) : ''} ${r.a.program ? `<button type="button" class="link-btn" data-action="miles-use-award" data-src="${esc(r.a.source)}">${esc(T('useAward', 'usar no veredito'))}</button>` : ''}</small></li>`).join('')}</ul></div>`;
+  return `<div><h4>${esc(T('realTitle', 'Preço real encontrado (seats.aero)'))}</h4><p class="tiny muted">${esc(TP(seats, T('realTotal.one', 'Total para {n} pessoa{rt}, com a menor tarifa de cada programa.', { n: seats, rt: state.lastQuery?.type === 'round' && !state.selectedOutbound ? T('rt', ', ida e volta') : '' }), T('realTotal', 'Total para {n} pessoas{rt}, com a menor tarifa de cada programa.', { n: seats, rt: state.lastQuery?.type === 'round' && !state.selectedOutbound ? T('rt', ', ida e volta') : '' })))}</p><ul class="mi-list">${rows.map(r => `<li><span>${esc(r.a.programName)}</span><b>${esc(int(r.miles))}</b><small>${r.taxes != null ? '+ ' + esc(money(r.taxes, r.cur)) : ''} ${r.a.program ? `<button type="button" class="link-btn" data-action="miles-use-award" data-src="${esc(r.a.source)}">${esc(T('useAward', 'usar no veredito'))}</button>` : ''}</small></li>`).join('')}</ul></div>`;
 }
 
 function useAward(o, btn) {
@@ -389,7 +391,7 @@ function awardRows(rows, lq) {
   if (!rows.length) return `<p class="tiny muted">${esc(T('awNone', 'Nenhuma disponibilidade em cache para estas datas.'))}</p>`;
   return `<ul class="aw-list">${rows.slice(0, 12).map(r => {
     const link = r.program ? deepLink(r.program, { ...lq, date: r.date, back: null }) : null;
-    return `<li class="aw-row"><div><b>${esc(r.programName)}</b> <small class="muted">${esc(r.date.split('-').reverse().join('/'))} · ${esc(r.origin)}→${esc(r.destination)}${r.direct ? ' · ' + esc(T('direct', 'direto')) : ''}${r.seats ? ' · ' + esc(T('seatsLeft', '{n} assento(s)', { n: r.seats })) : ''}${r.airlines.length ? ' · ' + esc(r.airlines.join(', ')) : ''}</small></div>
+    return `<li class="aw-row"><div><b>${esc(r.programName)}</b> <small class="muted">${esc(r.date.split('-').reverse().join('/'))} · ${esc(r.origin)}→${esc(r.destination)}${r.direct ? ' · ' + esc(T('direct', 'direto')) : ''}${r.seats ? ' · ' + esc(TP(r.seats, T('seatsLeft.one', '{n} assento', { n: r.seats }), T('seatsLeft', '{n} assentos', { n: r.seats }))) : ''}${r.airlines.length ? ' · ' + esc(r.airlines.join(', ')) : ''}</small></div>
       <div class="aw-price"><b>${esc(int(r.miles))}</b> <small>${esc(T('perPax', '/pessoa'))}</small>${r.taxes != null ? `<small>+ ${esc(money(r.taxes, r.taxesCurrency))}</small>` : ''}</div>
       ${link ? `<a class="mi-chip" href="${esc(link.url)}" target="_blank" rel="noopener noreferrer">${esc(T('issue', 'Emitir'))} ↗</a>` : ''}</li>`;
   }).join('')}</ul>`;
@@ -415,10 +417,10 @@ function renderAwards() {
   const calls = q.type === 'round' ? 2 : 1;
   const lq = linkQuery(null) || {};
   box.innerHTML = `<div class="aw-head">
-      <label class="aw-flex">${esc(T('awFlex', 'Datas'))}<select id="aw-flex">${[0, 1, 2, 3].map(n => `<option value="${n}">${n ? T('awFlexN', 'até +{n} dia(s)', { n }) : T('awExact', 'data exata')}</option>`).join('')}</select></label>
+      <label class="aw-flex">${esc(T('awFlex', 'Datas'))}<select id="aw-flex">${[0, 1, 2, 3].map(n => `<option value="${n}">${n ? TP(n, T('awFlexN.one', 'até +{n} dia', { n }), T('awFlexN', 'até +{n} dias', { n })) : T('awExact', 'data exata')}</option>`).join('')}</select></label>
       <button type="button" id="aw-run" ${awards.loading ? 'disabled' : ''}>${esc(awards.loading ? T('awLoading', 'Consultando…') : fresh ? T('awAgain', 'Atualizar') : T('awRun', 'Buscar preços reais em milhas'))}</button>
     </div>
-    <p class="tiny muted">${esc(T('awCost', 'seats.aero: {n} consulta(s) da cota diária do seats.aero; não usa a franquia SerpApi.', { n: calls }))}</p>
+    <p class="tiny muted">${esc(TP(calls, T('awCost.one', 'seats.aero: {n} consulta da cota diária do seats.aero; não usa a franquia SerpApi.', { n: calls }), T('awCost', 'seats.aero: {n} consultas da cota diária do seats.aero; não usa a franquia SerpApi.', { n: calls })))}</p>
     ${awards.error ? `<p class="tool-msg">${esc(awards.error)}</p>` : ''}
     ${fresh ? `<h4>${esc(T('awOut', 'Ida'))}</h4>${awardRows(awards.result.outbound.rows, lq)}
       ${awards.result.inbound ? `<h4>${esc(T('awIn', 'Volta'))}</h4>${awardRows(awards.result.inbound.rows, { ...lq, origin: lq.destination, destination: lq.origin })}` : ''}
@@ -571,7 +573,7 @@ function updateReach(visible) {
   if (!state.offers.length) { el.textContent = total; return; }
   const n = state.offers.filter(o => reachFor(o).length).length;
   const shown = list.filter(o => reachFor(o).length).length;
-  el.innerHTML = `${esc(total)}<br><b>${esc(n ? T('reachN', '{n} resultado(s) ao alcance das suas milhas', { n }) : T('reach0', 'Nenhum resultado ao alcance pela tabela típica'))}</b> ${EST()}${n && shown !== n ? ` <small class="muted">${esc(T('reachShown', '({s} na lista filtrada)', { s: shown }))}</small>` : ''}`;
+  el.innerHTML = `${esc(total)}<br><b>${esc(n ? TP(n, T('reachN.one', '{n} resultado ao alcance das suas milhas', { n }), T('reachN', '{n} resultados ao alcance das suas milhas', { n })) : T('reach0', 'Nenhum resultado ao alcance pela tabela típica'))}</b> ${EST()}${n && shown !== n ? ` <small class="muted">${esc(T('reachShown', '({s} na lista filtrada)', { s: shown }))}</small>` : ''}`;
 }
 
 function onWalletInput(e) {

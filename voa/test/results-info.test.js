@@ -7,7 +7,7 @@ import { offerKey, snapshot, initials, hue, safeLogo, toCsv, csvName, compareRow
 import { countryInfo, plugAdvice, flag, weatherInfo, COUNTRIES } from '../public/js/lib/country-info.js';
 import { weatherPlan, summarizeDaily, destinoInfo, airportFor, timeInfo, weatherUrl } from '../api/lib/destino.js';
 import { memoryStore } from '../api/lib/alerts-store.js';
-import { validateAlert, createAlert, listAlerts, deleteAlert, checkNow, runChecks, publicAlert, ownerHash, limits, budget } from '../api/lib/alerts.js';
+import { validateAlert, createAlert, listAlerts, deleteAlert, checkNow, runChecks, publicAlert, ownerHash, limits, budget, verifyContact } from '../api/lib/alerts.js';
 import { notify, message, flightsLink } from '../api/lib/notify.js';
 
 const TZ = { GRU: 'America/Sao_Paulo', MIA: 'America/New_York', PTY: 'America/Panama', LIS: 'Europe/Lisbon', NRT: 'Asia/Tokyo', DXB: 'Asia/Dubai' };
@@ -271,7 +271,11 @@ test('alerts: checks spend at most ALERT_MAX_DAILY searches, trigger and notify 
   const store = memoryStore();
   const env = { ALERT_MAX_DAILY: '2', TELEGRAM_BOT_TOKEN: 'T', ALERT_MIN_CHECK_MINUTES: '0' };
   const ids = [];
-  for (const d of ['MIA', 'MCO', 'JFK']) ids.push((await createAlert(store, OWNER, { ...body({ contact: { type: 'telegram', value: '12345678' } }), query: q(d) }, { env: { ...env, ALERT_MAX_PER_OWNER: '5' } })).id);
+  // the contact gets a confirmation code; notifications need it typed back (anti-abuse)
+  const codes = [];
+  const send = async (c, code) => { codes.push(code); return { sent: true }; };
+  for (const d of ['MIA', 'MCO', 'JFK']) ids.push((await createAlert(store, OWNER, { ...body({ contact: { type: 'telegram', value: '1234567' + d.length + d.charCodeAt(0) } }), query: q(d) }, { env: { ...env, ALERT_MAX_PER_OWNER: '5' }, send })).id);
+  for (const [i, id] of ids.entries()) await verifyContact(store, OWNER, id, codes[i]);
   let searches = 0;
   const prices = { MIA: [2400], MCO: [3000], JFK: [2000] };
   const search = async query => { searches++; return prices[query.slices[0].destination].map(price => ({ price })); };

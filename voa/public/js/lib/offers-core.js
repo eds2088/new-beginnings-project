@@ -56,6 +56,11 @@ const csvCell = (v, sep) => {
 /** Number with decimal comma for pt-BR spreadsheets (2 decimals when needed). */
 const dec = n => (Number.isFinite(n) ? (Math.round(n * 100) / 100).toString().replace('.', ',') : '');
 
+/** Column ids (stable, for translation keys exp.col.<id>) and their pt-BR headers. */
+export const CSV_COLUMN_IDS = [
+  'origin', 'destination', 'destName', 'depart', 'arrive', 'plusDays', 'duration', 'minutes', 'stops',
+  'via', 'airlines', 'flights', 'price', 'currency', 'co2', 'source', 'exploreDates', 'link',
+];
 export const CSV_COLUMNS = [
   'Origem', 'Destino', 'Nome do destino', 'Saída', 'Chegada', 'Dias a mais na chegada', 'Duração', 'Duração (min)', 'Conexões',
   'Aeroportos de conexão', 'Companhias', 'Voos', 'Preço', 'Moeda', 'CO2 (kg)', 'Fonte', 'Datas (Explore)', 'Link',
@@ -63,10 +68,12 @@ export const CSV_COLUMNS = [
 
 /**
  * CSV text (with BOM, ";" separator and decimal comma — opens correctly in
- * Excel / Google Sheets in pt-BR). `tzOf` adds nothing here; kept for symmetry.
+ * Excel / Google Sheets in pt-BR). `columns`: translated headers (same order as
+ * CSV_COLUMN_IDS); `linkFor(o)`: fallback URL when the offer has no link of its own
+ * (the same provider link the card's "Conferir no provedor" uses).
  */
-export function toCsv(offers, { sep = ';', bom = true } = {}) {
-  const rows = [CSV_COLUMNS];
+export function toCsv(offers, { sep = ';', bom = true, columns = CSV_COLUMNS, linkFor = null } = {}) {
+  const rows = [columns.length === CSV_COLUMNS.length ? columns : CSV_COLUMNS];
   for (const o of offers || []) {
     const it = buildItinerary(o);
     const segs = o.segments || [];
@@ -88,7 +95,7 @@ export function toCsv(offers, { sep = ';', bom = true } = {}) {
       o.emissions?.grams != null ? Math.round(o.emissions.grams / 1000) : '',
       o.source || '',
       o.date ? `${o.date}${o.back ? ' → ' + o.back : ''}` : '',
-      o.link || '',
+      o.link || (linkFor ? linkFor(o) : '') || '',
     ]);
   }
   return (bom ? '﻿' : '') + rows.map(r => r.map(c => csvCell(c, sep)).join(sep)).join('\r\n') + '\r\n';

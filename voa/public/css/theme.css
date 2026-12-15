@@ -352,10 +352,13 @@ article.offer:target { border-color: var(--c-primary); box-shadow: var(--ring); 
   body.has-results .site-footer { padding-bottom: var(--sp-5); }
   .sum-tab { padding: 9px 8px; min-height: 70px; border-radius: 16px; }
   .sum-tabs { gap: 6px; }
-  /* card actions: one swipeable row of chips */
-  article.offer .actions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 12px calc(-1 * clamp(14px, 2.4vw, 20px)) 0; padding: 2px clamp(14px, 2.4vw, 20px) 4px; scroll-padding-inline: 14px; }
-  article.offer .actions::-webkit-scrollbar { display: none; }
+  /* card actions: the main ones wrap (nothing clipped at the card edge); the rest sit under "⋯" */
+  article.offer .actions { flex-wrap: wrap; gap: 8px; }
   article.offer .actions > * { flex: none; white-space: nowrap; }
+  article.offer .actions:not(.open) > :not(a.action, .return, .detail, [data-action="booking"], .act-more) { display: none; }
+  article.offer .actions > * { order: 2; }
+  article.offer .actions > a.action { order: 0; }
+  article.offer .actions .act-more { order: 1; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; font-size: 18px; line-height: 1; }
   .results-toolbar { gap: 8px; }
   .results-toolbar .rt-sort { flex: 1 1 0; min-width: 0; }
   .results-actions { gap: 6px; }
@@ -373,7 +376,8 @@ article.offer:target { border-color: var(--c-primary); box-shadow: var(--ring); 
 
 /* ---------- 7. dark mode: overrides of colors hard-coded by older sheets ---------- */
 :root[data-theme="dark"] {
-  --heat-0: #3a2414; --heat-1: #5a3214; --heat-2: #7f4315; --heat-3: #b25a19; --heat-4: #e0823a;
+  /* lighter steps than the page so even the cheapest tier reads against the dark background */
+  --heat-0: #f3d9b8; --heat-1: #eebd85; --heat-2: #e39a55; --heat-3: #c8722f; --heat-4: #9c4d17;
   --lvl-low-bg: #12351f; --lvl-low-ink: #9fe3b4;
   --lvl-typ-bg: #232042; --lvl-typ-ink: #c9c3ea;
   --lvl-high-bg: #3d1512; --lvl-high-ink: #ffb4ab;
@@ -385,13 +389,15 @@ article.offer:target { border-color: var(--c-primary); box-shadow: var(--ring); 
   --ri-warn-bg: #3a2a08; --ri-warn-ink: #ffd68a;
   --ri-bad-bg: #3d1512; --ri-bad-ink: #ffb4ab;
 }
+:root[data-theme="dark"] :is(.hc-0, .hc-1, .hc-2, .hc-3) { color: #24140a; }
+:root[data-theme="dark"] .hc-4 { color: #fff; }
 :root[data-theme="dark"] .btn-link.wa { background: #12351f; color: #9fe3b4; }
 :root[data-theme="dark"] .ap-chip.metro, :root[data-theme="dark"] .ap-opt.metro .ap-code { background: #1d2b4f; color: #b9cdfa; }
 :root[data-theme="dark"] .ap-x:hover { background: rgba(255, 255, 255, .1); }
 :root[data-theme="dark"] .easy-tools { background: var(--c-surface-2); }
 :root[data-theme="dark"] .dp-day:disabled { color: #5a5478; }
 :root[data-theme="dark"] .dp-backdrop { background: rgba(0, 0, 0, .55); }
-:root[data-theme="dark"] .pax-age select.missing { background: #3d1512; }
+:root[data-theme="dark"] .pax-age select.missing { background-color: #3d1512; }
 :root[data-theme="dark"] .tag.est { color: #ffd68a; }
 :root[data-theme="dark"] .flex-cell.t-low { background: #12351f; border-color: #1f5a33; }
 :root[data-theme="dark"] .flex-cell.t-mid { background: #33290b; border-color: #5c4a14; }

@@ -4,7 +4,7 @@
 import { params } from './lib/params.js';
 import { bookingOptions, bookingBaggage } from './lib/booking.js';
 import { normalize, insights } from './lib/normalize.js';
-import { accessOk, ACCESS_ERROR } from './lib/access.js';
+import { checkAccess, clientIp } from './lib/access.js';
 import { isExplore } from './lib/validate.js';
 import { serpSearch, serpAvailable } from './lib/providers/serpapi.js';
 import { travelpayoutsOffers, tpAvailable, cacheUnsupported, NOTE as TP_NOTE } from './lib/providers/travelpayouts.js';
@@ -32,7 +32,8 @@ export function providerErrorMessage(e) {
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST' });
-  if (!accessOk(req.headers['x-voa-code'])) return res.status(401).json({ error: ACCESS_ERROR });
+  const denied = await checkAccess(req.headers['x-voa-code'], { ip: clientIp(k => req.headers[k]) });
+  if (denied) return res.status(denied.status).json({ error: denied.error });
   let b, p;
   try {
     b = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;

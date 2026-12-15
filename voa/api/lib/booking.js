@@ -22,7 +22,8 @@ function one(o) {
     title: text(o.option_title) || null,
     features: strings(o.extensions),
     baggage: strings(o.baggage_prices),
-    airlineSeller: !!o.airline,
+    // SerpApi `airline: true` = sold by the airline itself; null when the provider says nothing.
+    airlineSeller: typeof o.airline === 'boolean' ? o.airline : null,
     request: bookingRequest(o.booking_request),
   };
 }
@@ -44,7 +45,7 @@ export function bookingOptions(j) {
         title: 'Bilhetes separados',
         features: parts.flatMap(p => p.features),
         baggage: parts.flatMap(p => p.baggage),
-        airlineSeller: parts.every(p => p.airlineSeller),
+        airlineSeller: parts.every(p => p.airlineSeller === null) ? null : parts.every(p => p.airlineSeller === true),
         separate: true,
         requests: [[d, 'Ida'], [r, 'Volta']].filter(([p]) => p?.request).map(([p, l]) => ({ ...p.request, label: `${l}: ${p.seller}` })),
       });

@@ -55,7 +55,24 @@ export function addLeg() {
   if ($('mode') && $('mode').value !== 'single') d.querySelector('.destination').disabled = true;
   const i = $('legs').children.length - 1;
   legEnhancers.forEach(fn => runEnhancer(fn, d, i));
+  // multi-city: the new leg starts where the previous one ends
+  const prev = d.previousElementSibling;
+  if (prev) chainOrigin(prev, d);
   return d;
+}
+
+/** Copy the previous leg's destination into the next leg's origin while that origin is empty. */
+function chainOrigin(prev, next) {
+  const dest = readCodes(prev?.querySelector('.destination'));
+  const orig = next?.querySelector('.origin');
+  if (dest && orig && !readCodes(orig)) writeCodes(orig, dest);
+}
+
+/** "Trecho N" labels + separators when there is more than one leg (css: #legs.multi). */
+function numberLegs() {
+  const legs = [...$('legs').children];
+  $('legs').classList.toggle('multi', legs.length > 1);
+  legs.forEach((leg, i) => { leg.dataset.title = t('form.legTitle', 'Trecho {n}', { n: i + 1 }); });
 }
 
 function renderAges() {
@@ -200,7 +217,15 @@ export function applyQuery(q) {
 }
 
 export function init() {
+  new MutationObserver(numberLegs).observe($('legs'), { childList: true });
   addLeg();
+  numberLegs();
+  // a destination picked in leg N fills an empty origin in leg N+1
+  $('legs').addEventListener('ap:change', e => {
+    if (!e.target.classList?.contains('destination') || $('type').value !== 'multi') return;
+    const leg = e.target.closest('.leg');
+    if (leg?.nextElementSibling) chainOrigin(leg, leg.nextElementSibling);
+  });
   $('back').min = today;
   writeCodes($('legs').querySelector('.origin'), 'GRU');
   $('children').addEventListener('input', () => { renderAges(); emit('form:passengers', getPassengers()); });

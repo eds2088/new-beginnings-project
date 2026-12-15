@@ -68,7 +68,8 @@ export function enhance(input, { onChange } = {}) {
   function renderChips() {
     chips.innerHTML = selected.map(chipHtml).join('');
     chips.hidden = !selected.length;
-    input.placeholder = selected.length ? t('ap.addMore', '+ outro aeroporto') : basePh;
+    // Short hint next to a chip (the long one was cut off); the field wraps instead of truncating.
+    input.placeholder = selected.length ? t('ap.addMore', '+ aeroporto') : basePh;
     wrap.classList.toggle('has-chips', selected.length > 0);
   }
 

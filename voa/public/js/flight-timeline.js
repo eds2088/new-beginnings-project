@@ -9,7 +9,7 @@
 // Renders into the results card slot 'itinerary'. Pure logic: lib/itinerary.js.
 import { esc } from './util.js';
 import { on } from './state.js';
-import { t } from './i18n.js';
+import { t, pl } from './i18n.js';
 import { registerCardSlot, render } from './results.js';
 import { findAirport } from './catalog.js';
 import { buildItinerary, fmtDuration, dayMark, hoursText } from './lib/itinerary.js';
@@ -21,8 +21,10 @@ const tzOf = code => {
 };
 const cityOf = code => findAirport(code)?.city || code;
 
-const plus = n => (n ? `<sup class="itin-plus" title="${esc(t('tl.plusTitle', 'chega {n} dia(s) depois da partida', { n }))}">${esc(dayMark(n))}</sup>` : '');
+const plus = n => (n ? `<sup class="itin-plus" title="${esc(pl(n, t('tl.plusTitle.one', 'chega {n} dia depois da partida', { n }), t('tl.plusTitle', 'chega {n} dias depois da partida', { n })))}">${esc(dayMark(n))}</sup>` : '');
 const dur = m => (Number.isFinite(m) ? fmtDuration(m) : '');
+/** Phones: the per-leg list starts collapsed (the bar above already shows the route). */
+const narrow = () => typeof matchMedia === 'function' && matchMedia('(max-width: 700px)').matches;
 
 /** "1 conexão" / "Direto" */
 function stopsText(it) {
@@ -55,7 +57,8 @@ function legs(it) {
       p.overnight ? t('tl.overnight', 'noturna') : '',
       p.changeOfAirport ? t('tl.switch', 'troca de aeroporto ({a} → {b})', { a: p.from, b: p.to }) : '',
     ].filter(Boolean);
-    return `<li class="itin-stop${p.changeOfAirport ? ' warn' : ''}"><span class="il-dot" aria-hidden="true"></span>${esc(t('tl.layover', 'Conexão em {code}', { code: p.code }))}${p.name && p.name !== p.code ? ` <small>(${esc(p.name)})</small>` : ''} · <b>${esc(dur(p.minutes) || '?')}</b>${flags.length ? ` · <span class="il-warn">${esc(flags.join(' · '))}</span>` : ''}</li>`;
+    // two lines: "Conexão em LIM · 14h05 · noturna" and, below, the airport name
+    return `<li class="itin-stop${p.changeOfAirport ? ' warn' : ''}"><span class="il-dot" aria-hidden="true"></span><span class="il-lay-main">${esc(t('tl.layover', 'Conexão em {code}', { code: p.code }))} · <b>${esc(dur(p.minutes) || '?')}</b>${flags.length ? ` · <span class="il-warn">${esc(flags.join(' · '))}</span>` : ''}</span>${p.name && p.name !== p.code ? `<small class="il-lay-name">${esc(p.name)}</small>` : ''}</li>`;
   }).join('')}</ol>`;
 }
 
@@ -65,7 +68,7 @@ export function timelineHtml(o) {
   if (!it) return '';
   const label = t('tl.aria', 'Linha do tempo: sai {dt} de {from}, chega {at} em {to}{plus}, {dur}, {stops}.', {
     dt: it.start.time, from: it.start.code, at: it.end.time, to: it.end.code,
-    plus: it.end.plusDays ? ' ' + t('tl.plusAria', '({n} dia depois)', { n: it.end.plusDays }) : '',
+    plus: it.end.plusDays ? ' ' + pl(it.end.plusDays, t('tl.plusAria.one', '({n} dia depois)', { n: it.end.plusDays }), t('tl.plusAria', '({n} dias depois)', { n: it.end.plusDays })) : '',
     dur: dur(it.total) || '', stops: stopsText(it),
   });
   return `<div class="itin" role="group" aria-label="${esc(label)}">
@@ -75,13 +78,17 @@ export function timelineHtml(o) {
       <span class="itin-end r"><b class="itin-time">${esc(it.end.time)}${plus(it.end.plusDays)}</b><span class="itin-code">${esc(it.end.code)}</span></span>
     </div>
     ${bar(it)}
+    <details class="itin-det"${narrow() ? '' : ' open'}><summary>${esc(t('tl.legsToggle', 'Voos e conexões'))}</summary>
     ${legs(it)}
     ${tzNote(it)}
+    </details>
   </div>`;
 }
 
 export function init() {
   installLogoFallback();
+  // printouts always show the per-leg list (collapsed by default on phones)
+  addEventListener('beforeprint', () => document.querySelectorAll('.itin-det').forEach(d => { d.open = true; }));
   registerCardSlot('itinerary', o => timelineHtml(o));
   // zones arrive with the catalog: refresh cards rendered before it loaded
   on('catalog:ready', () => { if (document.querySelector('#results .itin')) render(); });

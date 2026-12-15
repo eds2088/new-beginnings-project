@@ -16,7 +16,7 @@
 // Card integration: results.registerCardSlot('price' | 'actions'), action "card-sim".
 import { $, esc, money, fmt, store, debounce } from './util.js';
 import { state, on, emit } from './state.js';
-import { t } from './i18n.js';
+import { t, pl } from './i18n.js';
 import { api } from './api.js';
 import { registerQueryExtender, readQuery } from './form.js';
 import { registerCardSlot, registerCardAction, render } from './results.js';
@@ -128,7 +128,7 @@ function priceSlot(o) {
       parts.push(`<span class="pm-bags">${esc(label)}: ${esc(t('money.bagIncluded', 'inclusa'))} <span class="tag est">${esc(t('money.estimate', 'estimativa'))}</span></span>`);
     } else {
       const total = (sp?.estimate ? sp.total : o.price) + (b.inCur ?? 0);
-      parts.push(`<span class="pm-bags" title="${esc(t('money.bagTitle', '{count} mala(s) × {fee} ({airline}{generic}). Tabela aproximada e editável.', { count: b.count, fee: money(b.perBag, b.currency), airline: b.airline, generic: b.generic ? ', valor genérico' : '' }))}">
+      parts.push(`<span class="pm-bags" title="${esc(pl(b.count, t('money.bagTitle.one', '{count} mala × {fee} ({airline}{generic}). Tabela aproximada e editável.', { count: b.count, fee: money(b.perBag, b.currency), airline: b.airline, generic: b.generic ? ', ' + t('money.generic', 'valor genérico') : '' }), t('money.bagTitle', '{count} malas × {fee} ({airline}{generic}). Tabela aproximada e editável.', { count: b.count, fee: money(b.perBag, b.currency), airline: b.airline, generic: b.generic ? ', ' + t('money.generic', 'valor genérico') : '' })))}">
         ${b.inCur != null
           ? `${esc(t('money.withBags', 'com {label}', { label }))}: <b>${esc(money(total, cur))}</b>`
           : `+ ${esc(money(b.amount, b.currency))} ${esc(t('money.inBags', 'em malas ({label})', { label }))}`}
@@ -199,12 +199,12 @@ function updateGroup() {
   const p = payers(q);
   const cache = q?.provider === 'cache';
   const who = [
-    t('money.adults', '{n} adulto(s) tarifário(s)', { n: p.adults }),
-    p.children && t('money.children', '{n} criança(s)', { n: p.children }),
-    p.seat && t('money.seatInf', '{n} bebê(s) com assento', { n: p.seat }),
-    p.lap && t('money.lapInf', '{n} bebê(s) no colo', { n: p.lap }),
+    pl(p.adults, t('money.adults.one', '{n} adulto tarifário', { n: p.adults }), t('money.adults', '{n} adultos tarifários', { n: p.adults })),
+    p.children && pl(p.children, t('money.children.one', '{n} criança', { n: p.children }), t('money.children', '{n} crianças', { n: p.children })),
+    p.seat && pl(p.seat, t('money.seatInf.one', '{n} bebê com assento', { n: p.seat }), t('money.seatInf', '{n} bebês com assento', { n: p.seat })),
+    p.lap && pl(p.lap, t('money.lapInf.one', '{n} bebê no colo', { n: p.lap }), t('money.lapInf', '{n} bebês no colo', { n: p.lap })),
   ].filter(Boolean).join(', ');
-  $('group-info').innerHTML = `${esc(who)}. <b>${esc(t('money.seats', '{n} assento(s) pagante(s).', { n: p.seats }))}</b> ` + esc(cache
+  $('group-info').innerHTML = `${esc(who)}. <b>${esc(pl(p.seats, t('money.seats.one', '{n} assento pagante.', { n: p.seats }), t('money.seats', '{n} assentos pagantes.', { n: p.seats })))}</b> ` + esc(cache
     ? t('money.groupCache', 'Travelpayouts mostra o preço por pessoa; o total do grupo é uma estimativa (preço × assentos).')
     : t('money.groupGoogle', 'O preço do Google já é o total de todos os passageiros; a média por pessoa divide pelos assentos (bebê no colo paga taxa reduzida e não entra na divisão).'));
 }

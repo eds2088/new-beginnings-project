@@ -11,8 +11,8 @@
 // capped by ALERT_MAX_DAILY searches per day for the whole site.
 import { $, esc, money, store } from './util.js';
 import { state, on } from './state.js';
-import { t, intlLocale } from './i18n.js';
-import { api } from './api.js';
+import { t, pl, intlLocale } from './i18n.js';
+import { api, serverText } from './api.js';
 import { resultsActions } from './export.js';
 import { toast } from './toast.js';
 
@@ -60,14 +60,21 @@ function itemHtml(a) {
   return `<li class="al-item ${st.cls}" data-alert="${esc(a.id)}">
     <div class="al-main">
       <div><b>${esc(routeTxt(a))}</b> <span class="al-st ${st.cls}">${esc(st.txt)}</span><br>
-        <small>${esc(datesTxt(a))} · ${esc(t('al.pax', '{n} pessoa(s)', { n: a.pax }))} · ${esc(contact)}${notReady ? ' ' + esc(t('al.notReady', '(canal não configurado no site: aviso só aqui)')) : ''}</small></div>
+        <small>${esc(datesTxt(a))} · ${esc(pl(a.pax, t('al.pax.one', '{n} pessoa', { n: a.pax }), t('al.pax', '{n} pessoas', { n: a.pax })))} · ${esc(contact)}${notReady ? ' ' + esc(t('al.notReady', '(canal não configurado no site: aviso só aqui)')) : ''}</small></div>
       <div class="al-prices">
         <span><small>${esc(t('al.target', 'meta'))}</small><b>${esc(money(a.target, cur))}</b></span>
-        <span><small>${esc(t('al.last', 'último'))}</small><b class="${Number.isFinite(a.lastPrice) && a.lastPrice <= a.target ? 'al-good' : ''}">${Number.isFinite(a.lastPrice) ? esc(money(a.lastPrice, cur)) : '—'}</b></span>
+        <span><small>${esc(a.lastCheckedAt ? t('al.last', 'último') : t('al.atCreate', 'ao criar'))}</small><b class="${Number.isFinite(a.lastPrice) && a.lastPrice <= a.target ? 'al-good' : ''}">${Number.isFinite(a.lastPrice) ? esc(money(a.lastPrice, cur)) : '—'}</b></span>
         ${hist.length > 1 ? `<span><small>${esc(t('al.lowest', 'menor'))}</small><b>${esc(money(a.lowestPrice, cur))}</b></span>` : ''}
       </div>
     </div>
-    <p class="tiny muted">${a.lastCheckedAt ? esc(t('al.checked', 'Verificado em {d}', { d: when(a.lastCheckedAt) })) : esc(t('al.notYet', 'Ainda não verificado — a verificação automática é diária.'))}${a.lastError ? ' · ' + esc(a.lastError) : ''}${a.notifiedVia ? ' · ' + esc(t('al.notified', 'aviso enviado por {v}', { v: a.notifiedVia === 'email' ? 'e-mail' : 'Telegram' })) : ''}</p>
+    <p class="tiny muted">${a.lastCheckedAt ? esc(t('al.checked', 'Verificado em {d}', { d: when(a.lastCheckedAt) })) : esc(t('al.notYet', 'Ainda não verificado — a verificação automática é diária.'))}${a.lastError ? ' · ' + esc(a.lastErrorCode ? serverText(a.lastErrorCode, a.lastError) : a.lastError) : ''}${a.notifiedVia ? ' · ' + esc(t('al.notified', 'aviso enviado por {v}', { v: a.notifiedVia === 'email' ? 'e-mail' : 'Telegram' })) : ''}</p>
+    ${a.contact.type !== 'none' && !notReady && a.contactVerified === false ? `<form class="al-verify" data-al-verify>
+      <label>${esc(t('al.codeLbl', 'Confirme o contato: digite o código de 6 dígitos que enviamos'))}
+        <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required placeholder="000000"></label>
+      <button type="submit" class="ri-mini">${esc(t('al.codeOk', 'Confirmar'))}</button>
+      <button type="button" class="link-btn" data-al="resend">${esc(t('al.codeResend', 'Reenviar código'))}</button>
+      <small class="muted">${esc(t('al.codeWhy', 'Sem a confirmação, o aviso aparece só aqui no site.'))}</small>
+    </form>` : ''}
     <div class="al-actions">
       ${a.status !== 'expired' ? `<button type="button" class="secondary ri-mini" data-al="check">${esc(armed.has(a.id) ? t('al.confirm', 'Confirmar: usar 1 consulta') : t('al.checkNow', 'Verificar agora'))} <span class="cost">${esc(t('al.cost', '+1 consulta'))}</span></button>` : ''}
       <button type="button" class="link-btn" data-al="delete">${esc(t('al.delete', 'Apagar'))}</button>
@@ -102,6 +109,21 @@ async function load() {
   }
 }
 
+async function onVerify(e) {
+  const form = e.target.closest('[data-al-verify]');
+  const li = form?.closest('[data-alert]');
+  if (!form || !li) return;
+  e.preventDefault();
+  const btn = form.querySelector('[type="submit"]');
+  btn.disabled = true;
+  try {
+    const r = await api('alerts', { owner: owner(), action: 'verify', id: li.dataset.alert, code: form.elements.code.value.trim() });
+    alerts = alerts.map(a => (a.id === r.alert.id ? r.alert : a));
+    renderPanel();
+    toast(t('al.codeDone', 'Contato confirmado: você receberá o aviso.'), 'ok');
+  } catch (err) { toast(err.message, 'error'); btn.disabled = false; }
+}
+
 async function onPanelClick(e) {
   const btn = e.target.closest('[data-al]');
   const li = btn?.closest('[data-alert]');
@@ -114,6 +136,16 @@ async function onPanelClick(e) {
       alerts = alerts.filter(a => a.id !== id);
       renderPanel();
       toast(t('al.deleted', 'Alerta apagado.'));
+    } catch (err) { toast(err.message, 'error'); btn.disabled = false; }
+    return;
+  }
+  if (btn.dataset.al === 'resend') {
+    btn.disabled = true;
+    try {
+      const r = await api('alerts', { owner: owner(), action: 'resend', id });
+      alerts = alerts.map(a => (a.id === id ? r.alert : a));
+      renderPanel();
+      toast(r.alert.lastError ? (r.alert.lastErrorCode ? serverText(r.alert.lastErrorCode, r.alert.lastError) : r.alert.lastError) : t('al.codeSent', 'Código reenviado.'), r.alert.lastError ? 'warn' : 'ok');
     } catch (err) { toast(err.message, 'error'); btn.disabled = false; }
     return;
   }
@@ -148,7 +180,7 @@ function dialogHtml(q) {
   const s = q.slices[0];
   return `<form method="dialog" class="al-form" novalidate>
     <div class="cmp-head"><span class="sheet-handle" aria-hidden="true"></span><h2 id="al-title">🔔 ${esc(t('al.new', 'Criar alerta de preço'))}</h2><button type="button" class="cmp-close" value="cancel" aria-label="${esc(t('al.close', 'Fechar'))}">✕</button></div>
-    <p><b>${esc(s.origin.split(',')[0])} → ${esc(s.destination.split(',')[0])}</b> · ${esc(fmtDay(s.departure_date))}${q.type === 'round' ? ' – ' + esc(fmtDay(q.back)) : ' · ' + esc(t('al.oneway', 'só ida'))} · ${esc(t('al.pax', '{n} pessoa(s)', { n: q.adults + (q.ages?.length || 0) }))}</p>
+    <p><b>${esc(s.origin.split(',')[0])} → ${esc(s.destination.split(',')[0])}</b> · ${esc(fmtDay(s.departure_date))}${q.type === 'round' ? ' – ' + esc(fmtDay(q.back)) : ' · ' + esc(t('al.oneway', 'só ida'))} · ${esc(pl(q.adults + (q.ages?.length || 0), t('al.pax.one', '{n} pessoa', { n: 1 }), t('al.pax', '{n} pessoas', { n: q.adults + (q.ages?.length || 0) })))}</p>
     <label>${esc(t('al.targetLbl', 'Me avise quando o total for até ({c})', { c: cur }))}
       <input id="al-target" type="number" inputmode="decimal" min="1" step="1" required value="${esc(suggest)}">
       <small>${low ? esc(t('al.lowNow', 'Menor preço agora: {p}. Sugestão: 10% abaixo.', { p: money(low, cur) })) : ''}</small>
@@ -210,7 +242,7 @@ async function create(d) {
     alerts = [...alerts, r.alert];
     d.close();
     renderPanel();
-    toast(t('al.created', '🔔 Alerta criado! Vamos conferir o preço todo dia.'), 'ok');
+    toast(r.alert.verifyPending ? t('al.createdCode', '🔔 Alerta criado! Digite o código que enviamos para confirmar o contato.') : t('al.created', '🔔 Alerta criado! Vamos conferir o preço todo dia.'), 'ok');
     load();
   } catch (e) {
     show(e.message);
@@ -227,6 +259,7 @@ export function init() {
   const box = $('alerts');
   if (!box) return;
   box.addEventListener('click', onPanelClick);
+  box.addEventListener('submit', onVerify);
   if ($('results-panel')) {
     resultsActions().insertAdjacentHTML('beforeend', `<button type="button" class="secondary ri-mini" id="al-new" disabled title="${esc(t('al.newTitle', 'Receber aviso quando o preço desta busca cair'))}"><span aria-hidden="true">🔔</span> ${esc(t('al.newBtn', 'Criar alerta'))}</button>`);
     $('al-new').addEventListener('click', openDialog);

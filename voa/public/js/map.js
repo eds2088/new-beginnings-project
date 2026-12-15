@@ -9,7 +9,7 @@
 //    (equirectangular projection, same markers and buttons) is shown instead.
 import { $, esc, money } from './util.js';
 import { state, on, emit } from './state.js';
-import { t, intlLocale } from './i18n.js';
+import { t, pl, intlLocale } from './i18n.js';
 import { findAirport } from './catalog.js';
 import { offerKey } from './lib/offers-core.js';
 
@@ -22,6 +22,7 @@ export const LEAFLET = {
   tiles: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
 };
 
+let pins = [], originPin = null;
 let loading = null, map = null, layer = null, mode = null, current = [], signature = '';
 
 function loadLeaflet() {
@@ -56,7 +57,7 @@ function cardHtml(o) {
   return `<div class="mp-card">
     ${o.image && /^(https:|data:image\/)/.test(o.image) ? `<img src="${esc(o.image)}" alt="" class="mp-img" loading="lazy">` : ''}
     <b>${esc(o.name || o.destination)}</b> <span class="muted">${esc(o.country || '')} · ${esc(o.destination)}</span>
-    <div class="mp-meta"><b class="mp-price">${esc(money(o.price, o.currency || 'BRL'))}</b>${d ? ` · ${esc(d)}${b ? ' → ' + esc(b) : ''}` : ''}${Number.isFinite(o.stops) ? ' · ' + esc(o.stops ? t('map.stops', '{n} conexão(ões)', { n: o.stops }) : t('map.direct', 'direto')) : ''}</div>
+    <div class="mp-meta"><b class="mp-price">${esc(money(o.price, o.currency || 'BRL'))}</b>${d ? ` · ${esc(d)}${b ? ' → ' + esc(b) : ''}` : ''}${Number.isFinite(o.stops) ? ' · ' + esc(o.stops ? pl(o.stops, t('map.stops.one', '{n} conexão', { n: o.stops }), t('map.stops', '{n} conexões', { n: o.stops })) : t('map.direct', 'direto')) : ''}</div>
     <button type="button" class="mp-go" data-map-search="${esc(offerKey(o))}">${esc(t('map.search', 'Pesquisar este destino'))} <span class="cost">${esc(t('map.cost', '+1 consulta'))}</span></button>
   </div>`;
 }
@@ -76,6 +77,7 @@ function drawLeaflet(L, el, list) {
     map = L.map(el, { scrollWheelZoom: false, worldCopyJump: true, zoomControl: true });
     L.tileLayer(LEAFLET.tiles, { maxZoom: 12, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
     layer = L.layerGroup().addTo(map);
+    map.on('zoomend moveend resize', declutter);
     map.on('popupopen', ev => {
       const el = ev.popup.getElement();
       if (el && !el.dataset.voa) {
@@ -87,19 +89,59 @@ function drawLeaflet(L, el, list) {
   layer.clearLayers();
   const min = Math.min(...list.map(o => o.price));
   const pts = [];
-  for (const o of list) {
-    const icon = L.divIcon({ className: 'mp-pin-wrap', html: `<span class="mp-pin${o.price === min ? ' cheap' : ''}">${esc(priceShort(o))}</span>`, iconSize: null, iconAnchor: [0, 0] });
-    L.marker([o.lat, o.lng], { icon, title: `${o.name || o.destination} · ${priceShort(o)}`, keyboard: true, riseOnHover: true })
+  // Cheapest first, so it is placed first by declutter() and drawn on top (z-order by price rank).
+  const byPrice = [...list].sort((a, b) => a.price - b.price);
+  pins = [];
+  byPrice.forEach((o, rank) => {
+    const cheap = o.price === min;
+    const icon = L.divIcon({ className: 'mp-pin-wrap', html: `<span class="mp-pin${cheap ? ' cheap' : ''}">${esc(priceShort(o))}</span>`, iconSize: null, iconAnchor: [0, 0] });
+    const m = L.marker([o.lat, o.lng], { icon, title: `${o.name || o.destination} · ${priceShort(o)}`, keyboard: true, riseOnHover: true, zIndexOffset: cheap ? 2000 : 1000 - rank })
       .bindPopup(cardHtml(o), { maxWidth: 240, minWidth: 200 }).addTo(layer);
+    pins.push(m);
     pts.push([o.lat, o.lng]);
-  }
+  });
   const org = originAirport();
+  originPin = null;
   if (org) {
-    L.marker([org.lat, org.lng], { icon: L.divIcon({ className: 'mp-pin-wrap', html: `<span class="mp-origin" title="${esc(org.city)}">✈ ${esc(org.code)}</span>`, iconSize: null }), interactive: false, keyboard: false }).addTo(layer);
+    // The origin sits below every price (it is context, not a deal).
+    originPin = L.marker([org.lat, org.lng], { icon: L.divIcon({ className: 'mp-pin-wrap', html: `<span class="mp-origin" title="${esc(org.city)}">✈ ${esc(org.code)}</span>`, iconSize: null }), interactive: false, keyboard: false, zIndexOffset: -5000 }).addTo(layer);
     pts.push([org.lat, org.lng]);
   }
   map.invalidateSize();
-  if (pts.length === 1) map.setView(pts[0], 6); else map.fitBounds(pts, { padding: [36, 36], maxZoom: 7 });
+  if (pts.length === 1) map.setView(pts[0], 6); else map.fitBounds(pts, { padding: [48, 48], maxZoom: 7 });
+  declutter();
+  setTimeout(declutter, 300); // after layout / animations settle
+}
+
+/**
+ * Keep every label readable: the origin stays on its airport, then price pills are placed
+ * cheapest first, each nudged to the nearest free spot (up/down, then sideways) when it
+ * would cover one already placed. Recomputed after zoom / move.
+ */
+const NUDGES = [[0, 0], [0, -1], [0, 1], [1, 0], [-1, 0], [1, -1], [-1, -1], [1, 1], [-1, 1], [0, -2], [0, 2]];
+function declutter() {
+  if (!map) return;
+  const placed = [];
+  const box = el => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
+  const hit = (a, b) => a.l < b.r + 2 && b.l < a.r + 2 && a.t < b.b + 2 && b.t < a.b + 2;
+  const all = [...(originPin ? [originPin] : []), ...pins];
+  const c = map.getContainer().getBoundingClientRect();
+  const inside = b => b.l >= c.left && b.r <= c.right && b.t >= c.top && b.b <= c.bottom;
+  for (const m of all) { const el = m.getElement()?.firstElementChild; if (el) el.style.transform = ''; }
+  for (const m of all) {
+    const el = m.getElement()?.firstElementChild;
+    if (!el) continue;
+    const base = box(el);
+    if (!(base.r - base.l)) continue; // not laid out (hidden): try again on the next move
+    const w = base.r - base.l + 4, h = base.b - base.t + 3;
+    let dx = 0, dy = 0;
+    for (const [x, y] of m === originPin ? [[0, 0]] : NUDGES) {
+      const cand = { l: base.l + x * w, r: base.r + x * w, t: base.t + y * h, b: base.b + y * h };
+      if ((x === 0 && y === 0) || inside(cand)) if (!placed.some(p => hit(p, cand))) { dx = x * w; dy = y * h; break; }
+    }
+    if (dx || dy) el.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+    placed.push({ l: base.l + dx, r: base.r + dx, t: base.t + dy, b: base.b + dy });
+  }
 }
 
 /** Fallback: SVG equirectangular map with price buttons. */
@@ -129,7 +171,7 @@ async function update(visible) {
   box.hidden = false;
   current = list;
   const el = shell();
-  $('map-count').textContent = t('map.count', '{n} destino(s)', { n: list.length });
+  $('map-count').textContent = pl(list.length, t('map.count.one', '{n} destino', { n: list.length }), t('map.count', '{n} destinos', { n: list.length }));
   if (sig === signature && mode) { map?.invalidateSize(); return; }
   signature = sig;
   if (mode !== 'svg') {

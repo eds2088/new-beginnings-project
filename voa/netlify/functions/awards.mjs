@@ -11,7 +11,7 @@ export default async request => {
   if (request.method === 'GET') return json(status());
   if (request.method !== 'POST') return json({ error: 'Use GET ou POST' }, 405);
   if (!awardsEnabled()) return json({ error: NOT_CONFIGURED, enabled: false }, 501);
-  const denied = requireAccess(request);
+  const denied = await requireAccess(request);
   if (denied) return denied;
   const body = await readJson(request);
   if (!body) return json({ error: 'Requisição inválida.' }, 400);

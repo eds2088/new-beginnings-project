@@ -49,7 +49,8 @@ const stopsLabel = n => (n === 0 ? t('res.direct', 'Direto') : n === 1 ? t('res.
 const fmtDay = iso => {
   try { return new Date(iso + 'T12:00:00Z').toLocaleDateString(getLocale() === 'pt-BR' ? 'pt-BR' : getLocale(), { day: '2-digit', month: 'short', timeZone: 'UTC' }).replace('.', ''); } catch { return iso; }
 };
-const providerUrl = () => `https://www.google.com/travel/flights?hl=${getLocale() === 'pt-BR' ? 'pt-BR' : getLocale()}&curr=${esc(state.lastResponse?.currency || 'BRL')}`;
+/** Provider search page used when an offer has no deep link (cards and the CSV export). */
+export const providerUrl = () => `https://www.google.com/travel/flights?hl=${getLocale() === 'pt-BR' ? 'pt-BR' : getLocale()}&curr=${encodeURIComponent(state.lastResponse?.currency || 'BRL')}`;
 
 function card(o) {
   const i = state.offers.indexOf(o);
@@ -80,6 +81,7 @@ function card(o) {
     <a class="action" href="${esc(o.link || providerUrl())}" target="_blank" rel="noopener noreferrer">${t('res.provider', 'Conferir no provedor')}</a>
     ${o.kind !== 'cache' ? `<button class="compare secondary" data-action="compare">${t('res.compareMiles', 'Comparar com milhas')}</button>` : ''}
     ${slot('actions', o, i)}
+    <button type="button" class="secondary act-more" data-act-more aria-expanded="false" title="${esc(t('res.moreActions', 'Mais ações'))}" aria-label="${esc(t('res.moreActions', 'Mais ações'))}">⋯</button>
   </div>
   ${slot('footer', o, i)}
 </article>`;
@@ -116,6 +118,13 @@ export function init() {
   registerCardAction('detail', o => emit('offer:detail', { offer: o }));
   registerCardAction('compare', o => emit('offer:compare', { offer: o }));
   $('results').addEventListener('click', e => {
+    const more = e.target.closest('[data-act-more]');
+    if (more) {
+      const open = more.parentElement.classList.toggle('open');
+      more.setAttribute('aria-expanded', String(open));
+      more.textContent = open ? '✕' : '⋯';
+      return;
+    }
     const btn = e.target.closest('[data-action]');
     const art = btn?.closest('article[data-index]');
     if (!btn || !art) return;

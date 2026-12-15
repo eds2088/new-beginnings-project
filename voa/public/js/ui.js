@@ -16,7 +16,7 @@
 // Respects prefers-reduced-motion. No provider calls.
 import { $, esc, money, fmt } from './util.js';
 import { state, on } from './state.js';
-import { t } from './i18n.js';
+import { t, pl } from './i18n.js';
 import { getAccessCode } from './api.js';
 import { registerCardSlot, registerCardAction } from './results.js';
 import { summarize, TAB_SORT, sortToTab, shortDuration } from './lib/summary.js';
@@ -156,7 +156,7 @@ function renderSummary({ visible = [], total = 0 } = {}) {
     return `<button type="button" class="sum-tab" data-tab="${k}" aria-pressed="${active === k}"${o ? '' : ' disabled'}>
       <span class="st-label"><svg class="ico" aria-hidden="true"><use href="#${icon}"/></svg>${esc(label)}</span>
       <span class="st-price">${o ? esc(shortMoney(o.price, o.currency || 'BRL')) : '—'}</span>
-      <span class="st-dur">${o && Number.isFinite(o.minutes) ? esc(shortDuration(o.minutes)) + (Number.isFinite(o.stops) ? '<span class="st-stops"> · ' + esc(o.stops === 0 ? t('res.direct', 'Direto') : t('ui.stopsShort', '{n} parada(s)', { n: o.stops })) + '</span>' : '') : '&nbsp;'}</span>
+      <span class="st-dur">${o && Number.isFinite(o.minutes) ? esc(shortDuration(o.minutes)) + (Number.isFinite(o.stops) ? '<span class="st-stops"> · ' + esc(o.stops === 0 ? t('res.direct', 'Direto') : pl(o.stops, t('ui.stopsShort.one', '{n} conexão', { n: o.stops }), t('ui.stopsShort', '{n} conexões', { n: o.stops }))) + '</span>' : '') : '&nbsp;'}</span>
     </button>`;
   }).join('')}</div>` : ''}`;
   countUp(box.querySelector('.sum-count'), visible.length);

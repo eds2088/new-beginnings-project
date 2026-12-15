@@ -39,7 +39,7 @@
 .mt-block p { margin: 6px 0 0; }
 .money-hint { background: var(--c-warn-bg); border: 1px solid var(--c-warn-border); border-radius: var(--radius); padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; margin: 0 0 var(--sp-3); }
 .money-hint .cost { display: inline-block; margin-left: 6px; background: rgba(255, 255, 255, .22); border-radius: 999px; padding: 1px 8px; font-size: 12px; }
-.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; background: var(--c-bg); border-radius: 999px; padding: 4px; }
+.seg { display: inline-flex; flex-wrap: nowrap; max-width: 100%; gap: 4px; background: var(--c-bg); border-radius: 999px; padding: 4px; }
 .seg-btn { background: transparent; color: var(--c-text); border-radius: 999px; padding: 8px 14px; min-width: 44px; min-height: 40px; font-weight: 650; }
 .seg-btn[aria-checked="true"] { background: var(--c-primary); color: var(--c-primary-text); }
 .bag-table { margin-top: 8px; }
@@ -50,6 +50,9 @@
 .bag-table thead th { position: sticky; top: 0; background: var(--c-surface); font-size: 12px; color: var(--c-muted); }
 .fee-in { width: 72px; padding: 6px; }
 .fee-cur { color: var(--c-muted); font-size: 12px; }
+/* the card simulator spans the whole row (it was a lone narrow column) */
+#card-sim { grid-column: 1 / -1; }
+#mt-bags .seg-btn { padding: 8px 11px; min-width: 40px; white-space: nowrap; }
 .cs-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
 .cs-fields label, .iof-field { min-width: 0; }
 .check { flex-direction: row; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; min-width: 0; }
@@ -80,7 +83,9 @@
 .rb-mark { position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 999px; transform: translate(-50%, -50%); border: 3px solid var(--c-surface); box-shadow: 0 0 0 1px var(--c-border); background: var(--c-primary); }
 .rb-mark.lvl-low { background: var(--lvl-low-ink); }
 .rb-mark.lvl-high { background: var(--lvl-high-ink); }
-.rb-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--c-muted); }
+.rb-labels { position: relative; height: 16px; font-size: 11px; color: var(--c-muted); }
+/* labels sit under the typical-range band edges (left edge of the low label at the band start, right edge of the high label at the band end) */
+.rb-labels span { position: absolute; top: 0; white-space: nowrap; }
 .ins-chart { margin: var(--sp-3) 0 0; }
 .ins-chart figcaption { font-size: 13px; margin-bottom: 4px; }
 .pc-wrap { position: relative; border-radius: var(--radius); }

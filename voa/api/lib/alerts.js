@@ -17,13 +17,21 @@
 // ALERT_MIN_CHECK_MINUTES (default 30) of the previous check. createAlert re-lists after
 // writing and backs out when a concurrent create pushed it over a cap.
 // The owner token is a random secret kept in the browser; only its SHA-256 is stored.
-import { createHash, randomUUID } from 'node:crypto';
+//
+// Contact confirmation (anti-abuse): an alert with an e-mail / Telegram contact on a configured
+// channel starts with contactVerified=false. A 6-digit code goes to that contact once at creation
+// ("Reenviar" at most VERIFY_MAX_SENDS per alert, VERIFY_RESEND_MINUTES apart) and at most
+// VERIFY_PER_CONTACT_DAILY codes per address/chat per day across the whole site (v/<hash>/<day>).
+// Price notifications are sent only after the code is typed back (POST action 'verify'); wrong
+// codes are limited to VERIFY_MAX_ATTEMPTS. Until then the alert works on the site only.
+import { createHash, randomUUID, randomInt, timingSafeEqual } from 'node:crypto';
 import { params } from './params.js';
 import { normalize } from './normalize.js';
 import { serpSearch } from './providers/serpapi.js';
 import { HttpError } from './errors.js';
 import { uiLang } from './validate.js';
-import { notify as defaultNotify, channels } from './notify.js';
+import { notify as defaultNotify, channels, sendVerification } from './notify.js';
+import { messageCode } from './messages.js';
 
 const intEnv = (v, def, max) => {
   const n = Number.parseInt(v, 10);
@@ -57,6 +65,12 @@ const pause = i => new Promise(r => setTimeout(r, Math.random() * 20 * i));
 export const ownerHash = token => createHash('sha256').update('voa-alerts:' + token).digest('hex').slice(0, 32);
 export const validOwner = t => typeof t === 'string' && /^[A-Za-z0-9_-]{20,80}$/.test(t);
 const today = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);
+
+export const VERIFY_MAX_SENDS = 3, VERIFY_RESEND_MINUTES = 10, VERIFY_PER_CONTACT_DAILY = 3, VERIFY_MAX_ATTEMPTS = 5;
+const codeHash = (id, code) => createHash('sha256').update(`voa-verify:${id}:${code}`).digest('hex');
+const contactKey = (c, now) => `v/${createHash('sha256').update(`voa-contact:${c.type}:${String(c.value).toLowerCase()}`).digest('hex').slice(0, 32)}/${today(now)}`;
+/** Notifications may go to this alert's contact (no contact, or a confirmed one). */
+export const contactVerified = a => !a.contact || a.contact.type === 'none' || a.contactVerified === true;
 
 const EMAIL = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]+\.[A-Za-z]{2,}$/;
 const TG = /^-?\d{4,20}$/;
@@ -109,8 +123,14 @@ export function publicAlert(a) {
   let masked = '';
   if (c.type === 'email') masked = c.value.replace(/^(.)[^@]*(@.*)$/, (m, f, d) => f + '•••' + d);
   else if (c.type === 'telegram') masked = '•••' + c.value.slice(-3);
-  const { owner, ...rest } = a;
-  return { ...rest, contact: { type: c.type, masked } };
+  const { owner, verify, ...rest } = a;
+  return {
+    ...rest,
+    contact: { type: c.type, masked },
+    contactVerified: contactVerified(a),
+    verifyPending: !contactVerified(a) && !!verify?.hash,
+    ...(a.lastError && messageCode(a.lastError) ? { lastErrorCode: messageCode(a.lastError).code } : {}),
+  };
 }
 
 async function readAll(store, prefix) {
@@ -129,7 +149,7 @@ export async function listAlerts(store, token) {
   return items.map(x => x.alert).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
-export async function createAlert(store, token, body, { env = process.env, now = Date.now() } = {}) {
+export async function createAlert(store, token, body, { env = process.env, now = Date.now(), send = sendVerification } = {}) {
   if (!validOwner(token)) throw new HttpError(400, 'Token de alertas inválido.');
   const v = validateAlert(body);
   const L = limits(env);
@@ -158,6 +178,7 @@ export async function createAlert(store, token, body, { env = process.env, now =
     notifiedVia: null,
     lastError: null,
     channelReady: v.contact.type === 'none' ? true : !!ch[v.contact.type],
+    contactVerified: v.contact.type === 'none',
   };
   const key = `a/${owner}/${a.id}`;
   await store.setJSON(key, a);
@@ -179,7 +200,78 @@ export async function createAlert(store, token, body, { env = process.env, now =
     await store.delete(key);
     throw new HttpError(409, 'O site atingiu o limite de alertas (protege a franquia gratuita). Tente mais tarde.');
   }
+  if (a.contact.type !== 'none' && a.channelReady) {
+    await sendCode(store, key, a, { env, now, send });
+  }
   return a;
+}
+
+/** Send (or resend) the confirmation code of alert `a` (saved at `key`); updates a.verify / a.lastError. */
+async function sendCode(store, key, a, { env, now, send }) {
+  const v = a.verify || { sends: 0, attempts: 0 };
+  // site-wide cap per address / chat id per day (the same victim cannot be flooded with codes)
+  const ck = contactKey(a.contact, now);
+  for (let i = 0; i < 12; i++) {
+    if (i) await pause(i);
+    const { data, etag } = await readMeta(store, ck);
+    const n = data?.sends || 0;
+    if (n >= VERIFY_PER_CONTACT_DAILY) {
+      a.lastError = 'Limite diário de códigos para este contato. Tente amanhã.';
+      await store.setJSON(key, a);
+      return false;
+    }
+    if (await writeIf(store, ck, { sends: n + 1 }, etag)) break;
+    if (i === 11) return false;
+  }
+  const code = String(randomInt(0, 1e6)).padStart(6, '0');
+  a.verify = { hash: codeHash(a.id, code), sends: v.sends + 1, attempts: 0, sentAt: new Date(now).toISOString() };
+  const r = await send(a.contact, code, { env });
+  a.lastError = r?.sent ? null : (r?.error || 'Não foi possível enviar o código de confirmação.');
+  await store.setJSON(key, a);
+  return !!r?.sent;
+}
+
+/** POST action 'resend': a new code (VERIFY_MAX_SENDS per alert, VERIFY_RESEND_MINUTES apart). */
+export async function resendCode(store, token, id, { env = process.env, now = Date.now(), send = sendVerification } = {}) {
+  const { key, a } = await own(store, token, id);
+  if (contactVerified(a)) return a;
+  if (!a.channelReady) throw new HttpError(409, 'O canal de aviso não está configurado no site.');
+  const v = a.verify || { sends: 0 };
+  if (v.sends >= VERIFY_MAX_SENDS) throw new HttpError(429, 'Limite de reenvios do código atingido. Apague o alerta e crie outro.');
+  const since = v.sentAt ? now - Date.parse(v.sentAt) : Infinity;
+  if (since < VERIFY_RESEND_MINUTES * 60000) throw new HttpError(429, `Aguarde ${Math.max(1, Math.ceil((VERIFY_RESEND_MINUTES * 60000 - since) / 60000))} min para pedir outro código.`);
+  await sendCode(store, key, a, { env, now, send });
+  return a;
+}
+
+/** POST action 'verify' {code}: confirms the contact (VERIFY_MAX_ATTEMPTS wrong codes per code sent). */
+export async function verifyContact(store, token, id, code) {
+  const { key, a } = await own(store, token, id);
+  if (contactVerified(a)) return a;
+  const v = a.verify;
+  if (!v?.hash) throw new HttpError(409, 'Nenhum código foi enviado para este alerta.');
+  if (v.attempts >= VERIFY_MAX_ATTEMPTS) throw new HttpError(429, 'Muitas tentativas. Peça um novo código.');
+  const given = typeof code === 'string' || typeof code === 'number' ? String(code).replace(/\D/g, '') : '';
+  const ok = given.length === 6 && timingSafeEqual(Buffer.from(codeHash(a.id, given), 'hex'), Buffer.from(v.hash, 'hex'));
+  if (!ok) {
+    v.attempts = (v.attempts || 0) + 1;
+    await store.setJSON(key, a);
+    throw new HttpError(400, 'Código incorreto.');
+  }
+  a.contactVerified = true;
+  delete a.verify;
+  a.lastError = null;
+  await store.setJSON(key, a);
+  return a;
+}
+
+async function own(store, token, id) {
+  if (!validOwner(token)) throw new HttpError(400, 'Token de alertas inválido.');
+  if (typeof id !== 'string' || !/^[a-f0-9]{16}$/.test(id)) throw new HttpError(400, 'Alerta inválido.');
+  const key = `a/${ownerHash(token)}/${id}`;
+  const a = await store.get(key, { type: 'json' });
+  if (!a) throw new HttpError(404, 'Alerta não encontrado.');
+  return { key, a };
 }
 
 export async function deleteAlert(store, token, id) {
@@ -255,8 +347,10 @@ export async function checkOne(store, key, a, { env = process.env, now = Date.no
       triggered = true;
       if (a.status !== 'triggered') a.triggeredAt = a.lastCheckedAt;
       a.status = 'triggered';
-      // notify once per new low (no repeated messages for the same price)
-      if (a.notifiedPrice === null || price < a.notifiedPrice) {
+      // notify once per new low (no repeated messages for the same price), confirmed contacts only
+      if (!contactVerified(a)) {
+        if (a.contact?.type !== 'none') a.lastError = 'Contato não confirmado: o aviso aparece só no site.';
+      } else if (a.notifiedPrice === null || price < a.notifiedPrice) {
         const r = await notify(a, price, { env });
         if (r.via) { a.notifiedVia = r.via; a.notifiedPrice = price; }
         if (r.error) a.lastError = r.error;
@@ -308,6 +402,9 @@ export async function checkNow(store, token, id, opts = {}) {
 export async function runChecks(store, opts = {}) {
   const env = opts.env || process.env, now = opts.now || Date.now();
   const all = await readAll(store, 'a/');
+  // drop yesterday's (and older) per-contact code counters
+  const { blobs: counters = [] } = await store.list({ prefix: 'v/' });
+  for (const b of counters) if (b.key.slice(-10) < today(now)) await store.delete(b.key);
   let expiredN = 0;
   const purgeBefore = today(now - 30 * 86400000);
   for (const x of all) {

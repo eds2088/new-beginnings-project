@@ -11,7 +11,7 @@
 // Clicking a result only fills the dates in the form (no extra search).
 import { $, esc, money, today } from './util.js';
 import { on, emit } from './state.js';
-import { t, getLocale } from './i18n.js';
+import { t, pl, getLocale } from './i18n.js';
 import { api } from './api.js';
 import { readQuery, typeChange } from './form.js';
 import { setStatus } from './results.js';
@@ -27,7 +27,7 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const moneyShort = (n, cur) => { try { return Number(n).toLocaleString(getLocale(), { style: 'currency', currency: cur || 'BRL', maximumFractionDigits: 0 }); } catch { return money(n, cur); } };
 const fmtMonth = ym => cap(new Intl.DateTimeFormat(getLocale(), { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(ym + '-01T00:00:00Z')));
 const consultas = n => (n === 1 ? t('cost.one', '+1 consulta') : t('cost.many', '+{n} consultas', { n }));
-const stopsTxt = s => (s == null ? '' : s === 0 ? t('flex.direct', 'direto') : t('flex.stops', '{n} conexão(ões)', { n: s }));
+const stopsTxt = s => (s == null ? '' : s === 0 ? t('flex.direct', 'direto') : pl(s, t('flex.stops.one', '{n} conexão', { n: s }), t('flex.stops', '{n} conexões', { n: s })));
 
 function markup() {
   const months = selectableMonths(today, 11);
@@ -96,6 +96,11 @@ function refresh() {
   const mtx = $('flex-shape').querySelector('option[value="matrix"]');
   mtx.disabled = $('flex-days').value !== '1';
   if (mtx.disabled && $('flex-shape').value === 'matrix') $('flex-shape').value = 'diagonal';
+  // The ±1 matrix has a fixed range: lock "Variação" at ±1 while it is chosen.
+  const isMatrix = type === 'round' && $('flex-shape').value === 'matrix';
+  if (isMatrix) $('flex-days').value = '1';
+  $('flex-days').disabled = isMatrix;
+  $('flex-days').title = isMatrix ? t('flex.daysLocked', 'A matriz usa sempre ±1 dia (9 consultas).') : '';
   const p = plans();
   setCost($('flex-run'), p.flex, busy.flex);
   setCost($('cheap-weekend'), p.weekend, busy.cheap);
@@ -199,7 +204,7 @@ async function runFlex() {
       const r = await api('flex', { ...p.q, flex: p.flexOpts, confirmCalls: p.flex.calls });
       renderFlex(r);
       const failed = r.cells.filter(c => c.error).length;
-      $('flex-msg').textContent = failed ? t('flex.partial', '{n} data(s) sem resposta do provedor.', { n: failed }) : '';
+      $('flex-msg').textContent = failed ? pl(failed, t('flex.partial.one', '{n} data sem resposta do provedor.', { n: failed }), t('flex.partial', '{n} datas sem resposta do provedor.', { n: failed })) : '';
       emit('flex:done', { result: r });
     } catch (e) {
       $('flex-out').innerHTML = '';

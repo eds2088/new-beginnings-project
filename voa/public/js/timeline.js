@@ -45,7 +45,7 @@ function levelHtml(ins) {
       <span class="rb-band" style="left:${pct(a)}%;width:${(pct(b) - pct(a)).toFixed(1)}%"></span>
       <span class="rb-mark ${L?.cls || ''}" style="left:${pct(ins.lowest)}%"></span>
     </div>
-    <div class="rb-labels"><span>${esc(short(a))}</span><span>${esc(short(b))}</span></div>`;
+    <div class="rb-labels"><span style="left:${pct(a)}%">${esc(short(a))}</span><span style="right:${(100 - pct(b)).toFixed(1)}%">${esc(short(b))}</span></div>`;
   }
   return `<div class="ins-level">
     ${L ? `<span class="lvl-badge ${L.cls}"><span aria-hidden="true">${L.icon}</span> ${esc(L.label)}</span>` : ''}

@@ -7,7 +7,7 @@ import { mockEnabled } from '../../api/lib/providers/mock.js';
 
 export default async request => {
   if (request.method !== 'POST') return json({ error: 'Use POST' }, 405);
-  const denied = requireAccess(request);
+  const denied = await requireAccess(request);
   if (denied) return denied;
   const body = await readJson(request);
   if (!body) return json({ error: 'Requisição inválida.' }, 400);

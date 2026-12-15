@@ -37,6 +37,11 @@ const withLang = body => (body && typeof body === 'object' && !Array.isArray(bod
 /** Translated text for a backend message code (dictionary key err.<code>), else `fallback`. */
 export function serverText(code, fallback, vars) {
   const key = 'err.' + code;
+  // Singular variant (err.<code>.one) when the message counts something and n is singular.
+  if (vars && 'n' in vars && Number(vars.n) === 1) {
+    const one = t(key + '.one', '\u0000', vars);
+    if (one !== '\u0000') return one;
+  }
   return t(key, fallback, vars);
 }
 

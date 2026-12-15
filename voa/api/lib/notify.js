@@ -28,7 +28,7 @@ export function message(a, price, siteUrl = '') {
     `✈️ Voa: o preço caiu!`,
     `${route} · ${dates}`,
     `Agora: ${brl(price, a.currency)} (sua meta: ${brl(a.target, a.currency)})`,
-    `Preço para ${a.pax} passageiro(s), informado pelo Google Flights; confirme na compra.`,
+    `Preço para ${a.pax} ${a.pax === 1 ? 'passageiro' : 'passageiros'}, informado pelo Google Flights; confirme na compra.`,
     `Ver voos: ${flightsLink(a)}`,
   ];
   if (siteUrl) lines.push(`Gerenciar alertas: ${siteUrl}`);
@@ -75,4 +75,37 @@ export async function notify(a, price, { env = process.env, fetchImpl = globalTh
     return { via: null, error: 'Falha ao notificar: ' + (e.name === 'TimeoutError' ? 'tempo esgotado' : e.message) };
   }
   return { via: null };
+}
+
+/**
+ * Contact confirmation: one short message with a 6-digit code (no link, no attacker-chosen text),
+ * sent once when an alert is created with an e-mail / Telegram contact. Price notifications go out
+ * only after the code is typed back on the site (alerts.js verifyContact).
+ * @returns {Promise<{sent: boolean, error?: string}>}
+ */
+export async function sendVerification(contact, code, { env = process.env, fetchImpl = globalThis.fetch } = {}) {
+  const text = `Voa: seu código para confirmar os alertas de preço é ${code}. Se você não pediu, ignore esta mensagem.`;
+  try {
+    if (contact?.type === 'telegram' && env.TELEGRAM_BOT_TOKEN) {
+      const r = await fetchImpl(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: contact.value, text }),
+        signal: AbortSignal.timeout(8000),
+      });
+      return r.ok ? { sent: true } : { sent: false, error: 'Telegram respondeu HTTP ' + r.status + ' (o chat id está certo e você enviou /start ao bot?)' };
+    }
+    if (contact?.type === 'email' && env.RESEND_API_KEY) {
+      const r = await fetchImpl('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.RESEND_API_KEY },
+        body: JSON.stringify({ from: env.ALERT_EMAIL_FROM || 'Voa <onboarding@resend.dev>', to: [contact.value], subject: `Voa: código de confirmação ${code}`, text }),
+        signal: AbortSignal.timeout(8000),
+      });
+      return r.ok ? { sent: true } : { sent: false, error: 'Resend respondeu HTTP ' + r.status };
+    }
+  } catch (e) {
+    return { sent: false, error: 'Falha ao enviar o código: ' + (e.name === 'TimeoutError' ? 'tempo esgotado' : e.message) };
+  }
+  return { sent: false };
 }

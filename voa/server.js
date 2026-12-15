@@ -76,6 +76,8 @@ async function toRequest(req, port) {
   for (const [k, v] of Object.entries(req.headers)) {
     if (Array.isArray(v)) v.forEach(x => headers.append(k, x)); else if (v != null) headers.set(k, v);
   }
+  // like Netlify: the client IP header comes from the connection, never from the client
+  headers.set('x-nf-client-connection-ip', req.socket?.remoteAddress || 'unknown');
   const hasBody = !['GET', 'HEAD'].includes(req.method) && chunks.length;
   return new Request(`http://localhost:${port}${req.url}`, {
     method: req.method,

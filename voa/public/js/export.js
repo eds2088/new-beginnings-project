@@ -8,8 +8,9 @@
 // Buttons live in #results-actions (inside the results toolbar). No provider calls.
 import { $, esc } from './util.js';
 import { state, on } from './state.js';
-import { t, intlLocale } from './i18n.js';
-import { toCsv, csvName } from './lib/offers-core.js';
+import { t, pl, intlLocale } from './i18n.js';
+import { toCsv, csvName, CSV_COLUMNS, CSV_COLUMN_IDS } from './lib/offers-core.js';
+import { providerUrl } from './results.js';
 import { toast } from './toast.js';
 
 /** Shared container for result-level actions (export, alerts). */
@@ -40,7 +41,8 @@ function download(text, name) {
 export function exportCsv() {
   const list = state.visible || [];
   if (!list.length) { toast(t('exp.empty', 'Nada para exportar: nenhum resultado visível.'), 'warn'); return; }
-  download(toCsv(list), csvName(state.lastQuery));
+  const columns = CSV_COLUMN_IDS.map((id, i) => t('exp.col.' + id, CSV_COLUMNS[i]));
+  download(toCsv(list, { columns, linkFor: () => providerUrl() }), csvName(state.lastQuery));
   toast(t('exp.done', 'Planilha baixada ({n} resultados).', { n: list.length }), 'ok');
 }
 
@@ -51,7 +53,7 @@ function summary() {
   const route = `${s.origin || ''} → ${s.destination || t('exp.anywhere', 'vários destinos')}`;
   const dates = s.departure_date + (q.type === 'round' && q.back ? ' a ' + q.back : '');
   const pax = q.adults + (q.ages?.length || 0);
-  return `${route} · ${dates} · ${t('exp.pax', '{n} passageiro(s)', { n: pax })}${state.selectedOutbound ? ' · ' + t('exp.return', 'opções de volta') : ''}`;
+  return `${route} · ${dates} · ${pl(pax, t('exp.pax.one', '{n} passageiro', { n: pax }), t('exp.pax', '{n} passageiros', { n: pax }))}${state.selectedOutbound ? ' · ' + t('exp.return', 'opções de volta') : ''}`;
 }
 
 function fillPrintHead() {
@@ -64,7 +66,7 @@ function fillPrintHead() {
   }
   const n = (state.visible || []).length;
   h.innerHTML = `<p class="ph-brand">voa.</p><h2>${esc(summary() || t('exp.results', 'Resultados'))}</h2>
-    <p>${esc(t('exp.generated', 'Gerado em {d} · {n} resultado(s) · preços informados pelo provedor no momento da busca; confirme na compra.', { d: new Date().toLocaleString(intlLocale()), n }))}</p>`;
+    <p>${esc(pl(n, t('exp.generated.one', 'Gerado em {d} · {n} resultado · preços informados pelo provedor no momento da busca; confirme na compra.', { d: new Date().toLocaleString(intlLocale()), n }), t('exp.generated', 'Gerado em {d} · {n} resultados · preços informados pelo provedor no momento da busca; confirme na compra.', { d: new Date().toLocaleString(intlLocale()), n })))}</p>`;
 }
 
 export function printResults() {

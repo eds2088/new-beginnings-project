@@ -34,3 +34,13 @@ export function interpolate(s, vars) {
 
 /** Placeholder names used in a string (sorted, unique). */
 export const placeholders = s => [...new Set(String(s ?? '').match(/\{(\w+)\}/g) || [])].sort();
+
+/**
+ * True when `n` takes the singular form in `locale` (Intl.PluralRules "one").
+ * Zero always takes the plural ("0 conexões"), as written in pt-BR, en and es.
+ */
+export function pluralOne(locale, n) {
+  const v = Number(n);
+  if (!Number.isFinite(v) || v === 0) return false;
+  try { return new Intl.PluralRules(locale).select(v) === 'one'; } catch { return Math.abs(v) === 1; }
+}
