@@ -247,7 +247,9 @@
       "price": 2890,
       "type": "One way",
       "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AV.png",
-      "extensions": [],
+      "extensions": [
+        "1 bagagem despachada incluída"
+      ],
       "booking_token": "mock-booking-av86"
     },
     {
@@ -485,8 +487,8 @@
             "time": "2027-03-10 07:00"
           },
           "arrival_airport": {
-            "name": "Aeroporto Internacional do Rio de Janeiro/Galeão",
-            "id": "GIG",
+            "name": "Aeroporto Santos Dumont",
+            "id": "SDU",
             "time": "2027-03-10 08:05"
           },
           "duration": 65,
@@ -534,8 +536,8 @@
       "layovers": [
         {
           "duration": 145,
-          "name": "Aeroporto Internacional do Rio de Janeiro/Galeão",
-          "id": "GIG"
+          "name": "Aeroporto Santos Dumont",
+          "id": "SDU"
         }
       ],
       "total_duration": 710,

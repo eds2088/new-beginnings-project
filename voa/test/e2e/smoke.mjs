@@ -67,6 +67,15 @@ async function noHorizontalScroll(page) {
   return page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 }
 
+// On phones the filters live in a bottom sheet: open it, run fn, close it.
+async function withFilters(page, fn) {
+  const fab = page.locator('#filters-fab');
+  const mobile = await fab.isVisible();
+  if (mobile) { await fab.click(); await page.waitForSelector('#filters.open', { state: 'visible' }); await page.waitForTimeout(300); }
+  await fn();
+  if (mobile) { await page.click('#filters-close'); await page.waitForFunction(() => !document.getElementById('filters').classList.contains('open')); }
+}
+
 async function search(page) {
   await page.click('#search');
   await page.waitForFunction(() => !document.getElementById('search').disabled && /resultados|indispon|inválid|Confira|Selecione/.test(document.getElementById('status').textContent), null, { timeout: 15000 });
@@ -408,13 +417,13 @@ async function milesGroup(browser, width) {
   const n = await page.locator('#results article').count();
   const reach = await page.locator('#results .mi-pill.mi-reach').count();
   check(reach > 0 && /ao alcance/.test(await page.textContent('#mw-reach')), `"Dá com suas milhas" pills (${reach}/${n})`);
-  await page.check('#f-miles-reach');
+  await withFilters(page, () => page.check('#f-miles-reach'));
   check(await page.locator('#results article').count() === reach, 'filter "só ao alcance das minhas milhas"');
   await page.fill('#mi-wallet [data-wallet="smiles"]', '10000');
   await page.waitForFunction(() => !document.querySelector('#results .mi-pill.mi-reach'), null, { timeout: 3000 }).catch(() => {});
   check(await page.locator('#results article').count() === 0, 'small balance: nothing within reach');
   await page.fill('#mi-wallet [data-wallet="smiles"]', '200000');
-  await page.uncheck('#f-miles-reach');
+  await withFilters(page, () => page.uncheck('#f-miles-reach'));
   await page.waitForFunction(n => document.querySelectorAll('#results article').length === n, n, { timeout: 3000 }).catch(() => {});
 
   // per-card verdict
@@ -468,6 +477,169 @@ async function milesGroup(browser, width) {
   await ctx2.close();
 }
 
+// "Filtros": instant client-side filters, counter + clear, badges, bottom sheet on phones.
+async function filtersGroup(browser, width) {
+  console.log(`\n[${width}px — filtros]`);
+  const ctx = await browser.newContext({ viewport: { width, height: 800 }, locale: 'pt-BR' });
+  const page = await ctx.newPage();
+  const errors = watch(page);
+  let calls = 0;
+  page.on('request', r => { if (/\/api\/search/.test(r.url())) calls++; });
+  await page.goto(BASE + '/', { waitUntil: 'load' });
+  await page.waitForFunction(() => document.documentElement.dataset.voaReady === '1', null, { timeout: 10000 });
+  await page.selectOption('#type', 'one');
+  await page.fill('#legs .destination', 'MIA');
+  await page.fill('#legs .date', OUT);
+  await search(page);
+  const cards = () => page.locator('#results article').count();
+  const n = await cards();
+  check(n >= 6, `results for filters (${n})`);
+
+  // 38 badges
+  check(await page.locator('#results [data-badge="cheapest"]').count() === 1 &&
+    await page.locator('#results article:first-child [data-badge="cheapest"]').count() === 1, 'badge "Mais barato" on the cheapest (first) card');
+  check(await page.locator('#results [data-badge="fastest"]').count() >= 1 && /Mais rápido/.test(await page.textContent('#results')), 'badge "Mais rápido"');
+  check(await page.locator('#results [data-badge="best"]').count() >= 1 && /Melhor custo-benefício/.test(await page.textContent('#results')), 'badge "Melhor custo-benefício"');
+  check(await page.locator('#results [data-fx="switch"]').count() === 1, 'airport change flagged on the card');
+  check(await page.locator('#results-toolbar #sort').count() === 1, 'sort lives in the results toolbar');
+
+  const chip = id => page.click(`label:has(#${id})`);
+  const chipN = id => page.textContent(`[data-n="${id}"]`).then(t => +t.replace(/\D/g, ''));
+  const counter = () => page.locator('#filters .flt-head .flt-count').textContent();
+
+  if (width < 700) {
+    check(await page.isVisible('#filters-fab') && !(await page.isVisible('#filters')), 'phone: filters button visible, sheet closed');
+    await page.click('#filters-fab');
+    await page.waitForSelector('#filters.open', { state: 'visible' });
+    await page.waitForTimeout(300);
+    const box = await page.locator('#filters').boundingBox();
+    check(box && box.y > 0 && box.x === 0 && Math.round(box.width) === width, 'bottom sheet opens full width from the bottom');
+    check(await page.getAttribute('#filters', 'aria-modal') === 'true', 'sheet is a modal dialog');
+    await chip('fp-noredeye');
+    const nr = await chipN('fp-noredeye');
+    check(await cards() === nr && nr < n, `"Sem madrugada" instant (${nr}/${n})`);
+    check(await counter() === '1' && await page.textContent('#filters-fab .flt-count') === '1', 'counter badge = 1 (sheet + button)');
+    check(new RegExp(`Ver ${nr} voos?`).test(await page.textContent('#filters-apply')), 'sheet footer "Ver N voos"');
+    check(await noHorizontalScroll(page), 'no horizontal scroll with sheet open');
+    await page.click('#filters-apply');
+    await page.waitForFunction(() => !document.getElementById('filters').classList.contains('open'));
+    await page.waitForTimeout(350);
+    check(!(await page.isVisible('#filters')) && await page.isVisible('#filters-fab .flt-count'), 'sheet closes with "Ver N voos"; button keeps the counter');
+    await page.click('#filters-fab');
+    await page.waitForSelector('#filters.open', { state: 'visible' });
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.getElementById('filters').classList.contains('open'));
+    check(true, 'Escape closes the sheet');
+    await page.click('#rt-filters');
+    await page.waitForSelector('#filters.open', { state: 'visible' });
+    await page.waitForTimeout(300);
+    await page.click('#filters-clear2');
+    check(await cards() === n && await page.locator('#filters-fab .flt-count').isHidden(), '"Limpar" restores all results and hides the counter');
+    await page.click('#filters-close');
+    check(await noHorizontalScroll(page), 'no horizontal scroll after the sheet');
+  } else {
+    // 29 price range (dual slider)
+    const prices = await page.$$eval('#results article .price', els => els.map(e => +e.textContent.replace(/[^\d,]/g, '').replace(',', '.')));
+    await page.evaluate(() => {
+      const box = document.getElementById('fp-price');
+      const hi = box.querySelector('.dr-hi'), lo = box.querySelector('.dr-lo');
+      hi.value = String(+hi.max - 3 * +hi.step); hi.dispatchEvent(new Event('input', { bubbles: true }));
+      lo.value = String(+lo.min + +lo.step); lo.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const lim = await page.$eval('#fp-price', b => [+b.querySelector('.dr-lo').value, +b.querySelector('.dr-hi').value]);
+    const inRange = prices.filter(p => p >= lim[0] && p <= lim[1]).length;
+    check(await cards() === inRange && inRange < n, `price slider ${lim.join('–')} keeps ${inRange}/${n}`);
+    check(/R\$/.test(await page.textContent('#fp-price .dr-hi-out')), 'slider shows formatted prices');
+    check(await counter() === '1', 'counter = 1 after the slider');
+    await page.click('#filters-clear');
+    check(await cards() === n && await page.locator('#filters .flt-head .flt-count').isHidden(), '"Limpar filtros" resets the slider');
+
+    // 31 airlines checklist + "só"
+    const rows = await page.locator('#fp-airlines .fp-row').count();
+    check(rows >= 5 && /a partir de R\$/.test(await page.textContent('#fp-airlines')), `airline checklist with counts and min price (${rows})`);
+    await page.click('#fp-airlines [data-only="Copa Airlines"]');
+    const copaN = await cards();
+    check(copaN >= 1 && (await page.$$eval('#results article h3', h => h.every(x => /Copa/.test(x.textContent)))), `"só Copa" (${copaN})`);
+    await page.click('#fp-airlines-all');
+    await page.uncheck('#fp-airlines input[value="LATAM"]');
+    check(await page.$$eval('#results article h3', h => h.every(x => !/LATAM/.test(x.textContent))) && await cards() < n, 'unchecking LATAM hides its flights');
+    await page.click('#filters-clear');
+
+    // 30 alliances
+    const ow = await chipN('al-oneworld');
+    await page.click('label:has(input[name="fp-alliance"][value="oneworld"])');
+    check(await cards() === ow, `oneworld only (${ow})`);
+    await page.click('label:has(input[name="fp-alliance"][value="star"])');
+    check(await cards() === ow + await chipN('al-star'), 'oneworld + Star Alliance');
+    await page.click('#filters-clear');
+
+    // 32 connection airports
+    const lays = await page.$$eval('#fp-layovers input', i => i.map(x => x.value));
+    check(lays.includes('PTY') && /Tocumen/.test(await page.textContent('#fp-layovers')), `connection airports listed with names (${lays.join(',')})`);
+    await page.uncheck('#fp-layovers input[value="PTY"]');
+    check(!/PTY →/.test(await page.textContent('#results')) && await cards() < n, 'unchecked PTY hides its connections');
+    await page.click('#filters-clear');
+
+    // 33 layover min/max
+    await page.evaluate(() => {
+      const lo = document.querySelector('#fp-lay .dr-lo');
+      lo.value = String(+lo.min + 4 * 15); lo.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const minLay = await page.$eval('#fp-lay .dr-lo', i => +i.value);
+    const lv = await cards();
+    check(lv < n && /\dh/.test(await page.textContent('#fp-lay .dr-lo-out')), `min layover ${minLay} min (${lv}/${n})`);
+    await page.click('#filters-clear');
+
+    // 34 airport change / red-eye
+    await chip('fp-noswitch');
+    check(await cards() === n - 1 && await page.locator('#results [data-fx="switch"]').count() === 0, '"Sem troca de aeroporto"');
+    await chip('fp-noswitch');
+    await chip('fp-noredeye');
+    check(await page.locator('#results [data-fx="redeye"]').count() === 0 && await cards() === await chipN('fp-noredeye'), '"Sem madrugada"');
+    await chip('fp-noredeye');
+
+    // 35 CO2
+    await chip('fp-co2below');
+    const below = await cards();
+    check(below === await page.locator('#results [data-fx="co2"].fx-good').count() && below < n, `CO₂ below typical (${below})`);
+    await chip('fp-co2below');
+    await page.click('.fp-group[data-g="co2"] > summary');
+    await page.$eval('#fp-co2max', i => { i.value = '450'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+    const kgOk = await page.$$eval('#results [data-fx="co2"]', els => els.every(e => +e.textContent.match(/(\d+) kg/)[1] <= 450));
+    check(kgOk && await cards() < n && /até 450 kg/.test(await page.textContent('#fp-co2max-out')), 'CO₂ max kg');
+    await page.click('#filters-clear');
+
+    // 36 comfort
+    await page.click('.fp-group[data-g="comfort"] > summary');
+    await chip('fp-wifi');
+    const wifi = await cards();
+    check(wifi === await chipN('fp-wifi') && wifi < n, `Wi-Fi on every leg (${wifi})`);
+    await page.selectOption('#fp-legroom', '81');
+    check(await cards() === 0 && /^0 de/.test(await page.textContent('#status')), 'legroom ≥ 81 cm: none in the mock');
+    await page.click('#filters-clear');
+
+    // 37 bag included (unknown kept unless strict)
+    await page.click('.fp-group[data-g="bags"] > summary');
+    check(await page.isDisabled('#fp-bagstrict'), 'strict mode only with the bag filter');
+    await chip('fp-bag');
+    check(await cards() === n, 'bag filter keeps "não informado" when not strict');
+    await page.check('#fp-bagstrict');
+    check(await cards() === 1 && await page.locator('#results [data-fx="bag"].fx-good').count() === 1, 'strict: only the fare with checked bag included');
+    check(+(await counter()) === 1, 'counter counts the bag filter once');
+
+    // several filters at once + counter + clear
+    await chip('fp-noredeye');
+    await page.selectOption('#stops', '0');
+    check(await counter() === '3', 'counter = 3 (bag + madrugada + stops): ' + await counter());
+    await page.click('#filters-clear');
+    check(await cards() === n && await page.inputValue('#stops') === '99' && !(await page.isChecked('#fp-bag')), '"Limpar filtros" resets panel and core filters');
+    check(await page.inputValue('#sort') === 'price', 'clear keeps the sort');
+  }
+  check(calls === 1, `filters never call the provider (${calls} search call)`);
+  check(errors.length === 0, 'no console errors / failed requests' + (errors.length ? ':\n    ' + errors.join('\n    ') : ''));
+  await ctx.close();
+}
+
 let server, browser;
 try {
   server = await startServer();
@@ -480,6 +652,8 @@ try {
   await prices(browser, 1280);
   await milesGroup(browser, 360);
   await milesGroup(browser, 1280);
+  await filtersGroup(browser, 360);
+  await filtersGroup(browser, 1280);
 } catch (e) {
   failures.push('crash: ' + (e.stack || e.message));
 } finally {

@@ -42,9 +42,9 @@ export const BAG_FEES = [
 export const GENERIC_FEE = { id: '*', name: 'Outras companhias', codes: [], match: [], dom: { amount: 150, currency: 'BRL' }, intl: { amount: 60, currency: 'USD' } };
 
 /** Provider text saying a checked bag is part of the fare. */
-const INCLUDED_RE = /(\d+|uma|one)\s+(bagagem|mala)s?\s+despachada|bagagem despachada (inclu|gr[aá]tis)|checked bag(s)? included|free checked bag|1st checked bag free/i;
+export const INCLUDED_RE = /(\d+|uma|one)\s+(bagagem|mala)s?\s+despachada|bagagem despachada (inclu|gr[aá]tis)|checked bag(s)? included|free checked bag|1st checked bag free/i;
 /** Provider text saying the fare has NO checked bag (overrides "included" airlines). */
-const NONE_RE = /sem bagagem despachada|no checked bag|bagagem despachada (paga|por uma taxa)/i;
+export const NONE_RE = /sem bagagem despachada|no checked bag|bagagem despachada (paga|por uma taxa)/i;
 
 /** Apply user overrides {id: {dom?: number, intl?: number}} to the table. */
 export function withOverrides(table = BAG_FEES, overrides = {}) {

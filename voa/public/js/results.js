@@ -9,7 +9,9 @@
 //                                 Escape provider data with esc().
 //   registerCardAction(name, fn)  handles clicks on [data-action="name"] inside a card:
 //                                 fn(offer, buttonEl, index). Also emits offer:action.
-//   render()                      re-render from state.offers.
+//   registerRenderHook(fn)        fn(state.offers) runs at the start of every render()
+//                                 (before filtering) — e.g. rebuild filter controls for new results.
+//   render()                      re-render from state.offers; sets state.visible (filtered + sorted list).
 //   setStatus(text) / setNote(text) / getNote()
 // Each card is <article class="offer" data-index="i"> where i indexes state.offers.
 import { $, esc, money } from './util.js';
@@ -18,6 +20,9 @@ import { applyFilters, sortOffers } from './filters.js';
 
 const slots = { badges: [], price: [], body: [], actions: [], footer: [] };
 const actions = new Map();
+const renderHooks = [];
+
+export const registerRenderHook = fn => { renderHooks.push(fn); };
 
 export function registerCardSlot(slot, fn) {
   if (!slots[slot]) throw Error('Unknown card slot: ' + slot);
@@ -63,7 +68,9 @@ function card(o) {
 
 export function render() {
   const all = state.offers;
+  for (const h of renderHooks) { try { h(all); } catch (e) { console.error('[voa] render hook failed', e); } }
   const a = sortOffers(applyFilters(all));
+  state.visible = a;
   setStatus(`${a.length} de ${all.length} resultados encontrados${state.selectedOutbound ? ' · opções de volta' : ''}.`);
   const cheap = new Map();
   a.forEach(o => { if (!cheap.has(o.destination) || cheap.get(o.destination).price > o.price) cheap.set(o.destination, o); });

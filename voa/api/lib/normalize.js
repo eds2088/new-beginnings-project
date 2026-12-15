@@ -15,6 +15,18 @@ function emissions(c) {
   return out.grams === null && out.typical === null ? null : out;
 }
 
+/** Layovers with airport name; `changeOfAirport` when SerpApi flags it. */
+function layovers(list) {
+  if (!Array.isArray(list)) return [];
+  return list.filter(l => l && typeof l === 'object').map(l => ({
+    id: typeof l.id === 'string' ? l.id : null,
+    name: typeof l.name === 'string' ? l.name : null,
+    duration: num(l.duration),
+    overnight: !!l.overnight,
+    ...(l.change_of_airport || l.airport_change ? { changeOfAirport: true } : {}),
+  }));
+}
+
 function exploreOffer(d, b) {
   return {
     source: 'Google Explore',
@@ -67,7 +79,7 @@ function flightOffer(f, b) {
     minutes: num(f.total_duration),
     stops: segments.length - 1,
     segments,
-    layovers: f.layovers || [],
+    layovers: layovers(f.layovers),
     features: f.extensions || [],
     departureToken: f.departure_token || null,
     kind: 'flight',

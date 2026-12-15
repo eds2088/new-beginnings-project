@@ -50,6 +50,7 @@ export function emit(event, detail = {}) {
 
 export const state = {
   offers: [],            // offers currently listed (normalized by the backend)
+  visible: [],           // offers shown after filters + sort (set by results.render)
   lastQuery: null,       // body of the last successful /api/search request
   lastResponse: null,    // full JSON of the last successful search (offers, note, insights, currency...)
   initialOffers: [],     // outbound list kept while browsing return options

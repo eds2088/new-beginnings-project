@@ -62,6 +62,22 @@ Painel "Milhas e pontos" + bloco "Milhas" em cada voo. Tudo é calculado no nave
 - **Simulador**: compra de milhas com desconto e bônus (custo efetivo por mil) e transferência de pontos do cartão (Livelo, Esfera, Itaú Pontos/ex-iupp, C6 Átomos, Inter Loop, Membership Rewards) com proporção e bônus editáveis; diz se compensa frente ao seu milheiro de referência.
 - **Preços reais em milhas**: não existe API gratuita. `GET /api/awards` informa se está ativo; `POST /api/awards` consulta o **seats.aero** (Cached Search, 1 chamada por sentido, cache de 30 min, ±0 a 3 dias) somente com `SEATS_AERO_KEY`; caso contrário responde **501** com a explicação e o painel oferece a entrada manual. Os resultados (milhas por pessoa, taxas, assentos, voo direto) podem ser usados no veredito do cartão com um toque.
 
+## Filtros
+Tudo filtra **na hora, no navegador** — nenhum filtro gasta consulta da franquia. Lógica pura em `public/js/lib/filter-core.js` (testada em `test/filters.test.js`); painel em `public/js/filter-panel.js` e `public/css/filters.css`. Regra geral: se o provedor não informou o dado que o filtro precisa, o voo **sai** da lista enquanto o filtro estiver ligado (não presumimos), exceto bagagem fora do modo estrito.
+- **Faixa de preço**: slider de duas pontas entre o menor e o maior preço da busca atual (substitui o antigo "Preço máximo").
+- **Alianças**: Star Alliance, oneworld e SkyTeam, por um mapa embutido de código IATA (prefixo do número do voo) e nome da companhia. Todos os trechos precisam ser de companhias da(s) aliança(s) marcada(s). LATAM, GOL e Azul não pertencem a alianças.
+- **Companhias**: lista montada a partir dos resultados, com quantidade de voos, menor preço e aliança; desmarque para esconder, botão "só" para ver apenas uma, "Todas" para voltar. O campo de texto antigo continua disponível.
+- **Aeroportos de conexão**: lista dos aeroportos de conexão (código, nome e quantidade); desmarque para evitar.
+- **Tempo de conexão**: slider de mínimo e máximo (passos de 15 min; substitui "Conexão máxima"). Voos diretos passam.
+- **Sem troca de aeroporto** (quando o próximo voo sai de outro aeroporto, ex. chega em SDU e sai do GIG — o cartão também avisa) e **Sem madrugada** (qualquer trecho saindo ou chegando entre 00:00 e 05:59).
+- **CO₂**: "abaixo do típico da rota" (`carbon_emissions.difference_percent`) e máximo em kg por passageiro.
+- **Conforto a bordo**: espaço mínimo para as pernas (cm; "in" é convertido), Wi-Fi, tomada/USB e vídeo/streaming, lidos do texto das extensões do Google Flights em português, inglês e espanhol. Valem para todos os trechos.
+- **Mala despachada incluída**: usa o texto do Google (extensões do voo) e, se você já abriu "Onde comprar" daquele voo, a bagagem informada pelos vendedores. Quando nada é informado o voo continua na lista com o aviso "Bagagem a confirmar", a não ser que você ligue o **modo estrito**.
+- **Selos automáticos** entre os resultados visíveis: **Mais barato**, **Mais rápido** e **Melhor custo-benefício** (mesma fórmula da ordenação "Custo-benefício"). Cada cartão também mostra avisos de troca de aeroporto, madrugada, conexão curta (<1 h) ou longa (≥6 h), bagagem, CO₂ e conforto.
+- **Contador de filtros ativos** e **"Limpar filtros"** (mantém a ordenação). A ordenação fica numa barra acima dos resultados.
+- **Celular**: o painel vira *bottom sheet* — botão flutuante "Filtros" com o contador, arrastar para baixo, tocar fora ou Esc para fechar, rodapé "Limpar / Ver N voos".
+- Backend: `normalize()` repassa `airline_logo`, `carbon_emissions`, duração por trecho, `travel_class`, `often_delayed_by_over_30_min`, `booking_token` e o nome dos aeroportos de conexão; a resposta de `/api/search` traz `insights` (normalizado) e `price_insights` (como veio da SerpApi). Nenhuma variável de ambiente nova.
+
 ## O que funciona
 - Busca agrupada por múltiplos aeroportos de origem/destino (até 10 códigos por campo), ida, ida/volta e múltiplos trechos (preço preliminar e detalhes do primeiro trecho para multicidades). Explore Brasil com região Brasil, exterior com filtro de país, ou qualquer lugar; destinos retornados pelo provedor, sem garantia de cobertura total.
 - Idades 0–17, convertidas às categorias do Google (0–1 bebê, 2–11 criança, 12+ adulto tarifário); até 9 pessoas, opção de bebês no colo/assento. Confirme regras específicas na companhia.

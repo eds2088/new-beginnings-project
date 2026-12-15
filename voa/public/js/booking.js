@@ -5,13 +5,16 @@
 // Results are cached per token (no second call) and rendered in the card footer;
 // each seller opens Google's booking redirect (POST form, new tab).
 import { esc, money } from './util.js';
-import { state } from './state.js';
+import { state, emit } from './state.js';
 import { t } from './i18n.js';
 import { api } from './api.js';
 import { registerCardSlot, registerCardAction } from './results.js';
 
 const results = new Map(); // bookingToken -> {options, baggage, currency, error, open}
 const loading = new Set();
+
+/** Cached "Onde comprar" result for a booking token ({options, baggage, …}) or undefined. */
+export const bookingResult = tok => results.get(tok);
 
 const can = o => o.kind === 'flight' && typeof o.bookingToken === 'string' && o.bookingToken;
 
@@ -87,6 +90,7 @@ async function load(o, btn) {
   } finally {
     loading.delete(tok);
     refreshCard(o, btn);
+    if (!results.get(tok)?.error) emit('booking:done', { offer: o, token: tok });
   }
 }
 

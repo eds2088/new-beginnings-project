@@ -63,6 +63,8 @@ export default async function handler(req, res) {
       note: noteFor(b),
       currency: p.currency,
       insights: insights(j),
+      // Raw SerpApi price_insights passthrough (null when absent); `insights` is the normalized form.
+      price_insights: j?.price_insights && typeof j.price_insights === 'object' ? j.price_insights : null,
       ...(mock && { mock: true }),
     });
   } catch (e) {
