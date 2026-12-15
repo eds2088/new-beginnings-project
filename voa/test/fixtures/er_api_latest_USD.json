@@ -1,0 +1,15 @@
+{
+  "result": "success",
+  "provider": "https://www.exchangerate-api.com",
+  "documentation": "https://www.exchangerate-api.com/docs/free",
+  "terms_of_use": "https://www.exchangerate-api.com/terms",
+  "time_last_update_unix": 1797292801,
+  "time_last_update_utc": "Tue, 15 Dec 2026 00:00:01 +0000",
+  "time_next_update_unix": 1797379201,
+  "time_next_update_utc": "Wed, 16 Dec 2026 00:00:01 +0000",
+  "base_code": "USD",
+  "rates": {
+    "USD": 1, "BRL": 5.4, "EUR": 0.92, "GBP": 0.78, "ARS": 1450, "CLP": 940, "UYU": 40.2,
+    "PYG": 7300, "COP": 4000, "PEN": 3.62, "MXN": 18.5, "CAD": 1.38, "JPY": 150.2, "CHF": 0.86, "AUD": 1.52, "CNY": 7.2
+  }
+}

@@ -26,6 +26,9 @@ export function checkPax(b) {
     throw Error('Passageiros ou trechos inválidos.');
 }
 
+/** True when the body asks for booking options of one flight. */
+export const hasBookingToken = b => typeof b?.bookingToken === 'string' && b.bookingToken.length > 0 && b.bookingToken.length < 12000;
+
 export function params(b) {
   const { adults, ages, mode, type, cabin } = b;
   const slices = Array.isArray(b.slices)
@@ -71,6 +74,12 @@ export function params(b) {
   } else p.sort_by = 2;
   if (b.departureToken && !explore && type === 'round' && typeof b.departureToken === 'string' && b.departureToken.length < 12000)
     p.departure_token = b.departureToken;
+  // Booking options for one selected flight ("Onde comprar", 1 search). SerpApi
+  // does not accept departure_token together with booking_token.
+  if (hasBookingToken(b) && !explore) {
+    p.booking_token = b.bookingToken;
+    delete p.departure_token;
+  }
   // EXTENSION POINT (search-extras agent): add optional SerpApi filters here
   // (stops, bags, include/exclude_airlines, max_price, outbound_times, ...).
   return p;

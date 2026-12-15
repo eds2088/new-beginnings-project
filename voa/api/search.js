@@ -2,6 +2,7 @@
 // or Travelpayouts cache). Shape: handler(req, res) with res.status().json().
 // Netlify wrapper: netlify/functions/search.mjs. Core logic lives in api/lib/.
 import { params } from './lib/params.js';
+import { bookingOptions, bookingBaggage } from './lib/booking.js';
 import { normalize, insights } from './lib/normalize.js';
 import { accessOk, ACCESS_ERROR } from './lib/access.js';
 import { isExplore } from './lib/validate.js';
@@ -9,7 +10,7 @@ import { serpSearch, serpAvailable } from './lib/providers/serpapi.js';
 import { travelpayoutsOffers, tpAvailable, cacheUnsupported, NOTE as TP_NOTE } from './lib/providers/travelpayouts.js';
 import { mockEnabled } from './lib/providers/mock.js';
 
-export { params, normalize, insights };
+export { params, normalize, insights, bookingOptions };
 
 export function noteFor(b) {
   if (isExplore(b.mode)) return 'Preços indicados pelo Explore para as datas selecionadas; confirme o valor para o grupo ao pesquisar um destino.';
@@ -44,6 +45,18 @@ export default async function handler(req, res) {
       return res.status(200).json({ offers, note: TP_NOTE, ...(mock && { mock: true }) });
     }
     if (!serpAvailable()) return res.status(503).json({ error: 'Configure SERPAPI_KEY (plano Free) para consultar Google Flights e Explore.' });
+    if (p.booking_token) {
+      // "Onde comprar": sellers for one selected flight (1 search, opt-in in the UI).
+      const j = await serpSearch(p);
+      return res.status(200).json({
+        offers: [],
+        bookingOptions: bookingOptions(j),
+        baggage: bookingBaggage(j),
+        note: 'Opções de compra informadas pelo Google Flights; preço e regras finais no site do vendedor.',
+        currency: p.currency,
+        ...(mock && { mock: true }),
+      });
+    }
     const j = await serpSearch(p);
     return res.status(200).json({
       offers: normalize(j, b),

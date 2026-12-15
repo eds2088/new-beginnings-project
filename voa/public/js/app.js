@@ -20,6 +20,9 @@ import * as flex from './flex.js';
 import * as searchExtras from './search-extras.js';
 import * as money from './money.js';
 import * as timeline from './timeline.js';
+// "Preços e moedas" group (money.js + timeline.js above)
+import * as priceTools from './price-tools.js';
+import * as booking from './booking.js';
 import * as compare from './compare.js';
 import * as favorites from './favorites.js';
 import * as map from './map.js';
@@ -28,7 +31,7 @@ import * as alerts from './alerts.js';
 import * as pwa from './pwa.js';
 
 const core = { i18n, form, filters, results, search, miles };
-const features = { catalog, airportInput, datepicker, passengers, recent, share, flex, searchExtras, money, timeline, compare, favorites, map, destino, alerts, pwa };
+const features = { catalog, airportInput, datepicker, passengers, recent, share, flex, searchExtras, money, timeline, priceTools, booking, compare, favorites, map, destino, alerts, pwa };
 
 for (const m of Object.values(core)) await m.init();
 for (const [name, m] of Object.entries(features)) {

@@ -24,6 +24,7 @@ Variáveis de ambiente:
 | `VOA_MOCK_DELAY` | Opcional, latência simulada do mock em ms. |
 | `VOA_FIXTURES_DIR` | Opcional, pasta alternativa de fixtures do mock. |
 | `VOA_FLEX_MAX_CALLS` | Opcional, limite de consultas por clique em "Datas flexíveis" (padrão e máximo: 9). |
+| `VOA_CALENDAR_MAX_CALLS` | Opcional, limite de consultas por clique no "Calendário de preços do mês" (padrão e máximo: 8). |
 | `VOA_CHEAPEST_MAX_CALLS` | Opcional, limite de consultas por clique em "Mês mais barato" / amostra de fins de semana (padrão e máximo: 4). |
 
 ## Busca mais fácil
@@ -37,6 +38,17 @@ Variáveis de ambiente:
 - **Aeroporto mais próximo** pela localização do navegador (só em https), com sugestões de outros aeroportos perto.
 - **Datas flexíveis ±1 a ±3 dias** (opcional): só ida = 3/5/7 consultas; ida e volta "mesma duração" = 3/5/7; matriz ida × volta ±1 = 9 consultas. O botão mostra "+N consultas" e pede um segundo clique de confirmação; o servidor recusa custos não confirmados e acima do limite.
 - **Fim de semana mais barato** (1 consulta, Google Travel Explore com mês + duração "fim de semana") e **mês mais barato** (2 a 4 consultas, uma por mês): resultados marcados como **estimativa**. Se o Explore não indicar preço, há a opção de amostrar até 4 fins de semana (sexta a domingo) no Google Flights, com aviso de que é só uma amostra.
+
+## Preços e moedas
+- **Moeda** (seletor no topo): BRL, USD, EUR, GBP, ARS, CLP, UYU, PYG, COP, PEN, MXN, CAD, JPY, CHF e AUD. A moeda vai para a SerpApi (`currency`) e os preços aparecem nela. Trocar a moeda **não pesquisa sozinho**: aparece o botão "Atualizar em XXX (+1 consulta)". Escolha salva no navegador.
+- **Conversão de referência** ao lado do preço (≈ US$ … ou ≈ R$ …, ou outra moeda à escolha) via `GET /api/rates` → https://open.er-api.com (grátis, sem chave, não usa a franquia SerpApi), com cache de 6 h no servidor e no navegador. Se as cotações não estiverem disponíveis, a conversão some e o painel avisa.
+- **Total do grupo e média por pessoa** lado a lado. O preço do Google já é o total de todos os passageiros; a média divide pelos assentos pagantes (bebê no colo não entra na divisão). No Travelpayouts (preço por pessoa) o total do grupo é marcado como estimativa.
+- **Simulador de cartão**: IOF de compra internacional (padrão 3,5%, **editável** — confira a alíquota vigente), 1 a 12 parcelas e juros ao mês opcionais (tabela Price), total no cartão e, para moeda estrangeira, valor aproximado na fatura em reais. Botão "Simular no cartão" em cada voo.
+- **Malas despachadas (estimativa)**: 0 a 3 malas por pessoa somadas ao preço de cada voo, com tabela embutida de taxas típicas da 1ª mala por companhia (Brasil / internacional, `public/js/lib/baggage.js`), editável na tela e salva no navegador. Quando o Google informa bagagem inclusa, ela é descontada. Ordenação "Menor preço com malas".
+- **Este preço está bom?** Selo de nível (baixo / típico / alto), faixa típica com marcador do menor preço e **gráfico do histórico de preço** (SVG próprio, com dica ao passar o dedo/mouse, teclado e tabela de dados). Usa o `price_insights` da própria busca: nenhuma consulta extra. Cada voo recebe o selo "abaixo/acima do típico".
+- **Calendário de preços do mês** (opcional): amostra de 4, 6 ou 8 datas espalhadas pelo mês (cada data = 1 consulta; ida e volta mantém a duração da viagem), calendário colorido do mais barato ao mais caro; dias não consultados ficam sem cor. Mostra "+N consultas", pede confirmação e o servidor limita a 8.
+- **Ida e volta × duas só ida** (opcional, +2 consultas, com confirmação): menor só ida de cada trecho comparado com a menor ida e volta da lista, com aviso sobre bilhetes separados.
+- **Onde comprar** (opcional, +1 consulta por voo): para voos com `booking_token` (só ida, multi e a volta escolhida na ida e volta), lista vendedores (companhia ou agência), preço, tarifa e diferença; cada botão abre o redirecionamento do Google em nova aba. Reabrir a lista não gasta outra consulta.
 
 ## O que funciona
 - Busca agrupada por múltiplos aeroportos de origem/destino (até 10 códigos por campo), ida, ida/volta e múltiplos trechos (preço preliminar e detalhes do primeiro trecho para multicidades). Explore Brasil com região Brasil, exterior com filtro de país, ou qualquer lugar; destinos retornados pelo provedor, sem garantia de cobertura total.

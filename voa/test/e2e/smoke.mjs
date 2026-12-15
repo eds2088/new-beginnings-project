@@ -244,6 +244,118 @@ async function easy(browser, width) {
   await ctx.close();
 }
 
+// "Preços e moedas": currency, conversion, group/per person, bags, card simulator,
+// price insights chart, booking options (+1), month calendar (+N) and one-ways (+2).
+async function prices(browser, width) {
+  console.log(`\n[${width}px — preços e moedas]`);
+  const ctx = await browser.newContext({ viewport: { width, height: 900 }, locale: 'pt-BR' });
+  const page = await ctx.newPage();
+  const errors = watch(page);
+  const apiCalls = [];
+  page.on('request', r => { const m = r.url().match(/\/api\/([\w-]+)/); if (m) apiCalls.push(m[1]); });
+  const count = name => apiCalls.filter(c => c === name).length;
+  await page.goto(BASE + '/', { waitUntil: 'load' });
+  await page.waitForFunction(() => document.documentElement.dataset.voaReady === '1', null, { timeout: 10000 });
+
+  check(await page.locator('#currency option').count() >= 14 && await page.inputValue('#currency') === 'BRL', 'currency selector (>= 14 currencies, BRL default)');
+  check(await page.isVisible('#money-tools'), 'money tools panel visible');
+  await page.selectOption('#type', 'one');
+  await page.fill('#legs .destination', 'MIA');
+  await page.fill('#legs .date', OUT);
+  await search(page);
+  await page.waitForSelector('#results article .pm-alt', { timeout: 5000 }).catch(() => {});
+  check(/US\$/.test(await page.textContent('#results article:first-child .pm-alt').catch(() => '')), 'secondary currency (≈ US$) beside price');
+  check(/\/pessoa/.test(await page.textContent('#results article:first-child .pm-split').catch(() => '')), 'group total and per person shown (2 adults)');
+  check(await page.isVisible('#ins-box .lvl-badge') && /Faixa típica/.test(await page.textContent('#ins-box')), 'price level badge with typical range');
+  check(await page.locator('#ins-box svg.price-chart path.pc-line').count() === 1, 'price history chart (inline SVG)');
+  if (width >= 1000) {
+    await page.locator('#ins-box svg.price-chart').scrollIntoViewIfNeeded();
+    const box = await page.locator('#ins-box svg.price-chart').boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    check(await page.isVisible('#pc-tip') && /R\$/.test(await page.textContent('#pc-tip')), 'chart hover tooltip');
+  }
+
+  // bags estimate
+  await page.click('#mt-bags [data-bags="1"]');
+  check(/estimativa/.test(await page.textContent('#results article:first-child .pm-bags').catch(() => '')), 'bags estimate on cards labeled "estimativa"');
+  check(await page.locator('#sort option[value="bags"]').count() === 1, 'sort by price with bags');
+  await page.click('#mt-bags [data-bags="0"]');
+  check(await page.locator('#results .pm-bags').count() === 0, 'bags off removes estimate');
+
+  // card simulator
+  await page.click('#results article:first-child [data-action="card-sim"]');
+  const simPrice = Number(await page.inputValue('#cs-price'));
+  check(simPrice === Number(await page.$eval('#results article:first-child .price', el => el.textContent.replace(/[^\d,]/g, '').replace(',', '.'))), 'card simulator prefilled from the flight');
+  await page.check('#cs-intl');
+  await page.selectOption('#cs-n', '10');
+  await page.fill('#cs-int', '0');
+  const out = await page.textContent('#cs-out');
+  check(/IOF \(3,5%\)/.test(out) && /10x/.test(out), 'card simulator: IOF 3,5% and 10x installments');
+
+  // booking options (+1 consulta)
+  const bk = page.locator('#results article:first-child [data-action="booking"]');
+  check(/\+1 consulta/.test(await bk.textContent()), 'booking button shows "+1 consulta"');
+  const s0 = count('search');
+  await bk.click();
+  await page.waitForSelector('#results article:first-child .bk-row', { timeout: 15000 });
+  check(await page.locator('#results article:first-child .bk-row').count() === 4 && count('search') === s0 + 1, 'booking options: 4 sellers with exactly one call');
+  check(await page.locator('#results article:first-child .bk-form[action^="https://www.google.com/"]').count() === 4, 'each seller opens Google booking redirect');
+  await page.click('#results article:first-child [data-action="booking"]');
+  await page.click('#results article:first-child [data-action="booking"]');
+  check(count('search') === s0 + 1, 'reopening sellers does not spend another call');
+
+  // currency switch: no automatic search, hint with +1 consulta
+  const s1 = count('search');
+  await page.selectOption('#currency', 'USD');
+  check(count('search') === s1 && await page.isVisible('#money-hint') && /\+1 consulta/.test(await page.textContent('#money-hint')), 'changing currency only offers a refresh (+1 consulta)');
+  await page.click('#money-refresh');
+  await page.waitForFunction(() => document.querySelector('#results article .price')?.textContent.includes('US$'), null, { timeout: 15000 });
+  check(true, 'results formatted in USD after refresh');
+  check(/R\$/.test(await page.textContent('#results article:first-child .pm-alt').catch(() => '')), 'USD prices show ≈ R$');
+  check(/US\$/.test(await page.textContent('label:has(#max)')), 'max price filter label follows currency');
+
+  // round trip: month calendar (+4) and round trip vs one-ways (+2)
+  await page.selectOption('#type', 'round');
+  await page.fill('#back', BACK);
+  await search(page);
+  await page.click('#ptools summary');
+  check(/\+4 consultas/.test(await page.textContent('#cal-run')), 'month calendar shows "+4 consultas"');
+  await page.click('#cal-run');
+  check(count('price-calendar') === 0 && /Confirmar/.test(await page.textContent('#cal-run')), 'calendar: first click only asks to confirm');
+  await page.click('#cal-run');
+  await page.waitForSelector('.heat-cal', { timeout: 15000 });
+  check(await page.locator('.heat-cal button.hc-day').count() === 4 && await page.locator('.heat-cal .hc-day.best').count() >= 1, 'heat calendar with 4 sampled days');
+  await page.click('.heat-cal .hc-day.best');
+  check(/Datas aplicadas/.test(await page.textContent('#status')), 'clicking a calendar day applies its dates');
+  check(/\+2 consultas/.test(await page.textContent('#ow-run')), 'one-ways comparison shows "+2 consultas"');
+  await page.click('#ow-run');
+  await page.click('#ow-run');
+  await page.waitForSelector('.ow-verdict', { timeout: 15000 });
+  check(/mais barat|mesmo preço/.test(await page.textContent('.ow-verdict')), 'round trip vs one-ways verdict');
+  check(count('price-calendar') === 1 && count('oneways') === 1, 'exactly one call per confirmed tool');
+  check(await noHorizontalScroll(page), 'no horizontal scroll with price tools');
+  check(errors.length === 0, 'no console errors / failed requests' + (errors.length ? ':\n    ' + errors.join('\n    ') : ''));
+  await ctx.close();
+
+  if (width < 1000) {
+    // rates unavailable -> graceful fallback (no conversion, message in panel)
+    const ctx2 = await browser.newContext({ viewport: { width, height: 900 } });
+    const p2 = await ctx2.newPage();
+    const errs2 = watch(p2);
+    await p2.route('**/api/rates**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+    await p2.goto(BASE + '/', { waitUntil: 'load' });
+    await p2.waitForFunction(() => document.documentElement.dataset.voaReady === '1');
+    await p2.selectOption('#type', 'one');
+    await p2.fill('#legs .destination', 'MIA');
+    await p2.fill('#legs .date', OUT);
+    await search(p2);
+    await p2.waitForFunction(() => /indisponível/.test(document.getElementById('rates-info').textContent), null, { timeout: 5000 }).catch(() => {});
+    check(await p2.locator('#results .pm-alt').count() === 0 && /indisponível/.test(await p2.textContent('#rates-info')), 'rates unavailable: conversion hidden, panel explains');
+    check(errs2.length === 0, 'no errors when rates are unavailable' + (errs2.length ? ':\n    ' + errs2.join('\n    ') : ''));
+    await ctx2.close();
+  }
+}
+
 let server, browser;
 try {
   server = await startServer();
@@ -252,6 +364,8 @@ try {
   await viewport(browser, 1280);
   await easy(browser, 360);
   await easy(browser, 1280);
+  await prices(browser, 360);
+  await prices(browser, 1280);
 } catch (e) {
   failures.push('crash: ' + (e.stack || e.message));
 } finally {

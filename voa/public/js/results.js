@@ -3,6 +3,7 @@
 // Extension points:
 //   registerCardSlot(slot, fn)    fn(offer, index) => HTML string ('' to skip).
 //                                 Slots: 'badges' (next to the source tag),
+//                                 'price' (under the price: conversions, per person, bags),
 //                                 'body' (after segments/layovers),
 //                                 'actions' (inside .actions), 'footer' (end of card).
 //                                 Escape provider data with esc().
@@ -15,7 +16,7 @@ import { $, esc, money } from './util.js';
 import { state, on, emit } from './state.js';
 import { applyFilters, sortOffers } from './filters.js';
 
-const slots = { badges: [], body: [], actions: [], footer: [] };
+const slots = { badges: [], price: [], body: [], actions: [], footer: [] };
 const actions = new Map();
 
 export function registerCardSlot(slot, fn) {
@@ -41,7 +42,7 @@ function card(o) {
   return `<article class="offer" data-index="${i}">
   <div class="row">
     <div><span class="tag">${esc(o.source)}</span> <span class="offer-badges">${slot('badges', o, i)}</span><h3>${esc(o.name || o.destination)} · ${esc(o.airline || 'Companhia não informada')}</h3></div>
-    <div><span class="price">${priceOf(o)}</span><br><small>${o.kind === 'cache' ? 'Referência individual' : o.partial ? 'Preço indicado para o roteiro' : 'Preço informado pelo provedor'}</small></div>
+    <div class="price-col"><span class="price">${priceOf(o)}</span><br><small>${o.kind === 'cache' ? 'Referência individual' : o.partial ? 'Preço indicado para o roteiro' : 'Preço informado pelo provedor'}</small>${slot('price', o, i)}</div>
   </div>
   <p>${o.minutes != null ? o.minutes + ' min · ' : ''}${o.stops != null ? o.stops + ' conexão(ões)' : ''}</p>
   ${o.date ? `<p>${esc(o.date)} ${o.back ? ' → ' + esc(o.back) : ''}</p>` : ''}
