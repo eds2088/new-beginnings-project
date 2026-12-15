@@ -39,7 +39,7 @@ async function startServer() {
   if (await up()) { console.log('Using running server at', BASE); return null; }
   const child = spawn(process.execPath, ['server.js'], {
     cwd: ROOT,
-    env: { ...process.env, VOA_MOCK: '1', PORT: String(PORT), VOA_ACCESS_CODE: '' },
+    env: { ...process.env, VOA_MOCK: '1', PORT: String(PORT), VOA_ACCESS_CODE: '', SEATS_AERO_KEY: process.env.SEATS_AERO_KEY ?? 'mock' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let log = '';
@@ -356,6 +356,118 @@ async function prices(browser, width) {
   }
 }
 
+// "Milhas": calculator (7 programs), values per thousand, wallet + reach filter,
+// per-card verdict, accrual/estimates, deep links, simulator, real award prices
+// (seats.aero mock when the server has SEATS_AERO_KEY; 501 explanation otherwise).
+async function milesGroup(browser, width) {
+  console.log(`\n[${width}px — milhas]`);
+  const ctx = await browser.newContext({ viewport: { width, height: 900 }, locale: 'pt-BR' });
+  const page = await ctx.newPage();
+  const errors = watch(page);
+  const apiCalls = [];
+  page.on('request', r => { const m = r.url().match(/\/api\/([\w-]+)/); if (m) apiCalls.push(r.method() + ' ' + m[1]); });
+  const count = name => apiCalls.filter(c => c === name).length;
+  await page.goto(BASE + '/', { waitUntil: 'load' });
+  await page.waitForFunction(() => document.documentElement.dataset.voaReady === '1', null, { timeout: 10000 });
+
+  const progs = await page.$$eval('#mile-program option', os => os.map(o => o.textContent));
+  check(progs.length === 7 && progs.some(p => /Azul Fidelidade \(ex-TudoAzul\)/.test(p)) && progs.some(p => /Avios/.test(p)), 'calculator lists 7 programs (TudoAzul → Azul Fidelidade)');
+  await page.selectOption('#mile-program', 'smiles');
+  check(await page.inputValue('#rate') === '18', 'program change loads its value per thousand');
+  await page.fill('#miles', '50000');
+  await page.fill('#tax', '100');
+  await page.fill('#cash', '3000');
+  check(/Use milhas/.test(await page.textContent('#mileResult')), 'calculator verdict "Use milhas"');
+  await page.fill('#cash', '500');
+  check(/Pague em dinheiro/.test(await page.textContent('#mileResult')), 'calculator verdict "Pague em dinheiro"');
+
+  // values per thousand (persisted)
+  await page.click('#mi-values summary');
+  await page.fill('#mi-values [data-value="smiles"]', '20');
+  check(await page.inputValue('#rate') === '20' && (await page.evaluate(() => JSON.parse(localStorage.getItem('voa:miles-values')).smiles)) === 20, 'editable value per thousand saved');
+  await page.click('#mv-reset');
+  check(await page.inputValue('#mi-values [data-value="smiles"]') === '18', 'restore suggested values');
+
+  // simulator
+  await page.click('#mi-sim summary');
+  await page.fill('#sb-price', '70'); await page.fill('#sb-disc', '0'); await page.fill('#sb-bonus', '100'); await page.fill('#sb-qty', '10000');
+  check(/R\$\s?35,00/.test(await page.textContent('#sb-out')) && /20\.000/.test(await page.textContent('#sb-out')), 'buy miles: R$ 70 + 100% bonus = R$ 35/mil');
+  await page.fill('#st-cost', '36'); await page.fill('#st-ratio', '1'); await page.fill('#st-bonus', '80'); await page.fill('#st-pts', '20000');
+  check(/R\$\s?20,00/.test(await page.textContent('#st-out')) && /36\.000/.test(await page.textContent('#st-out')), 'transfer points: 80% bonus = R$ 20/mil');
+
+  // wallet
+  await page.fill('#mi-wallet [data-wallet="smiles"]', '200000');
+  await page.waitForFunction(() => /Smiles: 200 mil/.test(document.getElementById('mw-reach').textContent), null, { timeout: 3000 }).catch(() => {});
+  check(/Smiles: 200 mil/.test(await page.textContent('#mw-reach')) && (await page.evaluate(() => JSON.parse(localStorage.getItem('voa:miles-wallet')).smiles)) === 200000, 'wallet balance saved and summarized');
+
+  // search (one-way GRU -> MIA, 2 adults)
+  await page.selectOption('#type', 'one');
+  await page.fill('#legs .destination', 'MIA');
+  await page.fill('#legs .date', OUT);
+  await search(page);
+  const n = await page.locator('#results article').count();
+  const reach = await page.locator('#results .mi-pill.mi-reach').count();
+  check(reach > 0 && /ao alcance/.test(await page.textContent('#mw-reach')), `"Dá com suas milhas" pills (${reach}/${n})`);
+  await page.check('#f-miles-reach');
+  check(await page.locator('#results article').count() === reach, 'filter "só ao alcance das minhas milhas"');
+  await page.fill('#mi-wallet [data-wallet="smiles"]', '10000');
+  await page.waitForFunction(() => !document.querySelector('#results .mi-pill.mi-reach'), null, { timeout: 3000 }).catch(() => {});
+  check(await page.locator('#results article').count() === 0, 'small balance: nothing within reach');
+  await page.fill('#mi-wallet [data-wallet="smiles"]', '200000');
+  await page.uncheck('#f-miles-reach');
+  await page.waitForFunction(n => document.querySelectorAll('#results article').length === n, n, { timeout: 3000 }).catch(() => {});
+
+  // per-card verdict
+  const card = page.locator('#results article').first();
+  await card.locator('[data-action="miles-quote"]').click();
+  await card.locator('[data-mq="miles"]').fill('20000');
+  await card.locator('[data-mq="taxes"]').fill('100');
+  check(/Use milhas/.test(await card.locator('.mi-verdict').textContent()) && /economia de/.test(await card.locator('.mi-verdict').textContent()), 'card verdict "Use milhas" with savings');
+  check(await card.locator('.mi-pill.mi-use').count() === 1, 'card badge "Use milhas"');
+  await card.locator('[data-mq="miles"]').fill('900000');
+  check(/Pague em dinheiro/.test(await card.locator('.mi-verdict').textContent()) && await card.locator('.mi-pill.mi-cash').count() === 1, 'card verdict "Pague em dinheiro"');
+  await page.selectOption('#sort', 'duration');
+  await page.selectOption('#sort', 'price');
+  check(await page.locator('#results .mi-pill.mi-cash').count() === 1, 'quote survives re-render');
+
+  // accrual + estimates + deep links
+  await card.locator('details.mi-more summary').click();
+  const more = await card.locator('.mi-more').textContent();
+  check(/Acúmulo estimado/.test(more) && /estimativa/.test(more) && /Quanto custaria em milhas/.test(more), 'card shows accrual and award estimate (estimativa)');
+  const href = await card.locator('.mi-more a.mi-chip').first().getAttribute('href');
+  check(/latamairlines\.com\/br\/pt\/oferta-voos\?.*origin=GRU.*destination=MIA.*redemption=true/.test(href), 'LATAM Pass deep link prefilled');
+  check(/smiles\.com\.br.*originAirport=GRU.*destinAirport=MIA/.test(await page.getAttribute('#miles-links a.mi-chip:nth-child(2)', 'href')), 'panel deep link (Smiles) prefilled');
+
+  // real award prices
+  const st = await page.evaluate(() => fetch('/api/awards').then(r => r.json()));
+  if (st.enabled) {
+    const s0 = count('POST search');
+    check(/não usa a franquia SerpApi/.test(await page.textContent('#mi-awards')), 'award search says it does not spend SerpApi quota');
+    await page.click('#aw-run');
+    await page.waitForSelector('#mi-awards .aw-row', { timeout: 15000 });
+    check(await page.locator('#mi-awards .aw-row').count() >= 5 && count('POST awards') === 1 && count('POST search') === s0, 'seats.aero award results (1 call, no SerpApi)');
+    await card.locator('[data-action="miles-use-award"]').first().click();
+    check(+(await page.locator('#results article').first().locator('[data-mq="miles"]').inputValue()) > 0, '"usar no veredito" fills the card quote');
+  } else {
+    check(/SEATS_AERO_KEY/.test(await page.textContent('#mi-awards')), 'awards disabled: explanation shown');
+  }
+  check(await noHorizontalScroll(page), 'no horizontal scroll with miles UI');
+  check(errors.length === 0, 'no console errors / failed requests' + (errors.length ? ':\n    ' + errors.join('\n    ') : ''));
+  await ctx.close();
+
+  // not configured: explanation + manual entry, no POST /api/awards
+  const ctx2 = await browser.newContext({ viewport: { width, height: 900 } });
+  const p2 = await ctx2.newPage();
+  const errs2 = watch(p2);
+  await p2.route('**/api/awards', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ enabled: false, provider: null, reason: 'Preços reais em milhas não estão ativados. Configure SEATS_AERO_KEY.' }) }));
+  await p2.goto(BASE + '/', { waitUntil: 'load' });
+  await p2.waitForFunction(() => document.documentElement.dataset.voaReady === '1');
+  await p2.waitForSelector('#mi-awards .mi-off');
+  check(/SEATS_AERO_KEY/.test(await p2.textContent('#mi-awards')) && /manual/i.test(await p2.textContent('#mi-awards')) && await p2.locator('#aw-run').count() === 0, 'awards not configured: explanation + manual entry');
+  check(errs2.length === 0, 'no errors when awards are disabled' + (errs2.length ? ':\n    ' + errs2.join('\n    ') : ''));
+  await ctx2.close();
+}
+
 let server, browser;
 try {
   server = await startServer();
@@ -366,6 +478,8 @@ try {
   await easy(browser, 1280);
   await prices(browser, 360);
   await prices(browser, 1280);
+  await milesGroup(browser, 360);
+  await milesGroup(browser, 1280);
 } catch (e) {
   failures.push('crash: ' + (e.stack || e.message));
 } finally {

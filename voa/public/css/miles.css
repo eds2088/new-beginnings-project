@@ -1,0 +1,82 @@
+/* === Milhas: calculator, wallet, award prices, program links, values, simulator,
+   per-card verdict / accrual / estimates (miles.js) === */
+:root {
+  --mi-use-bg: #e6f5ea; --mi-use-ink: #17602d;
+  --mi-cash-bg: #fff1e0; --mi-cash-ink: #8a4a10;
+  --mi-reach-bg: #ede9fe; --mi-reach-ink: #4c2a9a;
+  --mi-tie-bg: #eef2f6; --mi-tie-ink: #2f4a60;
+}
+.bad { color: var(--c-bad); font-weight: 700; }
+.tag.est { background: var(--c-warn-bg); color: #6b5200; border: 1px solid var(--c-warn-border); padding: 1px 7px; font-size: 11px; border-radius: 999px; vertical-align: middle; }
+
+/* panel */
+#miles-panel .mi-head p { margin: -8px 0 var(--sp-3); }
+#miles-panel h3 { font-size: 15px; margin: 0 0 8px; }
+#miles-panel h4 { font-size: 13px; margin: 10px 0 4px; }
+.mi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--sp-3); }
+#miles-panel .mt-block { border: 1px solid var(--c-line); border-radius: var(--radius); padding: var(--sp-3); min-width: 0; }
+#miles-panel .cs-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); gap: 8px; }
+#miles-panel .cs-fields label { min-width: 0; }
+#miles-panel input, #miles-panel select { min-height: 44px; width: 100%; }
+.mi-calc-out { margin: 10px 0 6px; border-radius: var(--radius); padding: 10px 12px; background: var(--c-bg); font-size: 13px; }
+.mi-calc-out p { margin: 0 0 4px; }
+.mi-dl { margin: 4px 0; display: grid; gap: 2px; }
+.mi-dl div { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.mi-dl dt { color: var(--c-muted); }
+.mi-dl dd { margin: 0; font-weight: 700; }
+.mw-list, .mv-list { display: grid; gap: 6px; }
+.mw-row { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; font-weight: 600; font-size: 13px; }
+.mw-row > span { flex: 1 1 auto; min-width: 0; }
+.mw-row input { flex: 0 0 auto; width: 9.5em !important; text-align: right; }
+.mi-fold { border: 1px solid var(--c-line); border-radius: var(--radius); padding: 0 var(--sp-3); margin-top: var(--sp-3); }
+.mi-fold > summary { cursor: pointer; font-weight: 700; padding: 12px 0; min-height: 44px; display: flex; align-items: center; color: var(--c-primary-ink); }
+.mi-fold[open] { padding-bottom: var(--sp-3); }
+.mi-fold .mi-grid { margin-top: 4px; }
+.mi-sim-out { display: block; margin-top: 10px; }
+.mi-sim-out p { margin: 4px 0 0; }
+.mi-off { background: var(--c-warn-bg); border: 1px solid var(--c-warn-border); border-radius: var(--radius); padding: 10px 12px; font-size: 13px; margin: 0 0 6px; }
+.aw-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.aw-head .aw-flex { flex: 1 1 130px; }
+.aw-head button { flex: 1 1 auto; min-height: 44px; }
+.aw-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.aw-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; border: 1px solid var(--c-border); border-radius: var(--radius); padding: 8px 10px; font-size: 13px; }
+.aw-row small { display: block; }
+.aw-price { text-align: right; }
+.aw-row .mi-chip { grid-column: 1 / -1; justify-self: start; }
+
+/* program chips (links) */
+.mi-links { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; align-items: center; }
+.mi-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 6px 12px; border-radius: 999px; background: var(--c-primary-soft); color: var(--c-primary-ink); text-decoration: none; font-size: 13px; font-weight: 650; }
+.mi-chip small { font-size: 10px; font-weight: 700; color: var(--c-good); }
+.mi-chip:hover, .mi-chip:focus-visible { filter: brightness(.96); text-decoration: underline; }
+
+/* cards */
+.mi-badge { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.mi-badge:empty { display: none; }
+.mi-pill { display: inline-block; border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 750; background: var(--mi-tie-bg); color: var(--mi-tie-ink); }
+.mi-pill.mi-use { background: var(--mi-use-bg); color: var(--mi-use-ink); }
+.mi-pill.mi-cash { background: var(--mi-cash-bg); color: var(--mi-cash-ink); }
+.mi-pill.mi-reach { background: var(--mi-reach-bg); color: var(--mi-reach-ink); }
+.mi-slot { margin-top: var(--sp-2); }
+.mi-quote { border: 1px dashed var(--c-input-border); border-radius: var(--radius); padding: 10px; margin-top: var(--sp-2); }
+.mi-quote p { margin: 0 0 6px; }
+.mi-qfields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); gap: 8px; }
+.mi-qfields label { min-width: 0; }
+.mi-qfields input, .mi-qfields select { min-height: 44px; width: 100%; }
+.mi-verdict { border-radius: var(--radius); padding: 8px 12px; margin: 8px 0; background: var(--mi-tie-bg); color: var(--c-text); }
+.mi-verdict p { margin: 0 0 2px; }
+.mi-verdict.mi-miles { background: var(--mi-use-bg); }
+.mi-verdict.mi-miles .mi-v-title { color: var(--mi-use-ink); }
+.mi-verdict.mi-cash { background: var(--mi-cash-bg); }
+.mi-verdict.mi-cash .mi-v-title { color: var(--mi-cash-ink); }
+.mi-v-title { font-size: 15px; }
+.mi-more { border-top: 1px solid var(--c-line); margin-top: var(--sp-2); }
+.mi-more > summary { cursor: pointer; padding: 10px 0; min-height: 44px; display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: 13px; font-weight: 650; color: var(--c-primary-ink); }
+.mi-more-body { padding-bottom: 6px; }
+.mi-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; font-size: 13px; }
+.mi-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; padding: 4px 0; border-bottom: 1px solid var(--c-line); }
+.mi-list li small { grid-column: 1 / -1; }
+.mi-reach-line { color: var(--mi-reach-ink); font-weight: 700; font-size: 13px; }
+.link-btn { background: none; color: var(--c-primary); padding: 4px 2px; min-height: 0; text-decoration: underline; font-weight: 650; font-size: 12px; }
+.mi-filter { margin-top: var(--sp-2); }
+.mi-filter input:disabled + * { opacity: .6; }

@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/easy.css">
   <link rel="stylesheet" href="css/money.css">
+  <link rel="stylesheet" href="css/miles.css">
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
@@ -129,16 +130,10 @@
         <!-- money.js: currency conversion, price per person, budget tools -->
         <section id="money-tools" hidden aria-label="Ferramentas de preço"></section>
 
-        <section id="miles-panel">
-          <h2>Comparador LATAM Pass</h2>
-          <div class="fields">
-            <label>Milhas totais<input id="miles" type="number" min="0"></label>
-            <label>Taxas (R$)<input id="tax" type="number" min="0" value="0"></label>
-            <label>Valor do milheiro (R$)<input id="rate" type="number" min="0" value="25"></label>
-            <label>Tarifa equivalente (R$)<input id="cash" type="number" min="0"></label>
-          </div>
-          <p id="mileResult" class="muted">Informe a cotação encontrada na LATAM.</p>
-          <small>Valores inseridos manualmente, não são cotações automáticas.</small>
+        <!-- miles.js: calculator, wallet, real award prices, program links, values, simulator -->
+        <section id="miles-panel" aria-label="Milhas e pontos">
+          <h2>Milhas e pontos</h2>
+          <p class="muted">Carregando a calculadora de milhas…</p>
         </section>
 
         <!-- destino.js: destination guide for the selected destination -->
