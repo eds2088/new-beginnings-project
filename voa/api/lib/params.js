@@ -1,9 +1,36 @@
 // Translate the Voa search body into SerpApi query parameters.
 // Throws Error(message in pt-BR) on invalid input; the handler maps it to 400.
 import { validCode, validDate, validCurrency, isExplore } from './validate.js';
+import { expandMetros } from '../../public/js/lib/metros.js';
+
+/** Expand metro codes (SAO -> GRU,CGH,VCP) in a code list string; non-strings pass through. */
+export const expandCodes = s => (typeof s === 'string' && /^[A-Z]{3}(,[A-Z]{3})*$/.test(s) ? expandMetros(s).join(',') : s);
+
+/** SerpApi passenger / cabin params shared by Google Flights and Travel Explore. */
+export function paxParams(b) {
+  const ages = b.ages || [];
+  return {
+    adults: b.adults + ages.filter(a => a >= 12).length,
+    children: ages.filter(a => a >= 2 && a < 12).length,
+    infants_on_lap: b.infantSeat ? 0 : ages.filter(a => a < 2).length,
+    infants_in_seat: b.infantSeat ? ages.filter(a => a < 2).length : 0,
+    travel_class: ({ economy: 1, premium_economy: 2, business: 3, first: 4 })[b.cabin] || 1,
+  };
+}
+
+/** Validate passengers (same rules as params). Throws Error in pt-BR. */
+export function checkPax(b) {
+  const { adults, ages } = b;
+  if (!Array.isArray(ages) || !Number.isInteger(adults) || adults < 1 || adults + ages.length > 9 ||
+    ages.some(a => !Number.isInteger(a) || a < 0 || a > 17) || ages.filter(a => a < 2).length > adults)
+    throw Error('Passageiros ou trechos inválidos.');
+}
 
 export function params(b) {
-  const { slices, adults, ages, mode, type, cabin } = b;
+  const { adults, ages, mode, type, cabin } = b;
+  const slices = Array.isArray(b.slices)
+    ? b.slices.map(s => (s && typeof s === 'object' ? { ...s, origin: expandCodes(s.origin), destination: expandCodes(s.destination) } : s))
+    : b.slices;
   if (
     !Array.isArray(slices) || !slices.length || slices.length > 6 ||
     !Array.isArray(ages) || !Number.isInteger(adults) || adults < 1 ||
@@ -27,11 +54,7 @@ export function params(b) {
     gl: 'br',
     hl: 'pt-br',
     currency: validCurrency(b.currency) ? b.currency : 'BRL',
-    adults: adults + ages.filter(a => a >= 12).length,
-    children: ages.filter(a => a >= 2 && a < 12).length,
-    infants_on_lap: b.infantSeat ? 0 : ages.filter(a => a < 2).length,
-    infants_in_seat: b.infantSeat ? ages.filter(a => a < 2).length : 0,
-    travel_class: ({ economy: 1, premium_economy: 2, business: 3, first: 4 })[cabin] || 1,
+    ...paxParams({ adults, ages, infantSeat: b.infantSeat, cabin }),
     type: ({ one: 2, round: 1, multi: 3 })[type],
   };
   if (type === 'multi') {

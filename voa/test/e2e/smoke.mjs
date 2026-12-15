@@ -129,12 +129,129 @@ async function viewport(browser, width) {
   await page.close();
 }
 
+// "Busca mais fácil": autocomplete + metro, swap, calendar, passengers,
+// share link + prefill, recent searches, geolocation, flexible dates and
+// cheapest weekend (opt-in with "+N consultas" and a confirmation click).
+async function easy(browser, width) {
+  console.log(`\n[${width}px — busca mais fácil]`);
+  const ctx = await browser.newContext({
+    viewport: { width, height: 900 }, locale: 'pt-BR',
+    geolocation: { latitude: -23.561, longitude: -46.656 }, permissions: ['geolocation'],
+  });
+  const page = await ctx.newPage();
+  const errors = watch(page);
+  const apiCalls = [];
+  page.on('request', r => { const m = r.url().match(/\/api\/(\w+)/); if (m) apiCalls.push(m[1]); });
+  await page.goto(BASE + '/', { waitUntil: 'load' });
+  await page.waitForFunction(() => document.documentElement.dataset.voaReady === '1', null, { timeout: 10000 });
+  const chips = sel => page.$$eval(sel + ' .ap-chip', els => els.map(e => e.dataset.code));
+
+  // autocomplete: accent-insensitive, metro group first, Enter picks it
+  check((await chips('.leg-origin')).join() === 'GRU', 'origin starts as GRU chip');
+  await page.click('#legs .destination');
+  await page.keyboard.type('sao pa');
+  await page.waitForSelector('.leg-destination .ap-opt');
+  check(await page.getAttribute('.leg-destination .ap-opt >> nth=0', 'data-code') === 'SAO', 'autocomplete suggests "São Paulo — todos" first');
+  check(await page.getAttribute('#legs .destination', 'aria-expanded') === 'true', 'combobox aria-expanded');
+  await page.keyboard.press('Enter');
+  check((await chips('.leg-destination')).join() === 'SAO', 'Enter adds SAO chip');
+  // swap
+  await page.click('.ap-swap');
+  check((await chips('.leg-origin')).join() === 'SAO' && (await chips('.leg-destination')).join() === 'GRU', 'swap origin/destination');
+  await page.click('.ap-swap');
+  // free text resolves on blur; chip removal
+  await page.click('.leg-destination .ap-x');
+  await page.fill('#legs .destination', 'Miami');
+  await page.click('h2');
+  await page.waitForFunction(() => document.querySelector('.leg-destination .ap-chip')?.dataset.code === 'MIA', null, { timeout: 3000 }).catch(() => {});
+  check((await chips('.leg-destination')).join() === 'MIA', 'typed "Miami" becomes MIA chip on blur');
+
+  // calendar range selection (round trip)
+  await page.click('#legs .dp-btn');
+  check(await page.isVisible('#datepicker'), 'calendar opens');
+  for (const d of [OUT, BACK]) {
+    for (let i = 0; i < 6 && !(await page.locator(`#datepicker .dp-day[data-date="${d}"]`).count()); i++) await page.click('#datepicker .dp-next');
+    await page.click(`#datepicker .dp-day[data-date="${d}"]`);
+  }
+  check(await page.inputValue('#legs .date') === OUT && await page.inputValue('#back') === BACK, 'calendar fills departure and return');
+  check(!(await page.isVisible('#datepicker')), 'calendar closes after range');
+  await page.click('#legs .dp-btn');
+  await page.keyboard.press('Escape');
+  check(!(await page.isVisible('#datepicker')), 'Esc closes calendar');
+
+  // passengers popover
+  await page.click('#pax-btn');
+  await page.click('.pax-row[data-key="kids"] .step[data-step="1"]');
+  await page.selectOption('select[data-kind="kids"]', '5');
+  await page.click('.pax-row[data-key="babies"] .step[data-step="1"]');
+  await page.click('.pax-done');
+  check(await page.inputValue('#children') === '2', 'steppers update hidden children count');
+  check(/2 adultos, 1 criança, 1 bebê/.test(await page.textContent('#pax-btn')), 'passenger summary');
+  check(await noHorizontalScroll(page), 'no horizontal scroll with new controls');
+
+  // search -> shareable URL + share bar + recent
+  await search(page);
+  check(await page.locator('#results article').count() >= 5, 'search with chips/calendar/passengers works');
+  const url = new URL(page.url());
+  check(url.searchParams.get('o') === 'GRU' && url.searchParams.get('d') === 'MIA' && url.searchParams.get('idades') === '5,0', 'URL encodes the search');
+  check(/^https:\/\/wa\.me\/\?text=/.test(await page.getAttribute('#share-wa', 'href')), 'WhatsApp share link');
+  await page.click('#share-copy');
+  await page.waitForFunction(() => document.querySelector('#share-bar .share-msg')?.textContent);
+  check(true, 'copy link gives feedback');
+  check(await page.locator('#recent-searches .recent-chip').count() === 1, 'recent search saved');
+
+  // shared link prefills (no automatic search)
+  const before = apiCalls.filter(c => c === 'search').length;
+  await page.goto(url.toString(), { waitUntil: 'load' });
+  await page.waitForFunction(() => document.documentElement.dataset.voaReady === '1');
+  check((await chips('.leg-destination')).join() === 'MIA' && await page.inputValue('#back') === BACK, 'link prefills airports and dates');
+  check(/2 adultos, 1 criança, 1 bebê/.test(await page.textContent('#pax-btn')), 'link prefills passengers');
+  check(/Busca carregada/.test(await page.textContent('#status')), 'link does not search automatically');
+  check(apiCalls.filter(c => c === 'search').length === before, 'no provider call on load');
+  // one-click repeat from recent searches
+  await page.click('#recent-searches .recent-chip');
+  await page.waitForFunction(() => /resultados encontrados/.test(document.getElementById('status').textContent), null, { timeout: 15000 });
+  check(true, 'recent search repeats with one click');
+
+  // geolocation -> nearest airport
+  await page.click('.ap-geo');
+  await page.waitForSelector('.ap-near b');
+  check((await chips('.leg-origin')).join() === 'CGH', 'nearest airport from geolocation (CGH)');
+  await page.click('.ap-near [data-set="SAO"]');
+  check((await chips('.leg-origin')).join() === 'SAO', '"Todos de São Paulo" suggestion');
+
+  // flexible dates: cost shown, confirmation click, capped call
+  await page.click('#flex-tools summary');
+  check(/\+3 consultas/.test(await page.textContent('#flex-run')), 'flexible dates shows "+3 consultas"');
+  const flexBefore = apiCalls.filter(c => c === 'flex').length;
+  await page.click('#flex-run');
+  check(apiCalls.filter(c => c === 'flex').length === flexBefore && /Confirmar/.test(await page.textContent('#flex-run')), 'first click only asks for confirmation');
+  await page.click('#flex-run');
+  await page.waitForSelector('.flex-cell', { timeout: 15000 });
+  check(await page.locator('.flex-cell').count() === 3, 'flexible dates matrix (3 cells)');
+  await page.click('.flex-cell.best');
+  check(/Datas aplicadas/.test(await page.textContent('#status')), 'clicking a cell applies its dates');
+  // cheapest weekend (estimate)
+  check(/\+1 consulta/.test(await page.textContent('#cheap-weekend')), 'weekend tool shows "+1 consulta"');
+  await page.click('#cheap-weekend');
+  await page.click('#cheap-weekend');
+  await page.waitForSelector('.cheap-row', { timeout: 15000 });
+  check(/estimativa/.test(await page.textContent('#cheap-out')), 'cheapest weekend labeled "estimativa"');
+  check(await noHorizontalScroll(page), 'no horizontal scroll with flexible tools');
+  check(apiCalls.filter(c => c === 'flex').length === 1 && apiCalls.filter(c => c === 'cheapest').length === 1, 'exactly one call per confirmed tool');
+
+  check(errors.length === 0, 'no console errors / failed requests' + (errors.length ? ':\n    ' + errors.join('\n    ') : ''));
+  await ctx.close();
+}
+
 let server, browser;
 try {
   server = await startServer();
   browser = await chromium.launch();
   await viewport(browser, 360);
   await viewport(browser, 1280);
+  await easy(browser, 360);
+  await easy(browser, 1280);
 } catch (e) {
   failures.push('crash: ' + (e.stack || e.message));
 } finally {

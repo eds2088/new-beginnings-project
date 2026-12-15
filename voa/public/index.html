@@ -9,6 +9,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <!-- pwa.js: <link rel="manifest" href="manifest.webmanifest"> goes here -->
   <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/easy.css">
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
@@ -57,7 +58,7 @@
             <option value="all">Qualquer lugar</option>
           </select>
         </label>
-        <label id="alternativesBox" hidden>Destinos (IATA separados por vírgula)<input id="alternatives" placeholder="MIA, MCO, JFK"></label>
+        <label id="alternativesBox" hidden>Destinos alternativos<input id="alternatives" placeholder="MIA, MCO, JFK"></label>
         <label>Fonte
           <select id="provider">
             <option value="google">Google Flights / Explore (franquia grátis)</option>
@@ -81,7 +82,7 @@
         <button id="search">Pesquisar preços</button>
         <button class="secondary" id="latam">Consultar LATAM Pass</button>
       </div>
-      <small>Use códigos IATA separados por vírgula para aeroportos alternativos (ex.: GRU,CGH,VCP). Google: uma consulta por pesquisa inicial, outra para selecionar a volta. Mantenha a conta no plano gratuito. Travelpayouts: referência histórica por passageiro, não cotação do grupo.</small>
+      <small>Digite cidade, aeroporto ou código IATA; escolha vários aeroportos ou "todos os aeroportos" da cidade (ex.: São Paulo = GRU, CGH, VCP). Google: uma consulta por pesquisa inicial, outra para selecionar a volta. Mantenha a conta no plano gratuito. Travelpayouts: referência histórica por passageiro, não cotação do grupo.</small>
     </section>
 
     <div class="layout">

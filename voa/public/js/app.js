@@ -10,6 +10,13 @@ import * as search from './search.js';
 import * as miles from './miles.js';
 // feature groups (placeholders until implemented)
 import * as catalog from './catalog.js';
+// "Busca mais fácil" group
+import * as airportInput from './airport-input.js';
+import * as datepicker from './datepicker.js';
+import * as passengers from './passengers.js';
+import * as recent from './recent.js';
+import * as share from './share.js';
+import * as flex from './flex.js';
 import * as searchExtras from './search-extras.js';
 import * as money from './money.js';
 import * as timeline from './timeline.js';
@@ -21,7 +28,7 @@ import * as alerts from './alerts.js';
 import * as pwa from './pwa.js';
 
 const core = { i18n, form, filters, results, search, miles };
-const features = { catalog, searchExtras, money, timeline, compare, favorites, map, destino, alerts, pwa };
+const features = { catalog, airportInput, datepicker, passengers, recent, share, flex, searchExtras, money, timeline, compare, favorites, map, destino, alerts, pwa };
 
 for (const m of Object.values(core)) await m.init();
 for (const [name, m] of Object.entries(features)) {

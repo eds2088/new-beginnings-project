@@ -16,6 +16,14 @@
 //   return:restore       {}                         back to outbound list
 //   auth:required        {}                         API answered 401
 //   form:change          {mode, type}               search type / mode changed
+//   form:applied         {query}                    form prefilled (share link / recent search)
+//   form:passengers      {adults, ages, infantSeat} passengers changed
+//   form:swap            {origin, destination}      origin/destination swapped
+//   catalog:ready        {count}                    airport catalog loaded
+//   dates:picked         {start, end}               calendar / flexible-date selection
+//   geo:nearest          {airport, km}              nearest airport found
+//   flex:done            {result}                   flexible dates matrix loaded (/api/flex)
+//   cheapest:done        {result}                   cheapest weekend/month loaded (/api/cheapest)
 
 const listeners = new Map();
 

@@ -23,6 +23,20 @@ Variáveis de ambiente:
 | `VOA_MOCK` | `1` = usar fixtures locais (somente desenvolvimento/testes; não use no Netlify). |
 | `VOA_MOCK_DELAY` | Opcional, latência simulada do mock em ms. |
 | `VOA_FIXTURES_DIR` | Opcional, pasta alternativa de fixtures do mock. |
+| `VOA_FLEX_MAX_CALLS` | Opcional, limite de consultas por clique em "Datas flexíveis" (padrão e máximo: 9). |
+| `VOA_CHEAPEST_MAX_CALLS` | Opcional, limite de consultas por clique em "Mês mais barato" / amostra de fins de semana (padrão e máximo: 4). |
+
+## Busca mais fácil
+- **Autocomplete de cidades e aeroportos**: catálogo estático com 513 aeroportos (todos os brasileiros com voos regulares e os principais do mundo) em `public/data/airports.json`, com IATA, cidade, país, coordenadas e fuso. Busca sem acentos ("sao paulo", "brasilia"), por código, cidade, nome do aeroporto, país ou UF. Os escolhidos viram "chips" (vários aeroportos por campo). Para atualizar o catálogo, edite `scripts/airports.txt` e rode `node scripts/build-airports.mjs`.
+- **Todos os aeroportos da cidade**: SAO (GRU, CGH, VCP), RIO, BHZ, NYC, WAS, CHI, ORL, YTO, BUE, LON, PAR, MIL, ROM, MOW, TYO, OSA, SEL, BJS. O código é expandido antes da consulta (no navegador e no backend).
+- **Inverter origem e destino** (botão ⇄ em cada trecho).
+- **Calendário visual** acessível (teclado, leitor de tela), com seleção de ida e volta de uma vez; o campo de data nativo continua funcionando.
+- **Passageiros** em um seletor com botões +/−: adultos, crianças/adolescentes com idade, bebês no colo ou com assento (máx. 9, um bebê por adulto).
+- **Buscas recentes** salvas apenas neste navegador (`localStorage`), com repetição em um clique (1 consulta) e botão "Limpar".
+- **Link compartilhável**: a busca fica no endereço (`?v=1&tipo=round&o=SAO&d=MIA&ida=...`). Abrir o link preenche o formulário **sem pesquisar** (para economizar a franquia). Botões "Copiar link" e WhatsApp.
+- **Aeroporto mais próximo** pela localização do navegador (só em https), com sugestões de outros aeroportos perto.
+- **Datas flexíveis ±1 a ±3 dias** (opcional): só ida = 3/5/7 consultas; ida e volta "mesma duração" = 3/5/7; matriz ida × volta ±1 = 9 consultas. O botão mostra "+N consultas" e pede um segundo clique de confirmação; o servidor recusa custos não confirmados e acima do limite.
+- **Fim de semana mais barato** (1 consulta, Google Travel Explore com mês + duração "fim de semana") e **mês mais barato** (2 a 4 consultas, uma por mês): resultados marcados como **estimativa**. Se o Explore não indicar preço, há a opção de amostrar até 4 fins de semana (sexta a domingo) no Google Flights, com aviso de que é só uma amostra.
 
 ## O que funciona
 - Busca agrupada por múltiplos aeroportos de origem/destino (até 10 códigos por campo), ida, ida/volta e múltiplos trechos (preço preliminar e detalhes do primeiro trecho para multicidades). Explore Brasil com região Brasil, exterior com filtro de país, ou qualquer lugar; destinos retornados pelo provedor, sem garantia de cobertura total.

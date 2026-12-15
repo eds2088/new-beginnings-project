@@ -1,19 +1,47 @@
-// catalog.js — airport/city catalog (public/data/airports.json, created later) for autocomplete and names.
+// catalog.js — airport/city catalog for autocomplete, names and geolocation.
 //
-// STATUS: placeholder created by the foundation refactor. Owner: the agent
-// implementing this feature group. Replace this comment with real docs.
+// Data: public/data/airports.json (513 airports, every Brazilian airport with
+// regular flights, plus major airports worldwide; generated from
+// scripts/airports.txt by scripts/build-airports.mjs). Metro groups
+// ("todos os aeroportos da cidade": SAO, RIO, NYC, LON...) come from js/lib/metros.js.
 //
-// UI container: none (used by form.js autocomplete, destino.js, map.js).
-// Suggested API: export async function loadAirports(); export function findAirport(code); export function searchAirports(text, limit).
-//
-// Rules:
-//  - Talk to other modules via the event bus (state.js: on/emit), not imports
-//    of their internals. Allowed imports: util.js, state.js, api.js, i18n.js,
-//    and the documented extension points of form.js / filters.js / results.js.
-//  - Never spend SerpApi quota without an explicit click showing "+N consultas".
-//  - All user-facing text in pt-BR (wrap strings with t() from i18n.js).
-//  - init() must not throw when its container is missing.
+// API (other modules may import it):
+//   loadAirports()           Promise<catalog>  (cached; init() already awaits it)
+//   ready()                  true once loaded
+//   findAirport(code)        airport or metro object | null
+//   searchAirports(text, n)  ranked airports + metro groups (accent-insensitive)
+//   resolveAirport(text)     exact code or unambiguous city -> code | null
+//   nearest(lat, lon, n)     [{airport, km}]
+//   label(code)              "São Paulo" / "São Paulo (todos)" / code
+// Airport object: {iata, city, name, cc, country, uf, lat, lon, tz}; metro: {iata, metro:true, city, airports[]}.
+// Emits catalog:ready {count}.
+import { emit } from './state.js';
+import { parseCatalog, searchCatalog, resolveText, nearestAirports, shortLabel } from './lib/airports.js';
 
-export function init() {
-  // no-op until implemented
+let cat = null;
+let loading = null;
+
+export function loadAirports() {
+  if (cat) return Promise.resolve(cat);
+  loading ||= fetch(new URL('../data/airports.json', import.meta.url))
+    .then(r => { if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); })
+    .then(j => (cat = parseCatalog(j)));
+  return loading;
+}
+
+export const ready = () => !!cat;
+export const findAirport = code => (cat ? cat.metroByCode.get(code) || cat.byCode.get(code) || null : null);
+export const searchAirports = (text, limit = 8) => (cat ? searchCatalog(cat, text, limit) : []);
+export const resolveAirport = text => (cat ? resolveText(cat, text) : null);
+export const nearest = (lat, lon, n = 3) => (cat ? nearestAirports(cat, lat, lon, n) : []);
+export const label = code => (cat ? shortLabel(cat, code) : code);
+
+export async function init() {
+  try {
+    await loadAirports();
+    emit('catalog:ready', { count: cat.list.length });
+  } catch (e) {
+    // The form keeps working with plain IATA codes.
+    console.warn('[voa] airport catalog unavailable', e);
+  }
 }

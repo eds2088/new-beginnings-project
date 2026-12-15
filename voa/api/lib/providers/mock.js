@@ -8,7 +8,11 @@
 //  - labels the response with the requested currency (search_parameters.currency);
 //  - for round trips, adds departure_token to outbound options (like SerpApi);
 //  - replaces external logo / image URLs with inline SVG data URIs (offline-safe);
-//  - shifts price_history timestamps so the last point is "now".
+//  - shifts price_history timestamps so the last point is "now";
+//  - varies flight prices deterministically by date (factor 0.82–1.22) so
+//    flexible-date matrices look realistic;
+//  - Explore without outbound_date uses month / travel_duration to pick dates,
+//    and arrival_id narrows (or synthesizes) the destination.
 // Special codes for tests: destination ZZZ -> no results; ERR -> provider error.
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -86,6 +90,49 @@ function shiftHistory(j) {
 
 const first = s => String(s || '').split(',')[0] || null;
 
+/** Small deterministic hash -> [0, 1). Makes mock prices vary by date/route. */
+export function mockHash(str) {
+  let h = 2166136261;
+  for (const c of String(str)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return ((h >>> 0) % 10007) / 10007;
+}
+
+/** Price factor in [0.82, 1.22] for a date (+ optional return date / route). */
+export const priceFactor = key => 0.82 + Math.round(mockHash(key) * 40) / 100;
+
+function scalePrices(j, f) {
+  if (f === 1) return;
+  for (const o of [...(j.best_flights || []), ...(j.other_flights || [])]) if (typeof o.price === 'number') o.price = Math.round(o.price * f);
+  const pi = j.price_insights;
+  if (pi) {
+    if (typeof pi.lowest_price === 'number') pi.lowest_price = Math.round(pi.lowest_price * f);
+    if (Array.isArray(pi.typical_price_range)) pi.typical_price_range = pi.typical_price_range.map(v => Math.round(v * f));
+  }
+}
+
+/**
+ * Explore without outbound_date: month (1-12, next occurrence; 0 = any) and
+ * travel_duration (1 weekend Fri->Sun, 2 one week, 3 two weeks) choose the dates,
+ * deterministically per destination.
+ */
+function exploreDates(p, code) {
+  const today = new Date().toISOString().slice(0, 10);
+  const minDay = addDays(today, 2);
+  let year = Number(today.slice(0, 4));
+  let month = Number(p.month) || 0;
+  if (!month) month = Number(addDays(today, 30).slice(5, 7));
+  if (month < Number(today.slice(5, 7))) year++;
+  const first = `${year}-${String(month).padStart(2, '0')}-01`;
+  const days = [];
+  for (let d = first; d.slice(0, 7) === first.slice(0, 7); d = addDays(d, 1)) if (d >= minDay) days.push(d);
+  if (!days.length) return null;
+  const dur = Number(p.travel_duration) || 2;
+  const fridays = days.filter(d => new Date(d + 'T00:00:00Z').getUTCDay() === 5);
+  const pool = dur === 1 && fridays.length ? fridays : days;
+  const start = pool[Math.floor(mockHash(code + first + dur) * pool.length)];
+  return { start, end: addDays(start, dur === 1 ? 2 : dur === 3 ? 14 : 7) };
+}
+
 function check(arrival) {
   if (String(arrival || '').includes('ERR')) throw new ProviderError('Provedor recusou a consulta ou a franquia foi atingida. Verifique a conta e a chave.', 'Mock: erro simulado.');
   return String(arrival || '').includes('ZZZ');
@@ -103,11 +150,31 @@ export async function mockSerp(p, env = process.env) {
   let j;
   if (p.engine === 'google_travel_explore') {
     j = await loadFixture('google_travel_explore.json');
-    const out = p.outbound_date || ANCHOR_OUT;
-    const back = p.return_date || addDays(out, diffDays(ANCHOR_BACK, ANCHOR_OUT));
-    for (const d of j.destinations || []) {
-      d.start_date = out;
-      d.end_date = back;
+    if (p.arrival_id) {
+      const want = String(p.arrival_id).split(',');
+      if (want.some(c => c.includes('ZZZ'))) j.destinations = [];
+      else {
+        const found = (j.destinations || []).filter(d => want.includes(d.destination_airport?.code));
+        j.destinations = found.length ? found : (j.destinations || []).slice(0, 1).map(d => ({
+          ...d, name: want[0], country: '—', destination_airport: { code: want[0] }, link: d.link?.replace(/GIG/g, want[0]),
+        }));
+      }
+    }
+    if (p.outbound_date) {
+      const out = p.outbound_date;
+      const back = p.return_date || addDays(out, diffDays(ANCHOR_BACK, ANCHOR_OUT));
+      for (const d of j.destinations || []) {
+        d.start_date = out;
+        d.end_date = back;
+      }
+    } else {
+      for (const d of j.destinations || []) {
+        const dates = exploreDates(p, d.destination_airport?.code || '');
+        if (!dates) continue;
+        d.start_date = dates.start;
+        d.end_date = dates.end;
+        d.flight_price = Math.round(d.flight_price * priceFactor(d.destination_airport?.code + dates.start));
+      }
     }
   } else if (p.booking_token) {
     j = await loadFixture('google_flights_booking_options.json');
@@ -124,10 +191,12 @@ export async function mockSerp(p, env = process.env) {
     if (p.departure_token) {
       j = await loadFixture('google_flights_return.json');
       j = shiftDates(j, diffDays(p.return_date || ANCHOR_BACK, ANCHOR_BACK));
+      scalePrices(j, priceFactor((p.outbound_date || '') + (p.return_date || '')));
       relabel([...(j.best_flights || []), ...(j.other_flights || [])], 'MIA', 'GRU', first(leg.destination), first(leg.origin));
     } else {
       j = await loadFixture('google_flights_one_way.json');
       j = shiftDates(j, diffDays(leg.date || ANCHOR_OUT, ANCHOR_OUT));
+      scalePrices(j, priceFactor((leg.date || '') + (p.return_date || '')));
       relabel([...(j.best_flights || []), ...(j.other_flights || [])], 'GRU', 'MIA', first(leg.origin), first(leg.destination));
       if (p.type === 1) {
         [...(j.best_flights || []), ...(j.other_flights || [])].forEach((f, i) => {
