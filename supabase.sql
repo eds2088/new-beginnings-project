@@ -177,3 +177,10 @@ returns jsonb language sql security definer set search_path = '' as $$
 $$;
 revoke all on function public.feira_pedido_send(uuid, text, jsonb, text) from public;
 grant execute on function public.feira_pedido_send(uuid, text, jsonb, text) to anon, authenticated;
+
+-- ===== Manter o projeto gratuito ativo (não pausar por inatividade) =====
+-- Todo dia o próprio banco chama a sua API pública (precisa das extensões pg_cron e pg_net).
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+-- select cron.schedule('feira-keepalive', '17 6 * * *', $$ select net.http_post(url := 'https://<PROJETO>.supabase.co/rest/v1/rpc/feira_read',
+--   headers := jsonb_build_object('Content-Type','application/json','apikey','<CHAVE_ANON>'), body := '{"p_id":"00000000-0000-4000-8000-000000000000"}'::jsonb) $$);
