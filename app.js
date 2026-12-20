@@ -153,7 +153,7 @@ async function pull() {
     status(dirty ? '● Online · enviando…' : '● Online · sincronizado');
     await takeInbox();
     prepFamily();
-  } catch { status('Sem conexão · usando dados do aparelho', true); }
+  } catch { status(navigator.onLine === false ? 'Sem internet · usando dados do aparelho' : 'Servidor fora do ar · usando dados do aparelho', true); }
   finally { busy = false; }
   if (dirty) push();
 }
@@ -219,7 +219,7 @@ function attachRef(i, r) {
   const keep = i.ref && i.ref.manual && i.ref.name === r.name ? { basis: i.ref.basis, factor: i.ref.factor, manual: true } : defaultConv(r, i.unit);
   i.ref = { ...r, ...keep, at: Date.now() };
 }
-const refBusy = new Set();
+const refBusy = new Set(); let refFail = 0; // última falha ao consultar preços
 async function fetchRefs(items, force = false) { // busca preços no Oba (pela função do Supabase, com cache de 3 dias)
   if (!PRICE_FN) return 0;
   const need = items.filter((i) => (force || !i.ref) && !refBusy.has(i.id));
@@ -234,7 +234,7 @@ async function fetchRefs(items, force = false) { // busca preços no Oba (pela f
       if (i && old.name in results) { attachRef(i, results[old.name]); afterHistEdit(i); }
     }
     save(); rerender(); return need.length;
-  } catch (e) { console.warn('preços:', e.message); return 0; }
+  } catch (e) { console.warn('preços:', e.message); if (force) toast('Não consegui consultar o Oba agora (servidor fora do ar?)'); refFail = Date.now(); rerender(); return 0; }
   finally { need.forEach((i) => refBusy.delete(i.id)); }
 }
 let refQueue = [], refTimer = null;
@@ -696,7 +696,7 @@ function historyView() {
   setTimeout(() => s.history.slice(0, 3).forEach((x) => fetchRefs(x.items.filter((i) => i.status === 1))), 0); // compara automaticamente as últimas feiras
   h += s.history.map((x, k) => { const sm = summary(x.items), ps = Object.keys(sm.per);
     return `<div class="card hist"><b>${esc(x.date)} — ${money(x.total)}${dur(x)}</b>
-    <p>${sm.ref ? `No Oba sairia <b>${money(sm.ref)}</b> pelos ${sm.compared} itens comparados · 💰 economia <b>${money(sm.save)}</b>` : PRICE_FN ? '<span class="mute">Comparando preços com o Oba…</span>' : ''}</p>
+    <p>${sm.ref ? `No Oba sairia <b>${money(sm.ref)}</b> pelos ${sm.compared} itens comparados · 💰 economia <b>${money(sm.save)}</b>` : PRICE_FN ? (Date.now() - refFail < 60000 ? '<span class="warn2">⚠️ Não consegui consultar os preços do Oba agora. O servidor pode estar pausado ou sem sinal.</span>' : '<span class="mute">Comparando preços com o Oba…</span>') : ''}</p>
     ${ps.length ? '<div class="per">' + ps.map((w) => `<div><b>${w === ME ? '🙋 Eu' : esc(w)}:</b> ${moneyLine(sm, w)}</div>`).join('') + '</div>' : ''}
     <div class="row">${btn('Ver e editar itens', 'feira:' + k, 'primary')}${btn('Repetir esta lista', 'repeat:' + k)}${btn('Excluir', 'delHist:' + k, 'danger')}</div></div>`; }).join('') || '<div class="empty"><big>🧾</big>Nenhuma feira finalizada ainda.</div>';
   h += `<h2>Backup</h2><div class="row">${btn('Baixar backup', 'backup')}<label class="card" style="margin:0;padding:8px 12px">Restaurar arquivo <input id="restoreFile" type="file" accept="application/json"></label></div>`;

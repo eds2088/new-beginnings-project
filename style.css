@@ -214,3 +214,4 @@ body.fam .toast{bottom:calc(160px + env(safe-area-inset-bottom))}
 .fam .rowitem .ico.photo,.sentline .ico.photo{width:26px;height:26px;display:inline-block;vertical-align:middle}
 .fam .rowitem{flex-wrap:wrap}
 .fam .rowitem b{min-width:96px;overflow-wrap:break-word}
+.warn2{color:var(--bad);font-weight:600}
